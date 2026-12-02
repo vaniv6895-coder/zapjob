@@ -1252,6 +1252,17 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       delete body.vip_monthly_price;
       delete body.vip_anchor_price;
     }
+   
+    
+
+    if (body.cover_video_url !== undefined) {
+      const cleanCoverVid = body.cover_video_url ? sanitizeText(body.cover_video_url, 1000) : null;
+      await pool.query(
+        `UPDATE creator_accounts SET cover_video_url = $1 WHERE id = $2`,
+        [cleanCoverVid, req.creator.id]
+      ).catch(() => {});
+      delete body.cover_video_url;
+    }
 
     if (body.bio !== undefined) body.bio = sanitizeText(body.bio, 1500);
     if (body.specialty_tag !== undefined) body.specialty_tag = sanitizeText(body.specialty_tag, 80);

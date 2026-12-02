@@ -183,8 +183,9 @@
     }
     .vip-cover { height: 140px; width: 100%; position: relative; background: linear-gradient(135deg, #2b0918, #190d2e); }
     @media(min-width: 640px) { .vip-cover { height: 160px; } }
-    .vip-cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0.88; }
-    .vip-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,7,9,0.15) 0%, rgba(16,16,20,0.98) 100%); }
+    .vip-cover img,
+    .vip-cover video { width: 100%; height: 100%; object-fit: cover; opacity: 0.88; display: block; }
+    .vip-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,7,9,0.15) 0%, rgba(16,16,20,0.98) 100%); pointer-events: none; }
     .btn-change-cover {
       position: absolute;
       top: 10px;
@@ -193,6 +194,21 @@
       background: rgba(9, 9, 11, 0.8);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+    .btn-remove-cover-video {
+      position: absolute;
+      top: 10px;
+      right: 148px;
+      z-index: 5;
+      background: rgba(225, 29, 72, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.25);
       color: #fff;
       font-size: 11px;
       font-weight: 700;
@@ -390,8 +406,9 @@
       border-bottom: 1px solid var(--border);
     }
     .lp-cover { height: 105px; position: relative; background: #1a1025; }
-    .lp-cover img { width: 100%; height: 100%; object-fit: cover; }
-    .lp-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, #09090c 100%); }
+    .lp-cover img,
+    .lp-cover video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lp-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, #09090c 100%); pointer-events: none; }
     .lp-body { padding: 0 14px 16px; margin-top: -32px; position: relative; z-index: 2; }
     .lp-avatar {
       width: 60px;
@@ -541,10 +558,11 @@
   <main class="container">
     <!-- Hero -->
     <section class="vip-hero-card">
-      <div class="vip-cover">
+      <div class="vip-cover" id="vipHeroCoverBox">
         <img id="heroCoverImg" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200&q=80" alt="Capa VIP" />
+        <button type="button" id="btnRemoveCoverVideo" class="btn-remove-cover-video" style="display:none;" onclick="removerVideoCapaVip()">🗑️ Excluir vídeo</button>
         <button type="button" class="btn-change-cover" onclick="document.getElementById('coverInput').click()">📷 Trocar Capa VIP</button>
-        <input type="file" id="coverInput" accept="image/*" style="display:none" onchange="atualizarImagemPerfil(this.files[0], 'cover_url'); this.value='';" />
+        <input type="file" id="coverInput" accept="image/*,video/*" style="display:none" onchange="atualizarImagemPerfil(this.files[0], 'cover_url'); this.value='';" />
       </div>
       <div class="vip-hero-body">
         <div class="vip-identity">
@@ -684,7 +702,7 @@
               <span>📱 Prévia ao Vivo do Assinante</span>
               <span id="lpBadgeOff" style="background:#10b981;color:#052e16;padding:2px 8px;border-radius:99px;font-size:10px;white-space:nowrap;">OFERTA ATIVA</span>
             </div>
-            <div class="lp-cover">
+            <div class="lp-cover" id="lpCoverBox">
               <img id="lpCoverImg" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200&q=80" alt="" />
             </div>
             <div class="lp-body">
@@ -765,12 +783,85 @@
     let vipCreatorSlug = '';
     let toastTimer = null;
     let cachedCoverUrl = '';
+    let cachedCoverVideoUrl = '';
     let cachedAvatarUrl = '';
+    window.__studioMediaList = [];
+
+    function isVideoFileUrl(url) {
+      return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url || ''));
+    }
 
     function withCacheBust(url) {
       if (!url) return '';
       const sep = url.includes('?') ? '&' : '?';
       return `${url}${sep}v=${Date.now()}`;
+    }
+
+    function atualizarVisibilidadeBotaoVideoCapa(coverVideoUrl, coverUrl) {
+      const btn = document.getElementById('btnRemoveCoverVideo');
+      if (!btn) return;
+      const temVideoCapa = Boolean(coverVideoUrl) || isVideoFileUrl(coverUrl);
+      btn.style.display = temVideoCapa ? 'inline-block' : 'none';
+    }
+
+    function renderizarCapaStudio(coverVideoUrl, coverUrl, fallbackAvatarUrl) {
+      const heroBox = document.getElementById('vipHeroCoverBox');
+      const lpBox = document.getElementById('lpCoverBox');
+      const rawVideo = coverVideoUrl || (isVideoFileUrl(coverUrl) ? coverUrl : '');
+      const rawImg = (!isVideoFileUrl(coverUrl) && coverUrl) || fallbackAvatarUrl || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200&q=80';
+
+      if (heroBox) {
+        const removeBtn = document.getElementById('btnRemoveCoverVideo');
+        const changeBtn = heroBox.querySelector('.btn-change-cover');
+        const coverInput = document.getElementById('coverInput');
+        const mediaEl = rawVideo
+          ? `<video id="heroCoverMedia" src="${withCacheBust(rawVideo)}#t=0.5" muted playsinline preload="metadata"></video>`
+          : `<img id="heroCoverImg" src="${withCacheBust(rawImg)}" alt="Capa VIP" />`;
+
+        heroBox.innerHTML = `
+          ${mediaEl}
+          <button type="button" id="btnRemoveCoverVideo" class="btn-remove-cover-video" style="display:none;" onclick="removerVideoCapaVip()">🗑️ Excluir vídeo</button>
+          <button type="button" class="btn-change-cover" onclick="document.getElementById('coverInput').click()">📷 Trocar Capa VIP</button>
+          <input type="file" id="coverInput" accept="image/*,video/*" style="display:none" onchange="atualizarImagemPerfil(this.files[0], 'cover_url'); this.value='';" />
+        `;
+        if (removeBtn) void removeBtn;
+        if (changeBtn) void changeBtn;
+        if (coverInput) void coverInput;
+      }
+
+      if (lpBox) {
+        lpBox.innerHTML = rawVideo
+          ? `<video id="lpCoverMedia" src="${withCacheBust(rawVideo)}#t=0.5" muted playsinline preload="metadata"></video>`
+          : `<img id="lpCoverImg" src="${withCacheBust(rawImg)}" alt="" />`;
+      }
+
+      atualizarVisibilidadeBotaoVideoCapa(rawVideo, coverUrl);
+    }
+
+    async function removerVideoCapaVip() {
+      if (!confirm('Excluir o vídeo de capa/fundo do seu perfil?')) return;
+      notificarUpload('⏳ A remover vídeo...', 'loading');
+
+      const payload = { cover_video_url: null };
+      if (isVideoFileUrl(cachedCoverUrl)) {
+        payload.cover_url = '';
+        cachedCoverUrl = '';
+      }
+      cachedCoverVideoUrl = '';
+
+      const res = await fetch('/api/portal/me', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        atualizarVisibilidadeBotaoVideoCapa('', '');
+        await carregarStudioVip();
+        notificarUpload('✅ Vídeo removido do perfil!', 'ok');
+      } else {
+        notificarUpload('❌ Erro ao remover o vídeo.', 'err');
+      }
     }
 
     function notificarUpload(texto, tipo = 'info') {
@@ -967,6 +1058,7 @@
       }
 
       if (!creator) return;
+      window.__studioMediaList = media;
 
       document.getElementById('heroStageName').innerText = creator.stage_name || 'Modelo VIP';
       document.getElementById('heroBioPreview').innerText = creator.bio ? creator.bio.slice(0, 80) : 'Clube VIP Exclusivo';
@@ -980,12 +1072,11 @@
         document.getElementById('lpAvatarImg').src = bustedAvatar;
       }
 
-      const coverFinal = cachedCoverUrl || creator.cover_url || creator.avatar_url || '';
-      if (coverFinal) {
-        const bustedCover = withCacheBust(coverFinal);
-        document.getElementById('heroCoverImg').src = bustedCover;
-        document.getElementById('lpCoverImg').src = bustedCover;
-      }
+      const coverVideoFinal = creator.cover_video_url !== undefined ? (creator.cover_video_url || '') : cachedCoverVideoUrl;
+      const coverFinal = creator.cover_url !== undefined ? (creator.cover_url || '') : cachedCoverUrl;
+      cachedCoverVideoUrl = coverVideoFinal;
+      cachedCoverUrl = coverFinal;
+      renderizarCapaStudio(coverVideoFinal, coverFinal, avatarFinal);
 
       if (creator.slug) {
         aplicarLinksVip(creator.slug);
@@ -1127,8 +1218,9 @@
     async function atualizarImagemPerfil(file, fieldName) {
       if (!file) return;
       const ehCapa = fieldName === 'cover_url';
+      const ehVideo = String(file.type || '').startsWith('video/') || isVideoFileUrl(file.name);
       notificarUpload(
-        ehCapa ? '⏳ Fazendo upload da sua capa / fundo...' : '⏳ Fazendo upload da sua foto de perfil...',
+        ehCapa ? '⏳ A enviar capa / fundo...' : '⏳ A enviar foto de perfil...',
         'loading'
       );
 
@@ -1142,34 +1234,41 @@
         const up = await upRes.json();
 
         if (!upRes.ok || !up.ok || !up.publicUrl) {
-          return notificarUpload('❌ ' + (up.error || 'Falha ao enviar imagem'), 'err');
+          return notificarUpload('❌ ' + (up.error || 'Falha ao enviar ficheiro'), 'err');
         }
+
+        const profilePatch = ehCapa && ehVideo
+          ? { cover_video_url: up.publicUrl }
+          : { [fieldName]: up.publicUrl };
 
         const saveRes = await fetch('/api/portal/me', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ [fieldName]: up.publicUrl })
+          body: JSON.stringify(profilePatch)
         });
 
         if (!saveRes.ok) {
-          return notificarUpload('❌ Erro ao salvar imagem no perfil', 'err');
+          return notificarUpload('❌ Erro ao guardar no perfil', 'err');
         }
 
-        const bustedUrl = withCacheBust(up.publicUrl);
         if (ehCapa) {
-          cachedCoverUrl = up.publicUrl;
-          document.getElementById('heroCoverImg').src = bustedUrl;
-          document.getElementById('lpCoverImg').src = bustedUrl;
-          notificarUpload('✅ Capa / fundo atualizado e salvo!', 'ok');
+          if (ehVideo) {
+            cachedCoverVideoUrl = up.publicUrl;
+          } else {
+            cachedCoverUrl = up.publicUrl;
+          }
+          renderizarCapaStudio(cachedCoverVideoUrl, cachedCoverUrl, cachedAvatarUrl);
+          notificarUpload('✅ Capa / fundo atualizado e guardado!', 'ok');
         } else {
           cachedAvatarUrl = up.publicUrl;
+          const bustedUrl = withCacheBust(up.publicUrl);
           document.getElementById('heroAvatarImg').src = bustedUrl;
           document.getElementById('lpAvatarImg').src = bustedUrl;
-          notificarUpload('✅ Foto de perfil atualizada e salva!', 'ok');
+          notificarUpload('✅ Foto de perfil atualizada e guardada!', 'ok');
         }
         await carregarStudioVip();
       } catch {
-        notificarUpload('❌ Erro de conexão durante o upload', 'err');
+        notificarUpload('❌ Erro de ligação durante o envio', 'err');
       }
     }
 
@@ -1188,6 +1287,7 @@
         bio: document.getElementById('vipBioInput').value.trim(),
       };
       if (cachedCoverUrl) payload.cover_url = cachedCoverUrl;
+      if (cachedCoverVideoUrl) payload.cover_video_url = cachedCoverVideoUrl;
       if (cachedAvatarUrl) payload.avatar_url = cachedAvatarUrl;
 
       const res = await fetch('/api/portal/me', {
@@ -1206,15 +1306,34 @@
         if (updatedSlug) {
           aplicarLinksVip(updatedSlug);
         }
-        notificarUpload('✅ Planos (1 mês, 2 meses, trimestral, anual), ancoragem e bio salvos!', 'ok');
+        notificarUpload('✅ Planos (1 mês, 2 meses, trimestral, anual), ancoragem e bio guardados!', 'ok');
       } else {
-        notificarUpload('❌ Erro ao salvar configurações VIP', 'err');
+        notificarUpload('❌ Erro ao guardar configurações VIP', 'err');
       }
     }
 
     async function removerMidia(id) {
       if (!confirm('Remover este conteúdo?')) return;
+      const itemAlvo = (Array.isArray(window.__studioMediaList) ? window.__studioMediaList : []).find(m => m.id === id);
       await fetch('/api/creator/media/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+
+      if (itemAlvo?.public_url && (itemAlvo.public_url === cachedCoverVideoUrl || itemAlvo.public_url === cachedCoverUrl)) {
+        const cleanPatch = {};
+        if (itemAlvo.public_url === cachedCoverVideoUrl) {
+          cleanPatch.cover_video_url = null;
+          cachedCoverVideoUrl = '';
+        }
+        if (itemAlvo.public_url === cachedCoverUrl) {
+          cleanPatch.cover_url = '';
+          cachedCoverUrl = '';
+        }
+        await fetch('/api/portal/me', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify(cleanPatch)
+        }).catch(() => {});
+      }
+
       await carregarStudioVip();
     }
 
