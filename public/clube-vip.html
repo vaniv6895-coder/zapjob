@@ -262,6 +262,41 @@
       text-align: center;
     }
 
+    /* Bloco de Dados Bancários Wise */
+    .wise-bank-card {
+      text-align: left;
+      background: #070a12;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .wise-bank-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .wise-bank-row:last-child { border-bottom: none; }
+    .wise-bank-label {
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .wise-bank-val {
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-align: right;
+      word-break: break-word;
+    }
+
     /* Banner de confirmação de pagamento na tela */
     .payment-confirmed-banner {
       display: none;
@@ -384,7 +419,7 @@
       font-weight: 600;
     }
 
-    /* Modal Checkout Pix */
+    /* Modal Checkout Pix / Dados Bancários */
     .pix-modal {
       position: fixed;
       inset: 0;
@@ -402,9 +437,11 @@
       border: 1px solid rgba(236, 72, 153, 0.45);
       color: #fff;
       border-radius: 22px;
-      padding: 24px;
-      max-width: 390px;
+      padding: 22px;
+      max-width: 410px;
       width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
     }
@@ -502,7 +539,7 @@
 
         <div id="vipActionFeedback" class="inline-feedback"></div>
 
-        <!-- Bloco Pix Inline (igual ao impulsionar) -->
+        <!-- Bloco Pix Inline (BRL) -->
         <div id="inlinePixPanel" class="inline-pix-panel">
           <strong id="inlinePixTitle" style="font-size:14px;display:block;color:#fff;">Pix Copia e Cola / QR Code</strong>
           <p id="inlinePixDevice" style="font-size:11px;color:#94a3b8;margin-top:4px;"></p>
@@ -513,6 +550,20 @@
           </button>
           <div id="inlinePixStatus" class="pix-status-signal">
             ⏳ Aguardando pagamento... Liberando assim que confirmar.
+          </div>
+        </div>
+
+        <!-- Bloco Dados Bancários Wise Inline (USD / EUR / GBP / CHF) -->
+        <div id="inlineWisePanel" class="inline-pix-panel">
+          <strong id="inlineWiseTitle" style="font-size:14px;display:block;color:#fff;">🏦 Bank Transfer Details (Wise)</strong>
+          <p id="inlineWiseAmount" style="font-size:12px;color:#34d399;font-weight:800;margin-top:4px;"></p>
+          <p id="inlineWiseDevice" style="font-size:11px;color:#94a3b8;margin-top:2px;"></p>
+          <div id="inlineWiseDetailsList" class="wise-bank-card"></div>
+          <button type="button" onclick="copiarDadosWise()" style="width:100%;padding:12px;border:none;border-radius:11px;background:#10b981;color:#052e16;font-weight:800;font-size:13px;cursor:pointer;">
+            📋 Copy Bank Details
+          </button>
+          <div id="inlineWiseStatus" class="pix-status-signal">
+            📩 Send the transfer and reply in WhatsApp/Telegram with the receipt screenshot + your Device ID.
           </div>
         </div>
       </section>
@@ -572,6 +623,26 @@
     </div>
   </div>
 
+  <!-- Modal Dados Bancários Wise (Internacional: USD / EUR / GBP / CHF) -->
+  <div id="wise-modal" class="pix-modal">
+    <div class="pix-box">
+      <div style="font-size:32px;margin-bottom:6px;">🏦💎</div>
+      <h3 id="wise-modal-title" style="margin:0 0 4px;font-size:17px;font-weight:800;">Bank Transfer (Wise)</h3>
+      <p id="wise-modal-amount" style="font-size:13px;color:#34d399;font-weight:800;margin-bottom:4px;"></p>
+      <p id="wise-modal-device" style="font-size:11px;color:#94a3b8;margin-bottom:10px;"></p>
+      <div id="wise-modal-details" class="wise-bank-card"></div>
+      <button type="button" onclick="copiarDadosWise()" style="width:100%;padding:13px;border:none;border-radius:12px;background:#10b981;color:#052e16;font-weight:800;font-size:14px;cursor:pointer;">
+        📋 Copy All Bank Details
+      </button>
+      <div class="pix-status-signal">
+        📩 After transferring, send the receipt screenshot + your Device ID in the chat to unlock immediately.
+      </div>
+      <button type="button" onclick="fecharWiseModal()" style="margin-top:12px;background:transparent;border:none;color:#94a3b8;font-size:12px;cursor:pointer;">
+        Close
+      </button>
+    </div>
+  </div>
+
   <script src="/vip-shield.js"></script>
   <script src="/device-id.js"></script>
   <script>
@@ -582,6 +653,7 @@
     let selectedPlan = { key: 'm1', label: '1 Mês', de: 48.99, por: 25.99 };
     let isVipSubscriber = false;
     let activeCurrency = localStorage.getItem('vip_selected_currency') || 'BRL';
+    let lastCopiedWiseText = '';
 
     const CURRENCY_META = {
       BRL: { code: 'BRL', symbol: 'R$', rateFromBrl: 1 },
@@ -589,6 +661,37 @@
       EUR: { code: 'EUR', symbol: '€', rateFromBrl: 0.18 },
       GBP: { code: 'GBP', symbol: '£', rateFromBrl: 0.15 },
       CHF: { code: 'CHF', symbol: 'CHF ', rateFromBrl: 0.18 },
+    };
+
+    const WISE_BANK_BY_CURRENCY = {
+      EUR: [
+        { label: 'Account Holder', value: 'vanessa vanessa machado santana' },
+        { label: 'IBAN', value: 'BE69 9030 9481 0778' },
+        { label: 'SWIFT / BIC', value: 'TRWIBEB1XXX' },
+        { label: 'Bank', value: 'Wise Europe SA, Rue du Trône 100, 3rd floor, Brussels, 1050, Belgium' },
+      ],
+      USD: [
+        { label: 'Account Holder', value: 'vanessa vanessa machado santana' },
+        { label: 'Account Type', value: 'Checking' },
+        { label: 'Routing (ACH/Wire)', value: '101019628' },
+        { label: 'Account Number', value: '217646548656' },
+        { label: 'SWIFT / BIC', value: 'TRWIUS35XXX' },
+        { label: 'Bank', value: 'Wise US Inc, 108 W 13th St, Wilmington, DE, 19801, United States' },
+      ],
+      GBP: [
+        { label: 'Account Holder', value: 'vanessa vanessa machado santana' },
+        { label: 'IBAN', value: 'GB60 TRWI 6084 6430 2910 16' },
+        { label: 'Sort Code', value: '60-84-64' },
+        { label: 'Account Number', value: '30291016' },
+        { label: 'SWIFT / BIC', value: 'TRWIGB2LXXX' },
+        { label: 'Bank', value: 'Wise Payments Limited, Worship Square, 65 Clifton Street, London, EC2A 4JE, United Kingdom' },
+      ],
+      CHF: [
+        { label: 'Account Holder', value: 'vanessa vanessa machado santana' },
+        { label: 'IBAN', value: 'GB60 TRWI 6084 6430 2910 16' },
+        { label: 'SWIFT / BIC', value: 'TRWIGB2LXXX' },
+        { label: 'Bank', value: 'Wise Payments Limited, Worship Square, 65 Clifton Street, London, EC2A 4JE, United Kingdom' },
+      ],
     };
 
     const TIER_PRICES_BY_CURR = {
@@ -757,7 +860,7 @@
     function atualizarSeloMetodoPagamento() {
       const badge = document.getElementById('pay-method-badge');
       if (!badge) return;
-      badge.innerText = activeCurrency === 'BRL' ? '⚡ Pix Instantâneo' : `💳 Card (${activeCurrency})`;
+      badge.innerText = activeCurrency === 'BRL' ? '⚡ Pix Instantâneo' : `🏦 Wise Transfer (${activeCurrency})`;
     }
 
     function trocarMoedaVip(newCurr) {
@@ -765,6 +868,11 @@
       activeCurrency = newCurr;
       localStorage.setItem('vip_selected_currency', newCurr);
       atualizarSeloMetodoPagamento();
+
+      document.getElementById('inlinePixPanel')?.classList.remove('show');
+      document.getElementById('inlineWisePanel')?.classList.remove('show');
+      setActionFeedback('');
+
       if (currentCreatorData) {
         renderizarPlanosVip(currentCreatorData);
         renderizarFeedVip(currentCreatorData, currentPostsData);
@@ -1087,6 +1195,10 @@
       document.getElementById('pix-modal').classList.remove('open');
     }
 
+    function fecharWiseModal() {
+      document.getElementById('wise-modal').classList.remove('open');
+    }
+
     function copiarPix(source = 'modal') {
       const inp = document.getElementById(source === 'inline' ? 'inlinePixCopyText' : 'pix-copy-text');
       if (!inp || !inp.value) return;
@@ -1095,12 +1207,17 @@
       setActionFeedback('📋 Código Pix copiado! Pague no app do seu banco.');
     }
 
+    function copiarDadosWise() {
+      if (!lastCopiedWiseText) return;
+      navigator.clipboard?.writeText(lastCopiedWiseText).catch(() => {});
+      setActionFeedback('📋 Bank details copied! Send the receipt screenshot after transferring.');
+    }
+
     function abrirModalPix(data, title) {
       const boundDev = data.boundDevice || 'APARELHO';
       const qrCode = data.qrCode || data.pixCode || data.copyPaste || data.brCode || '';
       const qrBase64 = data.qrCodeBase64 || data.qrBase64 || '';
 
-      // Bloco inline (igual ao impulsionar)
       const inlinePanel = document.getElementById('inlinePixPanel');
       if (inlinePanel) {
         inlinePanel.classList.add('show');
@@ -1121,7 +1238,6 @@
         }
       }
 
-      // Modal central
       document.getElementById('pix-modal-title').innerText = title;
       document.getElementById('pix-device-note').innerText = 'Vinculado exclusivamente a este aparelho (ID: ' + boundDev + ')';
       document.getElementById('pix-copy-text').value = qrCode;
@@ -1142,45 +1258,68 @@
       document.getElementById('pix-modal').classList.add('open');
     }
 
-    async function iniciarCheckoutInternacional({ mode = 'sub', postId = 0, amount }) {
+    async function exibirDadosBancariosWise({ title, amount, currency }) {
+      const curr = WISE_BANK_BY_CURRENCY[currency] ? currency : 'USD';
       const deviceHash = await resolveDeviceIdSafe();
-      const fanPayload = getFanBuyerPayload(deviceHash);
+      const shortDev = deviceHash.slice(0, 8).toUpperCase();
+      const amountFormatted = formatMoney(amount, curr);
 
-      const res = await fetch('/api/vip/paxum-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode,
-          creatorId: CREATOR_ID,
-          postId,
-          price: amount,
-          buyerIdentifier: fanPayload.buyerIdentifier,
-          fanCode: fanPayload.fanCode,
-          fanNickname: fanPayload.fanNickname,
-          deviceHash,
-          currency: activeCurrency,
-        })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.checkoutUrl) {
-        setActionFeedback(data.error || 'Não foi possível iniciar o pagamento internacional.', true);
-        return;
+      let rows = WISE_BANK_BY_CURRENCY[curr];
+      try {
+        const res = await fetch('/api/vip/wise-details?currency=' + encodeURIComponent(curr));
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.rows) && data.rows.length > 0) {
+            rows = data.rows;
+          }
+        }
+      } catch {}
+
+      const rowsHtml = rows.map(r => `
+        <div class="wise-bank-row">
+          <span class="wise-bank-label">${r.label}</span>
+          <span class="wise-bank-val">${r.value}</span>
+        </div>
+      `).join('');
+
+      lastCopiedWiseText = [
+        `${title} — ${amountFormatted} (${curr})`,
+        `Device ID: ${shortDev}`,
+        ...rows.map(r => `${r.label}: ${r.value}`),
+      ].join('\n');
+
+      // Painel inline na página
+      const inlineWise = document.getElementById('inlineWisePanel');
+      if (inlineWise) {
+        inlineWise.classList.add('show');
+        document.getElementById('inlineWiseTitle').innerText = `🏦 ${title} (${curr})`;
+        document.getElementById('inlineWiseAmount').innerText = `Amount to transfer: ${amountFormatted}`;
+        document.getElementById('inlineWiseDevice').innerText = `Device ID: ${shortDev}`;
+        document.getElementById('inlineWiseDetailsList').innerHTML = rowsHtml;
       }
-      window.location.href = data.checkoutUrl;
+
+      // Modal central
+      document.getElementById('wise-modal-title').innerText = `${title} (${curr})`;
+      document.getElementById('wise-modal-amount').innerText = `Amount: ${amountFormatted}`;
+      document.getElementById('wise-modal-device').innerText = `Device ID: ${shortDev}`;
+      document.getElementById('wise-modal-details').innerHTML = rowsHtml;
+      document.getElementById('wise-modal').classList.add('open');
+
+      setActionFeedback(`🏦 Bank details for ${curr} displayed below.`);
     }
 
     async function assinarPlanoSelecionado() {
-      if (CREATOR_ID === 0) {
-        setActionFeedback(`Prévia: plano ${selectedPlan.label} por ${formatMoney(selectedPlan.por)}.`);
+      if (activeCurrency !== 'BRL') {
+        await exibirDadosBancariosWise({
+          title: `VIP Subscription — ${selectedPlan.label}`,
+          amount: selectedPlan.por,
+          currency: activeCurrency,
+        });
         return;
       }
 
-      if (activeCurrency !== 'BRL') {
-        await iniciarCheckoutInternacional({
-          mode: 'sub',
-          postId: 0,
-          amount: selectedPlan.por,
-        });
+      if (CREATOR_ID === 0) {
+        setActionFeedback(`Prévia: plano ${selectedPlan.label} por ${formatMoney(selectedPlan.por)}.`);
         return;
       }
 
@@ -1243,17 +1382,17 @@
     }
 
     async function comprarPostUnico(postId, price) {
-      if (CREATOR_ID === 0) {
-        setActionFeedback('Prévia: libera a mídia 1x por ' + formatMoney(price) + '.');
+      if (activeCurrency !== 'BRL') {
+        await exibirDadosBancariosWise({
+          title: `Unlock Single Post #${postId}`,
+          amount: price,
+          currency: activeCurrency,
+        });
         return;
       }
 
-      if (activeCurrency !== 'BRL') {
-        await iniciarCheckoutInternacional({
-          mode: 'ppv',
-          postId,
-          amount: price,
-        });
+      if (CREATOR_ID === 0) {
+        setActionFeedback('Prévia: libera a mídia 1x por ' + formatMoney(price) + '.');
         return;
       }
 
