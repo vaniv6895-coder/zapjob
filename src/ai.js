@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { getMemory, getBotSettings, hasActiveChatPass } from './db.js';
 import { listR2MediaCatalog } from './storage.js';
 import { createMercadoPagoPix } from './mercadopago.js';
+import { resolveWiseOfferForClient } from './wiseLinks.js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -150,12 +151,14 @@ function hasAlreadySentPaywall(assistantHistory = []) {
       txt.includes('000201') ||
       txt.includes('/checkout?') ||
       txt.includes('USDC (Solana)') ||
+      txt.includes('Transfer Details') ||
+      txt.includes('IBAN:') ||
       txt.includes('👉 http')
     );
   });
 }
 
-function buildShortPaywallReminder(isBr, userMessage, fallbackUrl, walletSolana, deliveryMode = 'pix_and_checkout') {
+function buildShortPaywallReminder(isBr, userMessage, fallbackUrl, walletSolana, deliveryMode = 'pix_and_checkout', offer = null) {
   const isAskingMedia = /\b(foto|fotos|v[ií]deo|videos|imagem|pic|pics|photo|video|manda|mostra|cad[eê])\b/i.test(userMessage);
   const linkHint = fallbackUrl ? ` (ou acesse ${fallbackUrl})` : '';
 
@@ -171,10 +174,11 @@ function buildShortPaywallReminder(isBr, userMessage, fallbackUrl, walletSolana,
     return `Tô te esperando amor 👀 Libera seu acesso privado no Pix que te mandei ali em cima${linkHint} pra gente continuar sem limites 😈`;
   }
 
+  const bankBlock = offer?.bankDetails ? `\n\n🏦 Transfer Details (${offer.currency}):\n${offer.bankDetails}` : '';
   if (isAskingMedia) {
-    return `Babe, my uncensored photos and videos only unlock once you activate your private pass 😘 Send the USDC transfer to the Solana wallet above${fallbackUrl ? ` (or check ${fallbackUrl})` : ''} and I'll send them right away 🔥`;
+    return `Babe, my uncensored photos and videos only unlock once you activate your private pass 😘 Send the transfer using the details below and drop the screenshot right here so I can unlock it for you 🔥${bankBlock}`;
   }
-  return `Waiting for you babe 👀 Complete the USDC (Solana) transfer above${fallbackUrl ? ` or check ${fallbackUrl}` : ''} to unlock our private chat 😈`;
+  return `Waiting for you babe 👀 Complete the transfer using the details below and send the receipt screenshot here to unlock our private chat 😈${bankBlock}`;
 }
 
 async function buildPaywallReply(pw, channel, userId, sampleText, currentUserMsg, assistantHistory) {
@@ -200,8 +204,22 @@ async function buildPaywallReply(pw, channel, userId, sampleText, currentUserMsg
         ? defaultCheckoutUrl
         : resolvedCustomUrl || defaultCheckoutUrl;
 
+  const intlOffer = !isBr
+    ? resolveWiseOfferForClient({
+        text: `${sampleText || ''} ${currentUserMsg || ''}`,
+        phone: channel === 'whatsapp' ? userId : '',
+      })
+    : null;
+
   if (hasAlreadySentPaywall(assistantHistory)) {
-    return buildShortPaywallReminder(isBr, currentUserMsg, fallbackLinkForReminder, walletSolana, deliveryMode);
+    return buildShortPaywallReminder(
+      isBr,
+      currentUserMsg,
+      fallbackLinkForReminder,
+      walletSolana,
+      deliveryMode,
+      intlOffer
+    );
   }
 
   if (isBr) {
@@ -248,17 +266,17 @@ async function buildPaywallReply(pw, channel, userId, sampleText, currentUserMsg
     return `${baseMsg}${customExtraBlock || `\n\n👉 ${defaultCheckoutUrl}`}`;
   }
 
-  const priceIntl = pw.priceIntl || '$4.99';
   const msgIntl =
     pw.msgIntl ||
-    `Babe, my private chat fills up so fast 💕 Unlock ${hours}h of private chat + my exclusive uncensored photos & videos for just ${priceIntl}:`;
-  const intlLink = resolvedCustomUrl || defaultCheckoutUrl;
+    `Babe, my private chat fills up so fast 💕 Options (${intlOffer.pricesText}) — send the transfer using the details below and drop the receipt screenshot right here in this chat 😘`;
 
-  if (walletSolana && !walletSolana.includes('Configure_')) {
-    return `${msgIntl}\n\n🌐 *Discrete Payment — USDC (Solana Network):*\nSend *${priceIntl} USDC* to:\n\`${walletSolana}\`\n\n👑 *Or unlock VIP plans directly on our portal:*\n👉 ${intlLink}\n\nReply here once sent so we can continue 😘`;
-  }
+  const bankSection = `\n\n🏦 *Transfer Details (${intlOffer.currency}):*\n${intlOffer.bankDetails}`;
+  const cryptoSection =
+    walletSolana && !walletSolana.includes('Configure_')
+      ? `\n\n🌐 *USDC (Solana Network):*\n\`${walletSolana}\``
+      : '';
 
-  return `${msgIntl}\n\n👉 ${intlLink}`;
+  return `${msgIntl}${bankSection}${cryptoSection}\n\nOnce you send the screenshot here, I'll unlock your VIP access 😘`;
 }
 
 function buildSystemInstruction(settings, mediaCatalog, hasPass, paywallEnabled) {

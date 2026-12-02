@@ -332,53 +332,99 @@
       font-family: inherit;
     }
 
-    /* Busca + Botão Página de Filtros */
-    .search-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .search-row input {
-      flex: 1 1 200px;
-      min-width: 0;
-      padding: 12px 15px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
+    /* Busca & Filtros refinados */
+    .search-shell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
       background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-shell:focus-within {
+      border-color: rgba(225, 29, 72, 0.55);
+      box-shadow: 0 12px 32px rgba(225, 29, 72, 0.14);
+    }
+    .search-input-wrap {
+      flex: 1 1 230px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 10px;
+    }
+    .search-input-wrap svg {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .search-shell input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 14px;
+      padding: 10px 4px;
       outline: none;
     }
-    .search-row input:focus { border-color: var(--accent); }
-    .btn-filters-link {
-      padding: 0 15px;
+    .search-shell input::placeholder {
+      color: var(--text-muted);
+    }
+    .search-actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-filters-pill {
       min-height: 44px;
-      border-radius: 14px;
+      padding: 0 16px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--bg-elevated);
       color: var(--text-primary);
-      font-weight: 700;
+      font-family: inherit;
       font-size: 13px;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       text-decoration: none;
       white-space: nowrap;
-      transition: all 0.15s;
+      transition: all 0.15s ease;
     }
-    .btn-filters-link:hover, .btn-filters-link.has-active {
-      border-color: var(--accent);
+    .btn-filters-pill:hover,
+    .btn-filters-pill.has-active {
+      border-color: rgba(225, 29, 72, 0.55);
       background: var(--accent-soft);
       color: #fda4af;
     }
-    .search-row button {
-      padding: 0 20px;
+    .btn-search-submit {
       min-height: 44px;
-      border-radius: 14px;
+      padding: 0 22px;
+      border-radius: 12px;
       border: none;
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), #be123c);
       color: #fff;
       font-family: inherit;
-      font-weight: 700;
       font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.32);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-search-submit:hover {
+      filter: brightness(1.08);
+    }
+    .btn-search-submit:active {
+      transform: scale(0.98);
     }
 
     /* Faixa de Filtros Ativos (vinda de /filtros) */
@@ -428,10 +474,25 @@
       background: var(--accent-soft);
     }
 
-    .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 16px; scrollbar-width: none; }
-    .pills::-webkit-scrollbar { display: none; }
+    /* Barra de filtros rápidos ampliada */
+    .pills-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 18px;
+      scrollbar-width: none;
+    }
+    .pills-bar::-webkit-scrollbar { display: none; }
+    .pills-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
     .pill {
-      padding: 8px 16px;
+      padding: 9px 16px;
       border-radius: 99px;
       border: 1px solid var(--border);
       color: var(--text-secondary);
@@ -441,8 +502,28 @@
       white-space: nowrap;
       background: var(--bg-surface);
       cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
     }
-    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pill:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+    .pill.active {
+      background: linear-gradient(135deg, var(--accent), #be123c);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28);
+    }
+    .pill--gold.active {
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #18181b;
+      box-shadow: 0 4px 14px rgba(234, 179, 8, 0.25);
+    }
 
     .section-h1 { font-size: 18px; font-weight: 800; margin-bottom: 16px; letter-spacing: -0.02em; }
     .section-h1 span { color: #fb7185; }
@@ -510,6 +591,63 @@
     .reel-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 30px 10px 10px; background: linear-gradient(transparent, rgba(9, 9, 11, 0.96)); color: #fff; }
     .reel-info strong { display: block; font-size: 13px; font-weight: 700; }
     .reel-info span { display: block; font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Banner de Anúncio no Final da Vitrine */
+    .vitrine-ad-footer {
+      margin-top: 32px;
+      background: linear-gradient(145deg, rgba(24, 24, 31, 0.96), rgba(18, 18, 22, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    }
+    .vitrine-ad-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .vitrine-ad-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+    .vitrine-ad-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+    .vitrine-ad-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .vitrine-ad-slot {
+      min-height: 96px;
+      border-radius: 12px;
+      background: rgba(9, 9, 11, 0.65);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      text-align: center;
+    }
+    .vitrine-ad-slot img,
+    .vitrine-ad-slot iframe {
+      max-width: 100%;
+      border-radius: 10px;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -611,13 +749,21 @@
         <div class="lux-title">Destaque Luxo & Diamante</div>
         <p class="lux-desc">Os perfis de maior destaque e exclusividade no topo da primeira página.</p>
       </div>
-      <button onclick="setFilter('diamond')" class="lux-btn">Ver Perfis Diamante</button>
+      <button type="button" onclick="event.stopPropagation(); setFilter('diamond')" class="lux-btn">Ver Perfis Diamante</button>
     </div>
 
-    <form class="search-row" onsubmit="buscarCidade(event)">
-      <input type="text" id="city-input" placeholder="Buscar por bairro ou cidade (ex: Santa Rosa, Cuiabá...)" />
-      <a href="/filtros" id="btnFiltersPage" class="btn-filters-link">🎛️ Filtros</a>
-      <button type="submit">Buscar</button>
+    <form class="search-shell" onsubmit="buscarCidade(event)">
+      <div class="search-input-wrap">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="text" id="city-input" placeholder="Buscar por bairro ou cidade (ex: Santa Rosa, Cuiabá...)" />
+      </div>
+      <div class="search-actions-group">
+        <a href="/filtros" id="btnFiltersPage" class="btn-filters-pill">🎛️ Filtros</a>
+        <button type="submit" class="btn-search-submit">Buscar</button>
+      </div>
     </form>
 
     <!-- Faixa exibida quando o visitante vem da página /filtros -->
@@ -629,12 +775,19 @@
     <!-- Bairros ativos na cidade para SEO interno -->
     <div class="neighborhoods-bar" id="neighborhoodsBar"></div>
 
-    <div class="pills">
-      <button class="pill active" id="pill-all" onclick="setFilter('all')">Todos</button>
-      <button class="pill" id="pill-diamond" onclick="setFilter('diamond')">Topo Diamante</button>
-      <button class="pill" id="pill-vip" onclick="setFilter('vip')">Destaques VIP</button>
-      <button class="pill" id="pill-video" onclick="setFilter('video')">Com Vídeos</button>
-      <a href="/filtros" class="pill" style="text-decoration:none;">Loira • Morena • Ruiva • Silicone +</a>
+    <div class="pills-bar" role="tablist" aria-label="Filtros rápidos">
+      <button type="button" class="pill active" id="pill-all" onclick="setFilter('all')">Todos</button>
+      <button type="button" class="pill" id="pill-diamond" onclick="setFilter('diamond')">💎 Topo Diamante</button>
+      <button type="button" class="pill pill--gold" id="pill-vip" onclick="setFilter('vip')">⭐ Destaques VIP</button>
+      <button type="button" class="pill" id="pill-video" onclick="setFilter('video')">🎬 Com Vídeos</button>
+      <button type="button" class="pill" id="pill-online" onclick="setFilter('online')">🟢 Online Agora</button>
+      <span class="pills-divider" aria-hidden="true"></span>
+      <button type="button" class="pill" id="pill-novinha" onclick="setFilter('novinha')">18–23 anos</button>
+      <button type="button" class="pill" id="pill-jovem" onclick="setFilter('jovem')">24–34 anos</button>
+      <button type="button" class="pill" id="pill-coroa" onclick="setFilter('coroa')">35+ anos</button>
+      <button type="button" class="pill" id="pill-ate200" onclick="setFilter('ate200')">Até R$ 200/h</button>
+      <button type="button" class="pill" id="pill-comlocal" onclick="setFilter('comlocal')">📍 Com Local</button>
+      <a href="/filtros" class="pill">🎛️ Mais Filtros</a>
     </div>
 
     <h1 class="section-h1">Acompanhantes e Modelos em <span id="city-title">Todo o Brasil</span></h1>
@@ -652,6 +805,21 @@
         <a href="/reels">Ver todos →</a>
       </div>
       <div class="reels-row" id="hot-reels-row"></div>
+    </section>
+
+    <!-- Banner de Anúncio no Final da Vitrine -->
+    <section class="vitrine-ad-footer" aria-label="Patrocinado" onclick="sendTelemetry('ad_engage', { targetLabel: 'Banner Rodapé Vitrine' })">
+      <div class="vitrine-ad-top">
+        <span class="vitrine-ad-badge">
+          <span class="vitrine-ad-dot"></span>
+          Patrocinado
+        </span>
+        <span class="vitrine-ad-hint">Publicidade</span>
+      </div>
+      <div class="vitrine-ad-slot" id="vitrineFooterAdSlot">
+        <!-- Cole aqui o script do anúncio, iframe ou banner <a href="..." target="_blank" rel="sponsored noopener"><img src="..." alt="Anúncio"></a> -->
+        <span style="font-size:12px;color:var(--text-muted);">Espaço reservado para banner de anúncio</span>
+      </div>
     </section>
   </main>
 
@@ -872,7 +1040,7 @@
       }
 
       if (activeMedia) {
-        document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.pills-bar .pill').forEach(p => p.classList.remove('active'));
         const pillEl = document.getElementById('pill-' + activeMedia);
         if (pillEl) pillEl.classList.add('active');
       }
@@ -907,7 +1075,6 @@
           const full = bySlug.get(item.slug);
           ranked.push(full ? { ...full, is_boosted: item.is_boosted, geo_priority: item.geo_priority } : item);
         }
-        // Mantém perfis adicionais do estado/país ao final para a vitrine nunca ficar vazia
         for (const p of profiles) {
           if (!ranked.some(r => r.slug === p.slug)) ranked.push(p);
         }
@@ -1052,11 +1219,21 @@
 
     function setFilter(f) {
       currentFilter = f;
-      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.pills-bar .pill').forEach(p => p.classList.remove('active'));
       const activePill = document.getElementById('pill-' + f);
       if (activePill) activePill.classList.add('active');
       if (f !== 'all') {
-        const labels = { diamond: 'Topo Diamante', vip: 'Destaques VIP', video: 'Com Vídeos' };
+        const labels = {
+          diamond: 'Topo Diamante',
+          vip: 'Destaques VIP',
+          video: 'Com Vídeos',
+          online: 'Online Agora',
+          novinha: '18–23 anos',
+          jovem: '24–34 anos',
+          coroa: '35+ anos',
+          ate200: 'Até R$ 200/h',
+          comlocal: 'Com Local',
+        };
         sendTelemetry('search', { targetLabel: 'Categoria: ' + (labels[f] || f) });
       }
       renderProfiles();
@@ -1091,9 +1268,25 @@
     function renderProfiles() {
       let list = [...allProfiles];
 
-      if (currentFilter === 'diamond') list = list.filter(p => p.is_featured && p.tier === 'diamond');
-      else if (currentFilter === 'vip') list = list.filter(p => p.is_featured && (p.tier === 'vip' || p.tier === 'diamond'));
-      else if (currentFilter === 'video') list = list.filter(p => p.total_videos > 0);
+      if (currentFilter === 'diamond') {
+        list = list.filter(p => p.is_featured && p.tier === 'diamond');
+      } else if (currentFilter === 'vip') {
+        list = list.filter(p => p.is_featured && (p.tier === 'vip' || p.tier === 'diamond'));
+      } else if (currentFilter === 'video') {
+        list = list.filter(p => Number(p.total_videos || 0) > 0);
+      } else if (currentFilter === 'online') {
+        list = list.filter(p => p.is_online !== false);
+      } else if (currentFilter === 'novinha') {
+        list = list.filter(p => Number(p.age || 0) >= 18 && Number(p.age || 0) <= 23);
+      } else if (currentFilter === 'jovem') {
+        list = list.filter(p => Number(p.age || 0) >= 24 && Number(p.age || 0) <= 34);
+      } else if (currentFilter === 'coroa') {
+        list = list.filter(p => Number(p.age || 0) >= 35);
+      } else if (currentFilter === 'ate200') {
+        list = list.filter(p => p.hourly_rate && Number(p.hourly_rate) <= 200);
+      } else if (currentFilter === 'comlocal') {
+        list = list.filter(p => Boolean(p.has_location || p.neighborhood));
+      }
 
       if (activeTags.length) {
         list = list.filter(p => {
