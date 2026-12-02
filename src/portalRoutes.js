@@ -1595,14 +1595,7 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     return reply.type('text/html; charset=utf-8').send(html);
   });
 
-  app.get('/dasbormodelo', async (req, reply) => {
-    const filePath = path.join(process.cwd(), 'public', 'dasbormodelo.html');
-    if (!fs.existsSync(filePath)) {
-      return reply.status(404).send({ error: 'Arquivo public/dasbormodelo.html não encontrado.' });
-    }
-    const html = fs.readFileSync(filePath, 'utf-8');
-    return reply.type('text/html; charset=utf-8').send(html);
-  });
+  
 
   app.get('/api/portal/admin/bot-settings', async (req, reply) => {
     try {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -238,6 +238,39 @@
       cursor: pointer;
       width: 100%;
     }
+    .wise-bank-card {
+      text-align: left;
+      background: #0b0b0e;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e4e4e7;
+    }
+    .wise-bank-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .wise-bank-row:last-child { border-bottom: none; }
+    .wise-bank-label {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .wise-bank-val {
+      color: #fff;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-align: right;
+      word-break: break-word;
+    }
     .feedback-msg {
       margin-top: 10px;
       font-size: 12.5px;
@@ -254,8 +287,8 @@
       <div class="nav-group">
         <select id="boostCurrencySelect" class="currency-select" onchange="trocarMoedaDestaque(this.value)" aria-label="Moeda">
           <option value="BRL">🇧🇷 BRL (Pix)</option>
-          <option value="USD">🇺🇸 USD (Paxum)</option>
-          <option value="EUR">🇪🇺 EUR (Paxum)</option>
+          <option value="USD">🇺🇸 USD (Wise)</option>
+          <option value="EUR">🇪🇺 EUR (Wise)</option>
         </select>
         <a href="/dasbormodelo" class="nav-link">Desempenho</a>
         <a href="/minha-conta/editar" class="nav-link">Editar Perfil</a>
@@ -270,15 +303,15 @@
         <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">
           Seu Perfil
         </div>
-        <h1 id="creatorName" style="font-size:18px;font-weight:800;margin-top:2px;">Carregando...</h1>
-        <p id="creatorMeta" style="font-size:12px;color:var(--muted);margin-top:2px;">Verificando status do destaque</p>
+        <h1 id="creatorName" style="font-size:18px;font-weight:800;margin-top:2px;">A carregar...</h1>
+        <p id="creatorMeta" style="font-size:12px;color:var(--muted);margin-top:2px;">A verificar estado do destaque</p>
       </div>
-      <span id="statusBadge" class="status-pill">VERIFICANDO</span>
+      <span id="statusBadge" class="status-pill">A VERIFICAR</span>
     </section>
 
-    <h2 class="section-title">Escolha seu plano de destaque</h2>
+    <h2 class="section-title">Escolha o seu plano de destaque</h2>
     <p class="section-sub">
-      Perfis impulsionados ganham prioridade na vitrine da cidade para aumentar visitas e contatos.
+      Perfis impulsionados ganham prioridade na montra da cidade para aumentar visitas e contactos.
     </p>
 
     <section class="plans-grid" id="plansGrid"></section>
@@ -308,11 +341,21 @@
       <div id="pixArea" class="pix-box">
         <strong style="font-size:14px;display:block;">Pix Copia e Cola / QR Code</strong>
         <p style="font-size:12px;color:var(--muted);margin-top:4px;">
-          Escaneie o QR Code ou copie o código abaixo e pague no aplicativo do seu banco.
+          Leia o QR Code ou copie o código abaixo e pague na aplicação do seu banco.
         </p>
         <img id="pixQrImage" src="" alt="QR Code Pix" style="display:none;width:180px;height:180px;margin:12px auto 6px;border-radius:10px;background:#fff;padding:6px;" />
         <input type="text" id="pixCodeInput" class="pix-code" readonly />
         <button type="button" class="btn-copy" onclick="copiarCodigoPix()">Copiar Código Pix</button>
+      </div>
+
+      <div id="wiseArea" class="pix-box">
+        <strong id="wiseAreaTitle" style="font-size:14px;display:block;">🏦 Dados Bancários Wise</strong>
+        <p id="wiseAreaAmount" style="font-size:12px;color:#34d399;font-weight:800;margin-top:4px;"></p>
+        <p style="font-size:12px;color:var(--muted);margin-top:2px;">
+          Transfira o valor exato para a conta abaixo e envie o comprovativo com o seu nome de perfil.
+        </p>
+        <div id="wiseDetailsList" class="wise-bank-card"></div>
+        <button type="button" class="btn-copy" onclick="copiarDadosWise()">Copiar Dados Bancários</button>
       </div>
 
       <p id="checkoutFeedback" class="feedback-msg"></p>
@@ -327,19 +370,36 @@
 
     const CURRENCY_SYMBOLS = { BRL: 'R$ ', USD: '$', EUR: '€' };
 
-    const BOOST_PLANS_BY_CURRENCY = {
-      BRL: [
-        { code: 'vip_7d', badge: 'Rápido', label: 'Destaque VIP (7 Dias)', unit: '/ 7 dias', amount: 59.90, desc: 'Destaque na vitrine por 7 dias com ativação automática após o Pix.' },
-        { code: 'diamond_7d', badge: 'Mais escolhido', label: 'Topo Diamante (7 Dias)', unit: '/ 7 dias', amount: 119.90, desc: 'Primeira linha da vitrine por 7 dias para aumentar cliques e contatos.' },
-        { code: 'diamond_30d', badge: 'Máximo alcance', label: 'Topo Diamante (30 Dias)', unit: '/ 30 dias', amount: 349.90, desc: '30 dias na 1ª linha para consolidar visitas, contatos e Clube VIP.' },
+    const WISE_BANK_BY_CURRENCY = {
+      EUR: [
+        { label: 'Titular', value: 'vanessa vanessa machado santana' },
+        { label: 'IBAN', value: 'BE69 9030 9481 0778' },
+        { label: 'SWIFT / BIC', value: 'TRWIBEB1XXX' },
+        { label: 'Banco', value: 'Wise Europe SA, Rue du Trône 100, 3rd floor, Brussels, 1050, Belgium' },
       ],
       USD: [
-        { code: 'vip_7d', badge: 'Fast Boost', label: 'VIP Highlight (7 Days)', unit: '/ 7 days', amount: 10.90, desc: 'Priority placement in your city showcase for 7 days via Paxum.' },
+        { label: 'Titular', value: 'vanessa vanessa machado santana' },
+        { label: 'Tipo de Conta', value: 'Checking' },
+        { label: 'Routing (ACH/Wire)', value: '101019628' },
+        { label: 'Número da Conta', value: '217646548656' },
+        { label: 'SWIFT / BIC', value: 'TRWIUS35XXX' },
+        { label: 'Banco', value: 'Wise US Inc, 108 W 13th St, Wilmington, DE, 19801, United States' },
+      ],
+    };
+
+    const BOOST_PLANS_BY_CURRENCY = {
+      BRL: [
+        { code: 'vip_7d', badge: 'Rápido', label: 'Destaque VIP (7 Dias)', unit: '/ 7 dias', amount: 59.90, desc: 'Destaque na montra por 7 dias com ativação automática após o Pix.' },
+        { code: 'diamond_7d', badge: 'Mais escolhido', label: 'Topo Diamante (7 Dias)', unit: '/ 7 dias', amount: 119.90, desc: 'Primeira linha da montra por 7 dias para aumentar cliques e contactos.' },
+        { code: 'diamond_30d', badge: 'Máximo alcance', label: 'Topo Diamante (30 Dias)', unit: '/ 30 dias', amount: 349.90, desc: '30 dias na 1.ª linha para consolidar visitas, contactos e Clube VIP.' },
+      ],
+      USD: [
+        { code: 'vip_7d', badge: 'Fast Boost', label: 'VIP Highlight (7 Days)', unit: '/ 7 days', amount: 10.90, desc: 'Priority placement in your city showcase for 7 days via Wise.' },
         { code: 'diamond_7d', badge: 'Most Popular', label: 'Diamond Top (7 Days)', unit: '/ 7 days', amount: 21.80, desc: 'Top-row visibility for 7 days to boost profile views and VIP fans.' },
         { code: 'diamond_30d', badge: 'Max Reach', label: 'Diamond Top (30 Days)', unit: '/ 30 days', amount: 63.60, desc: 'Full 30 days on top row across local and international listings.' },
       ],
       EUR: [
-        { code: 'vip_7d', badge: 'Fast Boost', label: 'VIP Highlight (7 Days)', unit: '/ 7 days', amount: 10.00, desc: 'Priority placement in your city showcase for 7 days via Paxum.' },
+        { code: 'vip_7d', badge: 'Fast Boost', label: 'VIP Highlight (7 Days)', unit: '/ 7 days', amount: 10.00, desc: 'Priority placement in your city showcase for 7 days via Wise.' },
         { code: 'diamond_7d', badge: 'Most Popular', label: 'Diamond Top (7 Days)', unit: '/ 7 days', amount: 20.00, desc: 'Top-row visibility for 7 days to boost profile views and VIP fans.' },
         { code: 'diamond_30d', badge: 'Max Reach', label: 'Diamond Top (30 Days)', unit: '/ 30 days', amount: 58.30, desc: 'Full 30 days on top row across local and international listings.' },
       ],
@@ -349,6 +409,7 @@
     if (!BOOST_PLANS_BY_CURRENCY[activeCurrency]) activeCurrency = 'BRL';
     let selectedPlan = BOOST_PLANS_BY_CURRENCY[activeCurrency][0];
     let pollTimer = null;
+    let lastCopiedWiseText = '';
 
     function formatPrice(v, curr = activeCurrency) {
       const sym = CURRENCY_SYMBOLS[curr] || 'R$ ';
@@ -377,10 +438,10 @@
       document.getElementById('summaryPlanAmount').innerText = formatPrice(selectedPlan.amount);
       document.getElementById('summaryPayMethod').innerText = activeCurrency === 'BRL'
         ? 'Pix (Mercado Pago)'
-        : `Paxum (${activeCurrency})`;
+        : `Wise Bank Transfer (${activeCurrency})`;
       document.getElementById('btnGeneratePix').innerText = activeCurrency === 'BRL'
         ? 'Gerar Pix para Impulsionar'
-        : `Pagar ${formatPrice(selectedPlan.amount)} via Paxum`;
+        : `Ver Dados Wise (${formatPrice(selectedPlan.amount)})`;
     }
 
     function selectPlanByCode(code) {
@@ -396,6 +457,7 @@
       activeCurrency = newCurr;
       localStorage.setItem('boost_selected_currency', newCurr);
       document.getElementById('pixArea').classList.remove('show');
+      document.getElementById('wiseArea').classList.remove('show');
       document.getElementById('checkoutFeedback').innerText = '';
       renderPlansGrid();
     }
@@ -408,16 +470,10 @@
       document.getElementById('checkoutFeedback').innerText = 'Código Pix copiado para a área de transferência.';
     }
 
-    async function verificarRetornoPaxumSeHouver() {
-      const params = new URLSearchParams(window.location.search);
-      const paid = params.get('paid');
-      const gateway = params.get('gateway');
-      if (paid === '1' && gateway === 'paxum') {
-        const fb = document.getElementById('checkoutFeedback');
-        fb.innerText = 'Pagamento via Paxum recebido. Atualizando status do destaque...';
-        await carregarStatusCriadora();
-        window.history.replaceState({}, '', window.location.pathname);
-      }
+    function copiarDadosWise() {
+      if (!lastCopiedWiseText) return;
+      navigator.clipboard?.writeText(lastCopiedWiseText).catch(() => {});
+      document.getElementById('checkoutFeedback').innerText = 'Dados bancários Wise copiados! Envie o comprovativo após transferir.';
     }
 
     async function carregarStatusCriadora() {
@@ -440,7 +496,7 @@
         const badge = document.getElementById('statusBadge');
 
         if (isActive) {
-          const untilStr = new Date(c.featured_until).toLocaleDateString('pt-BR');
+          const untilStr = new Date(c.featured_until).toLocaleDateString('pt-PT');
           document.getElementById('creatorMeta').innerText = `${cityPart} • Destaque ativo até ${untilStr}`;
           badge.innerText = 'DESTAQUE ATIVO';
           badge.classList.add('active');
@@ -452,46 +508,55 @@
       } catch {}
     }
 
+    async function exibirDadosWiseImpulso() {
+      const curr = WISE_BANK_BY_CURRENCY[activeCurrency] ? activeCurrency : 'USD';
+      const amountFormatted = formatPrice(selectedPlan.amount, curr);
+      let rows = WISE_BANK_BY_CURRENCY[curr];
+
+      try {
+        const res = await fetch('/api/vip/wise-details?currency=' + encodeURIComponent(curr));
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.rows) && data.rows.length > 0) {
+            rows = data.rows;
+          }
+        }
+      } catch {}
+
+      lastCopiedWiseText = [
+        `${selectedPlan.label} — ${amountFormatted} (${curr})`,
+        ...rows.map(r => `${r.label}: ${r.value}`),
+      ].join('\n');
+
+      document.getElementById('wiseAreaTitle').innerText = `🏦 Dados Bancários Wise (${curr})`;
+      document.getElementById('wiseAreaAmount').innerText = `Valor a transferir: ${amountFormatted}`;
+      document.getElementById('wiseDetailsList').innerHTML = rows.map(r => `
+        <div class="wise-bank-row">
+          <span class="wise-bank-label">${r.label}</span>
+          <span class="wise-bank-val">${r.value}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('wiseArea').classList.add('show');
+      document.getElementById('checkoutFeedback').innerText = `Dados bancários Wise em ${curr} exibidos acima.`;
+    }
+
     async function gerarPagamentoDestaque() {
       const btn = document.getElementById('btnGeneratePix');
       const fb = document.getElementById('checkoutFeedback');
       clearInterval(pollTimer);
 
       document.getElementById('pixArea').classList.remove('show');
-
-      btn.disabled = true;
-      btn.innerText = activeCurrency === 'BRL' ? 'Gerando Pix...' : 'Abrindo Paxum...';
-      fb.innerText = '';
+      document.getElementById('wiseArea').classList.remove('show');
 
       if (activeCurrency !== 'BRL') {
-        try {
-          const res = await fetch('/api/portal/highlight-paxum', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: 'Bearer ' + token
-            },
-            body: JSON.stringify({
-              planCode: selectedPlan.code,
-              currency: activeCurrency
-            })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.checkoutUrl) {
-            fb.innerText = data.error || 'Não foi possível iniciar o pagamento via Paxum agora.';
-            btn.disabled = false;
-            renderPlansGrid();
-            return;
-          }
-          window.location.href = data.checkoutUrl;
-          return;
-        } catch {
-          fb.innerText = 'Erro de conexão ao iniciar o pagamento via Paxum.';
-          btn.disabled = false;
-          renderPlansGrid();
-          return;
-        }
+        await exibirDadosWiseImpulso();
+        return;
       }
+
+      btn.disabled = true;
+      btn.innerText = 'A gerar Pix...';
+      fb.innerText = '';
 
       try {
         const res = await fetch('/api/portal/highlight-pix', {
@@ -529,7 +594,7 @@
           } else {
             qrImg.style.display = 'none';
           }
-          fb.innerText = 'Aguardando confirmação do pagamento Pix...';
+          fb.innerText = 'A aguardar confirmação do pagamento Pix...';
 
           if (orderId) {
             pollTimer = setInterval(async () => {
@@ -540,18 +605,18 @@
                 const st = await stRes.json().catch(() => ({}));
                 if (st.paid || st.status === 'paid') {
                   clearInterval(pollTimer);
-                  fb.innerText = 'Pagamento confirmado! Seu perfil está em destaque.';
+                  fb.innerText = 'Pagamento confirmado! O seu perfil está em destaque.';
                   await carregarStatusCriadora();
                 }
               }
             }, 3500);
           }
         } else {
-          fb.innerText = data.message || 'Pedido de impulsionamento registrado. Conclua o pagamento para ativar o destaque.';
+          fb.innerText = data.message || 'Pedido de impulsionamento registado. Conclua o pagamento para ativar o destaque.';
           await carregarStatusCriadora();
         }
       } catch {
-        fb.innerText = 'Erro de conexão ao gerar o pagamento.';
+        fb.innerText = 'Erro de ligação ao gerar o pagamento.';
       } finally {
         btn.disabled = false;
         renderPlansGrid();
@@ -560,7 +625,7 @@
 
     document.getElementById('boostCurrencySelect').value = activeCurrency;
     renderPlansGrid();
-    carregarStatusCriadora().then(() => verificarRetornoPaxumSeHouver());
+    carregarStatusCriadora();
   </script>
 </body>
 </html>
