@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anunciar como Acompanhante Independente Grátis ou Criar Clube VIP | Garota VIP</title>
+  <meta name="description" content="Quer anunciar como acompanhante independente grátis ou vender fotos e vídeos no Clube VIP? Cadastro rápido, 100% dos cachês direto no seu WhatsApp, privacidade total e saque rápido via Pix." />
+  <meta name="robots" content="index, follow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08080b;
+      --surface: #111116;
+      --elevated: #181820;
+      --border: rgba(255, 255, 255, 0.08);
+      --pink: #e11d48;
+      --purple: #9333ea;
+      --orange: #ff6b00;
+      --green: #10b981;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: radial-gradient(circle at top right, rgba(225, 29, 72, 0.14), transparent 38%),
+                  radial-gradient(circle at top left, rgba(147, 51, 234, 0.14), transparent 38%),
+                  var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(8, 8, 11, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      font-size: 16px;
+      font-weight: 800;
+      text-decoration: none;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .brand span {
+      background: linear-gradient(135deg, #fb7185, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-ghost {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-cta-sm {
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      padding: 8px 15px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .container { max-width: 1040px; margin: 0 auto; padding: 28px 16px 72px; }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      max-width: 780px;
+      margin: 10px auto 40px;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(225, 29, 72, 0.15);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      color: #fda4af;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 13px;
+      border-radius: 99px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-size: clamp(26px, 5vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #fb7185, #f97316);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: 15.5px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .hero-cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-primary-lg {
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      padding: 15px 26px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 12px 30px rgba(225, 29, 72, 0.35);
+      transition: transform 0.15s;
+    }
+    .btn-primary-lg:hover { transform: translateY(-2px); }
+    .btn-secondary-lg {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 15px 22px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    /* Benefícios */
+    .section-block { margin-top: 44px; }
+    .section-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .section-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 780px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(225, 29, 72, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+    .card h3 {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .card p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Passo a passo */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 820px) {
+      .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 500px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    .step-card {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .step-num {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--orange);
+      background: rgba(255, 107, 0, 0.14);
+      padding: 3px 9px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+    .step-card h4 { font-size: 14.5px; font-weight: 800; margin-bottom: 4px; }
+    .step-card p { font-size: 12.5px; color: var(--muted); }
+
+    /* FAQ */
+    .faq-list { display: flex; flex-direction: column; gap: 10px; }
+    details.faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 18px;
+    }
+    details.faq-item summary {
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item p {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Cidades Populares Links Internos SEO */
+    .cities-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .city-pill {
+      text-decoration: none;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .city-pill:hover { border-color: var(--pink); color: #fff; }
+
+    /* Banner Final */
+    .cta-box {
+      margin-top: 46px;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.18), rgba(147, 51, 234, 0.18));
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      border-radius: 22px;
+      padding: 28px 20px;
+      text-align: center;
+    }
+    .cta-box h2 { font-size: 23px; font-weight: 800; margin-bottom: 8px; }
+    .cta-box p { font-size: 14px; color: #d4d4d8; max-width: 580px; margin: 0 auto 20px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/vitrine" class="brand">💎 GAROTA <span>VIP</span></a>
+      <div class="nav-actions">
+        <a href="/vitrine" class="btn-ghost">Ver Vitrine</a>
+        <a href="/minha-conta" class="btn-cta-sm">Criar Perfil Grátis</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-pill">✨ CADASTRO GRATUITO • 100% INDEPENDENTE</div>
+      <h1 id="anunciar-h1">Anuncie Grátis como <span>Acompanhante Independente</span> ou Crie seu Clube VIP</h1>
+      <p id="anunciar-subtitle">
+        Receba clientes direto no seu WhatsApp sem intermediários e monetize suas fotos e vídeos exclusivos com assinaturas e conteúdos avulsos.
+      </p>
+      <div class="hero-cta-row">
+        <a href="/minha-conta" class="btn-primary-lg">🚀 Criar Meu Anúncio Grátis Agora</a>
+        <a href="#como-funciona" class="btn-secondary-lg">Entender Como Funciona</a>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Por que anunciar no Garota VIP?</h2>
+      <p class="section-sub">Estrutura pensada para quem busca autonomia, discrição e duas fontes de ganho no mesmo perfil.</p>
+
+      <div class="grid-3">
+        <article class="card">
+          <div class="card-icon">📲</div>
+          <h3>100% dos Cachês no Seu WhatsApp</h3>
+          <p>Você define seus valores (15 min, 30 min, 1h, pernoite), horários de atendimento e bairro. O cliente chama direto no seu WhatsApp.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">💎</div>
+          <h3>Clube VIP e Venda de Conteúdos</h3>
+          <p>Ative planos de assinatura (mensal, trimestral, anual) e venda vídeos avulsos com proteção contra downloads e saque rápido via Pix.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">🛡️</div>
+          <h3>Verificação Real e Segurança</h3>
+          <p>Validação rápida por vídeo garante um ambiente sem perfis fakes e aumenta a confiança dos clientes que buscam atendimento na sua cidade.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-block" id="como-funciona">
+      <h2 class="section-title">Como começar a anunciar em 4 passos</h2>
+      <p class="section-sub">Todo o processo é feito pelo celular em poucos minutos, sem burocracia.</p>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">PASSO 1</span>
+          <h4>Crie sua conta grátis</h4>
+          <p>Cadastre seu e-mail ou entre com 1 clique usando sua conta Google.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">PASSO 2</span>
+          <h4>Monte seu perfil</h4>
+          <p>Escolha seu nome artístico, cidade, bairro, valores e adicione suas melhores fotos e vídeos.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">PASSO 3</span>
+          <h4>Verificação por vídeo</h4>
+          <p>Grave um vídeo rápido falando o código na tela para liberar o selo de perfil verificado.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">PASSO 4</span>
+          <h4>Entre no ar e fature</h4>
+          <p>Seu anúncio aparece nas buscas da sua região e você já pode divulgar o link do seu Clube VIP.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Dúvidas Frequentes</h2>
+      <p class="section-sub">Respostas diretas para quem está começando ou migrando de outro site de anúncios.</p>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Preciso pagar alguma taxa para criar meu perfil e anunciar?</summary>
+          <p>Não. O cadastro e a publicação do seu perfil são gratuitos. Caso queira ficar na primeira linha da vitrine, você pode ativar planos opcionais de destaque quando desejar.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Posso trabalhar apenas com venda de fotos e vídeos sem encontros presenciais?</summary>
+          <p>Sim! Ao editar seu perfil, basta selecionar a opção "Apenas virtual / VIP" e configurar os planos do seu Clube VIP para faturar online.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Meu e-mail e dados pessoais ficam visíveis para os clientes?</summary>
+          <p>Não. Apenas seu nome artístico, cidade/bairro, fotos, valores e o botão de contato que você configurar ficam públicos no anúncio.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Como recebo o dinheiro das assinaturas do Clube VIP?</summary>
+          <p>Todo o saldo acumulado com assinaturas e conteúdos avulsos fica disponível no painel Financeiro para você solicitar saque direto para sua chave Pix.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <h2 class="section-title">Anunciar por Cidade</h2>
+      <p class="section-sub">Escolha sua região para ver o cadastro dedicado para criadoras e acompanhantes independentes:</p>
+      <div class="cities-wrap">
+        <a href="/anunciar/br/sao-paulo" class="city-pill">Anunciar em São Paulo</a>
+        <a href="/anunciar/br/rio-de-janeiro" class="city-pill">Anunciar no Rio de Janeiro</a>
+        <a href="/anunciar/br/cuiaba" class="city-pill">Anunciar em Cuiabá</a>
+        <a href="/anunciar/br/varzea-grande" class="city-pill">Anunciar em Várzea Grande</a>
+        <a href="/anunciar/br/belo-horizonte" class="city-pill">Anunciar em Belo Horizonte</a>
+        <a href="/anunciar/br/curitiba" class="city-pill">Anunciar em Curitiba</a>
+        <a href="/anunciar/br/goiania" class="city-pill">Anunciar em Goiânia</a>
+        <a href="/anunciar/br/brasilia" class="city-pill">Anunciar em Brasília</a>
+        <a href="/anunciar/pt/lisboa" class="city-pill">Anunciar em Lisboa</a>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <h2>Pronta para publicar seu perfil hoje?</h2>
+      <p>Cadastre-se gratuitamente agora, configure seus valores e comece a receber contatos e assinantes VIP.</p>
+      <a href="/minha-conta" class="btn-primary-lg">Criar Perfil Grátis →</a>
+    </section>
+  </main>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Preciso pagar alguma taxa para criar meu perfil e anunciar?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Não. O cadastro e a publicação do seu perfil são gratuitos. Caso queira ficar na primeira linha da vitrine, você pode ativar planos opcionais de destaque quando desejar."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Posso trabalhar apenas com venda de fotos e vídeos sem encontros presenciais?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Sim. Ao editar seu perfil, basta selecionar a opção Apenas virtual / VIP e configurar os planos do seu Clube VIP para faturar online."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Meu e-mail e dados pessoais ficam visíveis para os clientes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Não. Apenas seu nome artístico, cidade/bairro, fotos, valores e o botão de contato configurado ficam públicos no anúncio."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Como recebo o dinheiro das assinaturas do Clube VIP?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Todo o saldo acumulado com assinaturas e conteúdos avulsos fica disponível no painel Financeiro para solicitar saque direto para sua chave Pix."
+        }
+      }
+    ]
+  }
+  </script>
+</body>
+</html>

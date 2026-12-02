@@ -503,6 +503,53 @@ export function registerPortalRoutes(app) {
 
   registerTelemetryRoutes(app, pool);
 
+
+  app.get('/anunciar', async (req, reply) => {
+    const filePath = path.join(process.cwd(), 'public', 'anunciar.html');
+    const html = fs.readFileSync(filePath, 'utf-8');
+    return reply.type('text/html; charset=utf-8').send(html);
+  });
+
+  app.get('/anunciar/:country/:citySlug', async (req, reply) => {
+    const countryCode = String(req.params.country || 'br').trim().toLowerCase();
+    const citySlug = slugifySeo(req.params.citySlug);
+    const cityLabel = unslugifyLabel(citySlug);
+    const cfg = resolveSeoLocale(countryCode);
+    const baseUrl = (process.env.PUBLIC_URL || 'https://zapjob-production.up.railway.app').replace(/\/$/, '');
+    const canonicalPath = `/anunciar/${countryCode}/${citySlug}`;
+
+    const isEn = cfg.localeGroup === 'en';
+    const isEs = cfg.localeGroup === 'es';
+
+    const pageTitle = isEn
+      ? `Advertise as an Independent Escort or VIP Creator in ${cityLabel} Free | ${BRAND_NAME}`
+      : isEs
+      ? `Anunciar como Escort Independiente o Creadora VIP en ${cityLabel} Gratis | ${BRAND_NAME}`
+      : `Anunciar como Acompanhante Independente em ${cityLabel} Grátis | ${BRAND_NAME}`;
+
+    const pageDesc = isEn
+      ? `Create your free independent profile in ${cityLabel}. Keep 100% of direct bookings and monetize exclusive VIP photos and videos.`
+      : isEs
+      ? `Crea tu perfil independiente gratis en ${cityLabel}. Recibe contactos directos y monetiza fotos y videos exclusivos en tu Club VIP.`
+      : `Cadastre-se grátis como acompanhante independente ou criadora VIP em ${cityLabel}. Receba contatos direto no WhatsApp e saque via Pix.`;
+
+    const h1Html = isEn
+      ? `Advertise Free in <span>${cityLabel}</span> as an Independent Model or VIP Creator`
+      : isEs
+      ? `Anuncia Gratis en <span>${cityLabel}</span> como Modelo Independiente o Creadora VIP`
+      : `Anuncie Grátis em <span>${cityLabel}</span> como Acompanhante Independente ou Criadora VIP`;
+
+    let html = fs.readFileSync(path.join(process.cwd(), 'public', 'anunciar.html'), 'utf-8');
+    html = html.replace(/<html lang="[^"]*">/i, `<html lang="${cfg.lang}">`);
+    html = html.replace(/<title>.*?<\/title>/i, `<title>${pageTitle}</title>`);
+    html = html.replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${pageDesc}" />`);
+    html = html.replace(/<h1 id="anunciar-h1">.*?<\/h1>/i, `<h1 id="anunciar-h1">${h1Html}</h1>`);
+    html = html.replace('</head>', `  <link rel="canonical" href="${baseUrl}${canonicalPath}" />\n</head>`);
+
+    return reply.type('text/html; charset=utf-8').send(html);
+  });
+
+
   // Rotas SEO multilíngues, robots.txt e sitemap.xml
   app.get('/vitrine/:country/:citySlug/:hoodSlug?', async (req, reply) => {
     const countryCode = String(req.params.country || 'br').trim().toLowerCase();
@@ -589,6 +636,7 @@ export function registerPortalRoutes(app) {
       'Allow: /vitrine',
       'Allow: /acompanhante/',
       'Allow: /vip/',
+      'Allow: /anunciar',
       'Disallow: /admin-dashboard',
       'Disallow: /admin-ai-gmail',
       'Disallow: /minha-conta',
@@ -616,6 +664,7 @@ export function registerPortalRoutes(app) {
     `);
 
     const urls = [
+      { loc: `${baseUrl}/anunciar`, lastmod: today, changefreq: 'weekly', priority: '0.95' },
       { loc: `${baseUrl}/vitrine`, lastmod: today, changefreq: 'hourly', priority: '1.0' },
       { loc: `${baseUrl}/reels`, lastmod: today, changefreq: 'daily', priority: '0.8' },
     ];
@@ -637,6 +686,12 @@ export function registerPortalRoutes(app) {
           lastmod,
           changefreq: 'daily',
           priority: '0.9',
+        });
+        urls.push({
+          loc: `${baseUrl}/anunciar/${cCode}/${cSlug}`,
+          lastmod,
+          changefreq: 'weekly',
+          priority: '0.85',
         });
       }
 
