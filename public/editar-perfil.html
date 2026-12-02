@@ -546,11 +546,34 @@
       background: var(--bg-input);
       border: 1px solid var(--border);
     }
+    .saved-verify-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
     .saved-verify-title {
       font-size: 12px;
       font-weight: 700;
       color: var(--success);
-      margin-bottom: 8px;
+    }
+    .btn-remove-video {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-remove-video:hover {
+      background: var(--danger);
+      color: #fff;
     }
     .saved-verify-video {
       width: 100%;
@@ -1170,13 +1193,13 @@
         </div>
 
         <div class="verify-tip-box">
-          <strong>Como fazer com calma:</strong> afaste o celular para mostrar o <strong>corpo inteiro</strong>, fale o número abaixo em voz alta e envie. Você tem até <strong>5 chances</strong> caso mude algo no visual depois.
+          <strong>Como fazer com calma:</strong> afaste o telemóvel para mostrar o <strong>corpo inteiro</strong>, fale o número abaixo em voz alta e envie. Tem até <strong>5 tentativas</strong> caso mude algo no visual depois.
         </div>
 
         <div class="verify-challenge-box">
           <div class="verify-challenge-label">Número para falar no vídeo</div>
           <div class="verify-code-big" id="verifyChallengeCode">----</div>
-          <div class="verify-timer" id="verifyChallengeTimer">Carregando código...</div>
+          <div class="verify-timer" id="verifyChallengeTimer">A carregar código...</div>
         </div>
 
         <button type="button" class="btn-open-fullcam" id="btnOpenVerifyCam" onclick="abrirCameraVerificacao()">
@@ -1190,7 +1213,12 @@
         <div class="verify-feedback" id="verifyFeedback"></div>
 
         <div class="saved-verify-card" id="savedVerifyCard">
-          <div class="saved-verify-title" id="savedVerifyTitle">✅ Vídeo de verificação salvo</div>
+          <div class="saved-verify-head">
+            <div class="saved-verify-title" id="savedVerifyTitle">✅ Vídeo de verificação guardado</div>
+            <button type="button" class="btn-remove-video" id="btnDeleteSavedVerifyVideo" onclick="excluirVideoVerificacao()">
+              🗑️ Excluir vídeo
+            </button>
+          </div>
           <video id="savedVerifyVideo" class="saved-verify-video" controls playsinline></video>
         </div>
       </div>
@@ -1210,7 +1238,7 @@
         </div>
 
         <div class="reviews-mod-list" id="reviewsModList">
-          <p style="font-size: 12px; color: var(--text-muted);">Carregando avaliações...</p>
+          <p style="font-size: 12px; color: var(--text-muted);">A carregar avaliações...</p>
         </div>
       </div>
     </section>
@@ -1275,13 +1303,13 @@
         <div class="panel-header">
           <div>
             <h2 class="panel-title">Galeria de Fotos e Vídeos</h2>
-            <p class="panel-desc">Envie fotos ou vídeos. Para vídeos, você pode cortar o início e confirmar antes de subir.</p>
+            <p class="panel-desc">Envie fotos ou vídeos. Para vídeos, pode cortar o início e confirmar antes de enviar.</p>
           </div>
         </div>
 
         <div class="dropzone" onclick="document.getElementById('galleryFilesInput').click()">
           <div class="dropzone-title">+ Adicionar fotos ou vídeos</div>
-          <div class="dropzone-sub">Clique para selecionar fotos ou um vídeo para cortar o início antes de subir</div>
+          <div class="dropzone-sub">Clique para selecionar fotos ou um vídeo para cortar o início antes de enviar</div>
           <input type="file" id="galleryFilesInput" accept="image/*,video/*" multiple style="display:none" onchange="onGalleryFilesPicked(this.files); this.value='';" />
         </div>
 
@@ -1298,7 +1326,7 @@
               ✂️ Cortar e Pré-visualizar
             </button>
             <button type="button" class="btn-secondary" id="btnUploadOriginalVideo" onclick="subirVideoAtual(false)">
-              ⬆️ Subir Sem Cortar
+              ⬆️ Enviar Sem Cortar
             </button>
             <button type="button" class="btn-secondary" onclick="cancelarEditorVideo()">
               Cancelar
@@ -1306,11 +1334,11 @@
           </div>
 
           <div id="trimConfirmCard" class="trim-confirm-card">
-            <div class="trim-confirm-question">Quer subir este vídeo cortado?</div>
+            <div class="trim-confirm-question">Quer enviar este vídeo cortado?</div>
             <video id="trimResultVideo" class="trimmer-video" controls playsinline></video>
             <div class="trimmer-actions">
               <button type="button" class="btn-primary" id="btnConfirmUploadTrimmed" onclick="subirVideoAtual(true)">
-                ✅ Sim, subir este vídeo
+                ✅ Sim, enviar este vídeo
               </button>
               <button type="button" class="btn-secondary" onclick="document.getElementById('trimConfirmCard').classList.remove('open')">
                 ✂️ Ajustar corte
@@ -1326,6 +1354,7 @@
 
     <input type="hidden" id="avatarUrl" />
     <input type="hidden" id="coverUrl" />
+    <input type="hidden" id="coverVideoUrl" />
     <input type="hidden" id="audioUrl" />
     <input type="hidden" id="verificationToken" />
     <input type="hidden" id="verificationVideoUrl" />
@@ -1333,8 +1362,8 @@
     <!-- Barra Fixa de Ação -->
     <div class="save-dock">
       <div class="save-dock-inner">
-        <span class="save-hint" id="save-status-hint">Edite os campos e salve</span>
-        <button type="submit" class="btn-primary" id="btn-save">Salvar Alterações</button>
+        <span class="save-hint" id="save-status-hint">Edite os campos e guarde</span>
+        <button type="submit" class="btn-primary" id="btn-save">Guardar Alterações</button>
       </div>
     </div>
 
@@ -1355,7 +1384,7 @@
 
     <div class="full-cam-bottom">
       <div id="fullCamStatus" style="text-align:center;font-size:12.5px;font-weight:700;color:#fff;">
-        Afaste o celular para mostrar o corpo inteiro e fale o número.
+        Afaste o telemóvel para mostrar o corpo inteiro e fale o número.
       </div>
       <div class="full-grid-2">
         <button type="button" class="btn-full-rec" id="btnRecordVerify" disabled onclick="toggleGravacaoVerificacao()">
@@ -1373,6 +1402,7 @@
     const token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
     let creatorSlug = '';
     let leftAt = 0;
+    let galleryItemsCache = [];
 
     // Estado do corte de vídeo no início
     let pendingRawVideoFile = null;
@@ -1404,6 +1434,10 @@
 
     function isVideoFile(file) {
       return Boolean(file && (String(file.type || '').startsWith('video/') || /\.(mp4|mov|webm|m4v|avi)$/i.test(file.name)));
+    }
+
+    function isVideoUrlString(url) {
+      return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url || ''));
     }
 
     function limparUrlsEditorVideo() {
@@ -1485,7 +1519,7 @@
 
       isTrimmingBusy = true;
       btnApply.disabled = true;
-      statusEl.innerText = `✂️ Cortando primeiros ${cutSec.toFixed(1)}s do vídeo...`;
+      statusEl.innerText = `✂️ A cortar primeiros ${cutSec.toFixed(1)}s do vídeo...`;
 
       try {
         const resultFile = await new Promise((resolve, reject) => {
@@ -1577,7 +1611,7 @@
         trimResultObjectUrl = URL.createObjectURL(trimmedVideoFile);
         document.getElementById('trimResultVideo').src = trimResultObjectUrl;
         document.getElementById('trimConfirmCard').classList.add('open');
-        statusEl.innerText = 'Prévia cortada pronta! Confirme abaixo se quer subir este vídeo.';
+        statusEl.innerText = 'Pré-visualização cortada pronta! Confirme abaixo se quer enviar este vídeo.';
       } catch (err) {
         alert(err?.message || 'Erro ao cortar o início do vídeo.');
         statusEl.innerText = '';
@@ -1592,7 +1626,7 @@
       if (!fileToSend) return;
 
       const status = document.getElementById('gallery-status');
-      status.innerText = 'Enviando vídeo...';
+      status.innerText = 'A enviar vídeo...';
 
       try {
         const base64Data = await fileToBase64(fileToSend);
@@ -1674,19 +1708,56 @@
     }
 
     function exibirVideoVerificacaoSalvo(videoUrl, status) {
-      if (!videoUrl) return;
-      document.getElementById('verificationVideoUrl').value = videoUrl;
       const card = document.getElementById('savedVerifyCard');
       const vid = document.getElementById('savedVerifyVideo');
       const title = document.getElementById('savedVerifyTitle');
+
+      if (!videoUrl) {
+        document.getElementById('verificationVideoUrl').value = '';
+        if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+        if (card) card.style.display = 'none';
+        return;
+      }
+
+      document.getElementById('verificationVideoUrl').value = videoUrl;
       vid.src = videoUrl;
       card.style.display = 'block';
       const labels = {
-        pending_review: '⏳ Vídeo enviado — aguardando aprovação para ir ao ar',
+        pending_review: '⏳ Vídeo enviado — a aguardar aprovação para ir ao ar',
         verified: '✅ Perfil verificado com este vídeo',
         rejected: '❌ Vídeo recusado — grave um novo com o número atual',
       };
-      title.textContent = labels[status] || '✅ Vídeo de verificação salvo';
+      title.textContent = labels[status] || '✅ Vídeo de verificação guardado';
+    }
+
+    async function excluirVideoVerificacao() {
+      if (!confirm('Tem a certeza de que pretende excluir este vídeo de verificação?')) return;
+      const btn = document.getElementById('btnDeleteSavedVerifyVideo');
+      if (btn) btn.disabled = true;
+
+      try {
+        const patch = {
+          verification_video_url: null,
+          verification_token: null,
+        };
+        if (token) {
+          const res = await fetch('/api/portal/me', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify(patch),
+          });
+          if (!res.ok) {
+            throw new Error('Não foi possível excluir o vídeo no servidor.');
+          }
+        }
+        exibirVideoVerificacaoSalvo('', '');
+        setVerifyFeedback('Vídeo de verificação excluído.', true);
+        document.getElementById('save-status-hint').innerText = 'Alterações pendentes';
+      } catch (err) {
+        alert(err?.message || 'Erro ao excluir o vídeo.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function gerarDesafioLocal() {
@@ -1802,7 +1873,7 @@
         document.getElementById('btnRecordVerify').disabled = false;
         setVerifyFeedback(`Câmera aberta. Afaste para mostrar o corpo inteiro e fale ${verifyChallengeCode}.`, true);
       } catch (_) {
-        setVerifyFeedback('Não foi possível acessar câmera/microfone. Verifique as permissões do navegador.', false);
+        setVerifyFeedback('Não foi possível aceder à câmara/microfone. Verifique as permissões do navegador.', false);
       }
     }
 
@@ -1872,7 +1943,7 @@
 
         verifyRecorder.start();
         btnRec.textContent = '⏹️ Parar';
-        setVerifyFeedback(`Gravando corpo inteiro... Fale o número ${verifyChallengeCode}!`, true);
+        setVerifyFeedback(`A gravar corpo inteiro... Fale o número ${verifyChallengeCode}!`, true);
       } else {
         verifyRecorder.stop();
       }
@@ -1894,7 +1965,7 @@
 
       const btnSend = document.getElementById('btnSendVerify');
       btnSend.disabled = true;
-      setVerifyFeedback('Validando hash e enviando vídeo...', true);
+      setVerifyFeedback('A validar hash e a enviar vídeo...', true);
 
       try {
         const fileHash = await sha256Hex(verifyRecordedBlob);
@@ -1935,7 +2006,7 @@
           }
         }
         fecharCameraVerificacao();
-        setVerifyFeedback('Vídeo enviado! Ele já aparece na sua tela e ficou vinculado ao perfil.', true);
+        setVerifyFeedback('Vídeo enviado! Já aparece no seu ecrã e ficou associado ao perfil.', true);
       } catch (_) {
         setVerifyFeedback('Erro de rede ao enviar o vídeo.', false);
         btnSend.disabled = false;
@@ -1958,7 +2029,7 @@
         }
 
         const statusLabels = {
-          pending: '⏳ Aguardando sua aprovação',
+          pending: '⏳ A aguardar a sua aprovação',
           approved: '✅ Aprovada no perfil',
           rejected: '❌ Recusada',
         };
@@ -1997,7 +2068,7 @@
           carregarAvaliacoesRecebidas();
         }
       } catch (_) {
-        alert('Erro ao atualizar status da avaliação.');
+        alert('Erro ao atualizar estado da avaliação.');
       }
     }
 
@@ -2044,21 +2115,21 @@
           const blob = new Blob(audioChunks, { type: finalType });
           const file = new File([blob], `apresentacao.${ext}`, { type: finalType });
 
-          timerEl.innerText = 'Enviando áudio gravado...';
+          timerEl.innerText = 'A enviar áudio gravado...';
           await uploadArquivoUnico('audio', file);
-          timerEl.innerText = 'Áudio gravado e salvo';
+          timerEl.innerText = 'Áudio gravado e guardado';
         };
 
         mediaRecorderAudio.start();
-        btn.innerText = '⏹ Parar e Salvar';
+        btn.innerText = '⏹ Parar e Guardar';
         btn.classList.add('recording');
-        timerEl.innerText = 'Gravando... 00:00';
+        timerEl.innerText = 'A gravar... 00:00';
 
         audioRecordInterval = setInterval(() => {
           audioRecordSeconds++;
           const mins = String(Math.floor(audioRecordSeconds / 60)).padStart(2, '0');
           const secs = String(audioRecordSeconds % 60).padStart(2, '0');
-          timerEl.innerText = `Gravando... ${mins}:${secs}`;
+          timerEl.innerText = `A gravar... ${mins}:${secs}`;
         }, 1000);
       } catch (err) {
         alert('Permita o acesso ao microfone no navegador para gravar o áudio.');
@@ -2151,10 +2222,13 @@
 
           document.getElementById('avatarUrl').value = c.avatar_url || '';
           document.getElementById('coverUrl').value = c.cover_url || '';
+          document.getElementById('coverVideoUrl').value = c.cover_video_url || '';
           document.getElementById('audioUrl').value = c.audio_url || '';
 
           if (c.avatar_url) document.getElementById('previewAvatar').src = c.avatar_url;
-          if (c.cover_url) document.getElementById('previewCover').src = c.cover_url;
+          if (c.cover_url && !isVideoUrlString(c.cover_url)) {
+            document.getElementById('previewCover').src = c.cover_url;
+          }
           if (c.audio_url) {
             document.getElementById('audioLabel').innerText = 'Áudio ativo no perfil';
             const player = document.getElementById('audioPlayerPreview');
@@ -2192,7 +2266,7 @@
     async function uploadArquivoUnico(tipo, file) {
       if (!file) return;
       const status = document.getElementById('photo-status');
-      status.innerText = tipo === 'audio' ? 'Enviando áudio...' : 'Enviando imagem...';
+      status.innerText = tipo === 'audio' ? 'A enviar áudio...' : 'A enviar imagem...';
 
       try {
         const base64Data = await fileToBase64(file);
@@ -2209,7 +2283,7 @@
 
         if (!upRes.ok) {
           status.innerText = '';
-          return alert(upRes.error || 'Erro ao enviar arquivo.');
+          return alert(upRes.error || 'Erro ao enviar ficheiro.');
         }
 
         const payload = tipo === 'cover'
@@ -2238,7 +2312,7 @@
           const player = document.getElementById('audioPlayerPreview');
           player.src = upRes.publicUrl;
           player.style.display = 'block';
-          status.innerText = 'Áudio salvo no perfil';
+          status.innerText = 'Áudio guardado no perfil';
         }
       } catch (err) {
         status.innerText = '';
@@ -2250,7 +2324,7 @@
       e.preventDefault();
       const btn = document.getElementById('btn-save');
       const hint = document.getElementById('save-status-hint');
-      btn.innerText = 'Salvando...';
+      btn.innerText = 'A guardar...';
       btn.disabled = true;
 
       const physicalTags = getSelectedChips('physicalChips');
@@ -2288,6 +2362,7 @@
         bio: document.getElementById('bio').value.trim(),
         avatar_url: document.getElementById('avatarUrl').value || null,
         cover_url: document.getElementById('coverUrl').value || null,
+        cover_video_url: document.getElementById('coverVideoUrl').value || null,
         audio_url: document.getElementById('audioUrl').value || null,
         verification_token: document.getElementById('verificationToken').value || null,
         verification_video_url: document.getElementById('verificationVideoUrl').value || null,
@@ -2302,15 +2377,15 @@
         const data = await res.json();
         if (data.ok) {
           if (data.creator?.slug) creatorSlug = data.creator.slug;
-          hint.innerText = 'Todas as alterações salvas';
+          hint.innerText = 'Todas as alterações guardadas';
           hint.style.color = '#10b981';
         } else {
-          alert(data.error || 'Erro ao salvar.');
+          alert(data.error || 'Erro ao guardar.');
         }
       } catch (err) {
-        alert('Erro de conexão ao salvar.');
+        alert('Erro de ligação ao guardar.');
       } finally {
-        btn.innerText = 'Salvar Alterações';
+        btn.innerText = 'Guardar Alterações';
         btn.disabled = false;
       }
     }
@@ -2321,15 +2396,19 @@
       });
       if (!res.ok) return;
       const { items } = await res.json();
-      document.getElementById('galleryGrid').innerHTML = (items || []).map(m => `
+      galleryItemsCache = Array.isArray(items) ? items : [];
+      document.getElementById('galleryGrid').innerHTML = galleryItemsCache.map(m => `
         <div class="media-card">
-          ${m.media_type === 'video' ? `<video src="${m.public_url}"></video>` : `<img src="${m.public_url}" />`}
-          <button type="button" class="media-del" title="Remover" onclick="deletarMidia(${m.id})">✕</button>
-          ${m.media_type === 'image' ? `
+          ${m.media_type === 'video' ? `<video src="${m.public_url}" controls playsinline preload="metadata"></video>` : `<img src="${m.public_url}" />`}
+          <button type="button" class="media-del" title="${m.media_type === 'video' ? 'Excluir vídeo' : 'Remover'}" onclick="deletarMidia(${m.id})">✕</button>
+          ${m.media_type === 'video' ? `
+            <div class="media-bar">
+              <button type="button" onclick="deletarMidia(${m.id})">🗑️ Excluir vídeo</button>
+            </div>` : `
             <div class="media-bar">
               <button type="button" onclick="usarComoFoto('avatar', '${m.public_url}')">Usar Perfil</button>
               <button type="button" onclick="usarComoFoto('cover', '${m.public_url}')">Usar Capa</button>
-            </div>` : ''}
+            </div>`}
         </div>
       `).join('');
     }
@@ -2339,7 +2418,7 @@
       const status = document.getElementById('gallery-status');
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        status.innerText = `Enviando ${i + 1} de ${files.length}...`;
+        status.innerText = `A enviar ${i + 1} de ${files.length}...`;
         const base64Data = await fileToBase64(f);
         const upRes = await fetch('/api/creator/upload-direct', {
           method: 'POST',
@@ -2352,7 +2431,7 @@
           }),
         }).then(r => r.json());
         if (!upRes.ok) {
-          alert(upRes.error || 'Erro ao enviar arquivo');
+          alert(upRes.error || 'Erro ao enviar ficheiro');
           continue;
         }
         await fetch('/api/creator/media', {
@@ -2389,8 +2468,45 @@
     }
 
     async function deletarMidia(id) {
-      if (!confirm('Remover esta mídia da galeria?')) return;
+      const alvo = galleryItemsCache.find(item => Number(item.id) === Number(id));
+      const msgConfirm = alvo?.media_type === 'video'
+        ? 'Excluir este vídeo permanentemente?'
+        : 'Remover esta mídia da galeria?';
+      if (!confirm(msgConfirm)) return;
+
       await fetch('/api/creator/media/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+
+      if (alvo?.public_url) {
+        const cleanPatch = {};
+        const curCoverVid = document.getElementById('coverVideoUrl').value;
+        const curCover = document.getElementById('coverUrl').value;
+        const curVerifyVid = document.getElementById('verificationVideoUrl').value;
+
+        if (alvo.public_url === curCoverVid) {
+          cleanPatch.cover_video_url = null;
+          document.getElementById('coverVideoUrl').value = '';
+        }
+        if (alvo.public_url === curCover) {
+          cleanPatch.cover_url = null;
+          document.getElementById('coverUrl').value = '';
+        }
+        if (alvo.public_url === curVerifyVid) {
+          cleanPatch.verification_video_url = null;
+          exibirVideoVerificacaoSalvo('', '');
+        }
+
+        if (Object.keys(cleanPatch).length > 0) {
+          await fetch('/api/portal/me', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify(cleanPatch),
+          }).catch(() => {});
+        }
+      }
+
+      document.getElementById('gallery-status').innerText = alvo?.media_type === 'video'
+        ? 'Vídeo excluído com sucesso'
+        : 'Mídia removida';
       carregarGaleria();
     }
 
