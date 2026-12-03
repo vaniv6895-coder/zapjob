@@ -12,8 +12,8 @@ export async function initPortalDB() {
       password_hash TEXT NOT NULL,
       slug VARCHAR(100) UNIQUE NOT NULL,
       stage_name VARCHAR(100) NOT NULL,
-      city VARCHAR(100) NOT NULL,
-      state VARCHAR(10) NOT NULL,
+      city VARCHAR(100) NOT NULL DEFAULT '',
+      state VARCHAR(10) NOT NULL DEFAULT '',
       country TEXT DEFAULT 'Brasil',
       whatsapp VARCHAR(30),
       hourly_rate NUMERIC(10, 2),
@@ -33,6 +33,8 @@ export async function initPortalDB() {
       created_at TIMESTAMP DEFAULT NOW()
     );
 
+    ALTER TABLE creator_accounts ALTER COLUMN city SET DEFAULT '';
+    ALTER TABLE creator_accounts ALTER COLUMN state SET DEFAULT '';
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS country TEXT DEFAULT 'Brasil';
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS hourly_rate NUMERIC(10, 2);
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS vip_monthly_price NUMERIC(10, 2) DEFAULT 49.90;
@@ -191,8 +193,8 @@ export async function registerCreator({
   email,
   password,
   stageName,
-  city,
-  state,
+  city = '',
+  state = '',
   country = 'Brasil',
   whatsapp,
   bio,
@@ -211,8 +213,8 @@ export async function registerCreator({
       passwordHash,
       slug,
       String(stageName).trim(),
-      String(city).trim(),
-      String(state).trim().toUpperCase(),
+      city ? String(city).trim() : '',
+      state ? String(state).trim().toUpperCase() : '',
       String(country || 'Brasil').trim() || 'Brasil',
       whatsapp ? String(whatsapp).replace(/\D/g, '') : null,
       bio ? String(bio).trim() : null,
@@ -272,6 +274,8 @@ export async function getCreatorBySlug(slug) {
 }
 
 export async function updateCreatorProfile(creatorId, fields) {
+  const previousCreator = await getCreatorById(creatorId);
+
   const allowed = [
     'stage_name',
     'age',
@@ -329,13 +333,43 @@ export async function updateCreatorProfile(creatorId, fields) {
     }
   }
 
-  if (sets.length === 0) return getCreatorById(creatorId);
+  if (sets.length > 0) {
+    values.push(Number(creatorId));
+    await pool.query(
+      `UPDATE creator_accounts SET ${sets.join(', ')} WHERE id = $${idx}`,
+      values
+    );
+  }
 
-  values.push(Number(creatorId));
-  await pool.query(
-    `UPDATE creator_accounts SET ${sets.join(', ')} WHERE id = $${idx}`,
-    values
-  );
+  if (fields.verification_video_url === null || fields.verification_video_url === '') {
+    const tokensToClear = [
+      previousCreator?.verification_token,
+      fields.verification_token,
+      `creator_${Number(creatorId)}`,
+    ]
+      .map((t) => String(t || '').trim())
+      .filter(Boolean);
+
+    if (tokensToClear.length > 0) {
+      await pool
+        .query(
+          `UPDATE model_verifications
+           SET video_url = NULL,
+               status = CASE WHEN status = 'verified' THEN 'pending_challenge' ELSE status END
+           WHERE token = ANY($1::text[])`,
+          [tokensToClear]
+        )
+        .catch(() => {});
+    }
+
+    await pool
+      .query(
+        `DELETE FROM creator_media
+         WHERE creator_id = $1 AND media_type = 'verification'`,
+        [Number(creatorId)]
+      )
+      .catch(() => {});
+  }
 
   return getCreatorById(creatorId);
 }

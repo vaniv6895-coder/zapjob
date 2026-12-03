@@ -25,6 +25,17 @@ function parseTagList(rawValue, fallback = []) {
   return fallback;
 }
 
+function isVirtualOnlyCreator(creator) {
+  const pType = String(creator?.profile_type || '').trim().toLowerCase();
+  const loc = String(creator?.has_location || '').trim().toLowerCase();
+  return (
+    pType === 'conteudo' ||
+    loc === 'apenas virtual / vip' ||
+    loc === 'apenas virtual' ||
+    loc === 'vip'
+  );
+}
+
 async function resolveVerificationVideoUrl(creator, mediaList) {
   if (creator.verification_video_url && String(creator.verification_video_url).trim()) {
     return String(creator.verification_video_url).trim();
@@ -211,7 +222,32 @@ export function registerPortalProfileRoute(app) {
       : '(15 min)';
     const rateCardHtml = rateValue
       ? `<div class="big-info"><small>a partir de</small><br>R$ ${Number(rateValue).toFixed(0)} <small>${rateLabel}</small></div>`
-      : `<div class="big-info"><small>valores</small><br>A consultar <small>(WhatsApp)</small></div>`;
+      : `<div class="big-info"><small>clube vip</small><br>Conteúdo Exclusivo</div>`;
+
+    const cleanCity = String(creator.city || '').trim();
+    const cleanState = String(creator.state || '').trim();
+    const cleanNeighborhood = String(creator.neighborhood || '').trim();
+    const virtualOnly = isVirtualOnlyCreator(creator);
+
+    const cityStateLine =
+      cleanCity && cleanState
+        ? `${cleanCity} - ${cleanState}`
+        : cleanCity || cleanState || '';
+
+    const locationDetailLine = virtualOnly
+      ? 'Atendimento online / Clube VIP'
+      : cleanNeighborhood
+      ? `${cleanNeighborhood}${cityStateLine ? ` • ${cityStateLine}` : ''}`
+      : cityStateLine;
+
+    const showLocationCard = Boolean(!virtualOnly && (cleanCity || cleanState || cleanNeighborhood));
+    const locationCardHtml = showLocationCard
+      ? `<div class="outline-card">
+           <div class="outline-card-header">📍 Localização</div>
+           <div class="big-info">${cleanNeighborhood || cityStateLine}</div>
+           ${locationDetailLine ? `<div class="sub-info">${locationDetailLine}</div>` : ''}
+         </div>`
+      : '';
 
     const galleryHtml =
       visualMediaList.length === 0
@@ -231,16 +267,19 @@ export function registerPortalProfileRoute(app) {
 
     const bioText =
       (creator.bio && String(creator.bio).trim()) ||
-      `Olá, me chamo ${creator.stage_name}! Atendimento VIP com total discrição, higiene e conforto. Entre em contato pelo WhatsApp para agendar nosso encontro.`;
+      `Olá, me chamo ${creator.stage_name}! Confira meus conteúdos exclusivos no Clube VIP ou entre em contato.`;
 
     const defaultPhysical = [
       creator.height ? `${creator.height}` : null,
       creator.weight ? `${creator.weight}` : null,
-      creator.has_location || 'Atendimento VIP',
+      creator.has_location || (virtualOnly ? 'Clube VIP / Online' : null),
     ].filter(Boolean);
 
     const physicalList = parseTagList(creator.physical_tags, defaultPhysical);
-    const servicesList = parseTagList(creator.services_tags, ['Atendimento VIP', 'Acompanhante']);
+    const servicesList = parseTagList(
+      creator.services_tags,
+      virtualOnly ? ['Clube VIP', 'Conteúdo Exclusivo'] : ['Atendimento VIP']
+    );
 
     const physicalTagsHtml = physicalList.map((t) => `<span class="red-tag">${t}</span>`).join('');
     const servicesTagsHtml = servicesList.map((t) => `<span class="red-tag">${t}</span>`).join('');
@@ -331,12 +370,12 @@ export function registerPortalProfileRoute(app) {
     html = html
       .replace(/\{\{CREATOR_ID\}\}/g, String(creator.id || 0))
       .replace(/\{\{STAGE_NAME\}\}/g, creator.stage_name || '')
-      .replace(/\{\{CITY\}\}/g, creator.city || 'Várzea Grande')
-      .replace(/\{\{STATE\}\}/g, creator.state || 'MT')
-      .replace(/\{\{NEIGHBORHOOD\}\}/g, creator.neighborhood || 'Região Central')
+      .replace(/\{\{CITY\}\}/g, cleanCity)
+      .replace(/\{\{STATE\}\}/g, cleanState)
+      .replace(/\{\{NEIGHBORHOOD\}\}/g, cleanNeighborhood)
       .replace(/\{\{AGE\}\}/g, String(creator.age || 24))
       .replace(/\{\{FOLLOWERS_COUNT\}\}/g, String(creator.followers_count || 148))
-      .replace(/\{\{SPECIALTY_TAG\}\}/g, creator.specialty_tag || 'Atendimento VIP')
+      .replace(/\{\{SPECIALTY_TAG\}\}/g, creator.specialty_tag || 'Clube VIP')
       .replace(/\{\{SLUG\}\}/g, creator.slug || '')
       .replace(/\{\{COVER_URL\}\}/g, coverUrl)
       .replace(/\{\{AVATAR_URL\}\}/g, avatarUrl)
@@ -346,6 +385,10 @@ export function registerPortalProfileRoute(app) {
       .replace(/\{\{VIDEOS_COUNT\}\}/g, String(videosCount))
       .replace(/\{\{TOTAL_MEDIA\}\}/g, String(visualMediaList.length))
       .replace(/\{\{RATE_CARD_HTML\}\}/g, rateCardHtml)
+      .replace(
+        /<div class="outline-card">\s*<div class="outline-card-header">📍 Localização<\/div>[\s\S]*?<\/div>/i,
+        locationCardHtml
+      )
       .replace(/\{\{BIO_TEXT\}\}/g, bioText)
       .replace(/\{\{BIO_META\}\}/g, bioText.slice(0, 145))
       .replace(/\{\{PHYSICAL_TAGS\}\}/g, physicalTagsHtml)

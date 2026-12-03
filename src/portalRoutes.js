@@ -503,7 +503,6 @@ export function registerPortalRoutes(app) {
 
   registerTelemetryRoutes(app, pool);
 
-
   app.get('/anunciar', async (req, reply) => {
     const filePath = path.join(process.cwd(), 'public', 'anunciar.html');
     const html = fs.readFileSync(filePath, 'utf-8');
@@ -549,8 +548,6 @@ export function registerPortalRoutes(app) {
     return reply.type('text/html; charset=utf-8').send(html);
   });
 
-
-  // Rotas SEO multilíngues, robots.txt e sitemap.xml
   app.get('/vitrine/:country/:citySlug/:hoodSlug?', async (req, reply) => {
     const countryCode = String(req.params.country || 'br').trim().toLowerCase();
     const citySlug = slugifySeo(req.params.citySlug);
@@ -1113,16 +1110,23 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
   app.post('/api/portal/register', async (req, reply) => {
     try {
       const { email, password, stageName, city, state, country, whatsapp, bio, profileType, isEscort } = req.body || {};
-      if (!email || !password || !stageName || !city || !state) {
-        return reply.status(400).send({ error: 'Preencha todos os campos obrigatórios.' });
-      }
       const resolvedType = profileType === 'acompanhante' || isEscort === true ? 'acompanhante' : 'conteudo';
+      const cleanCity = sanitizeText(city || '', 80) || '';
+      const cleanState = sanitizeText(state || '', 10)?.toUpperCase() || '';
+
+      if (!email || !password || !stageName) {
+        return reply.status(400).send({ error: 'Preencha e-mail, senha e nome artístico.' });
+      }
+      if (resolvedType === 'acompanhante' && (!cleanCity || !cleanState)) {
+        return reply.status(400).send({ error: 'Cidade e estado são obrigatórios para perfis de acompanhante.' });
+      }
+
       const creator = await registerCreator({
         email,
         password,
         stageName: sanitizeText(stageName, 60),
-        city: sanitizeText(city, 80),
-        state: sanitizeText(state, 10)?.toUpperCase(),
+        city: cleanCity,
+        state: cleanState,
         country: sanitizeText(country || 'Brasil', 60),
         whatsapp,
         bio: sanitizeText(bio, 1500),
@@ -1240,7 +1244,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
   app.put('/api/portal/me', { preHandler: requireCreatorAuth }, async (req, reply) => {
     const body = { ...(req.body || {}) };
 
-    // Bloqueia qualquer tentativa de alterar dono da conta, credenciais ou status administrativo
     delete body.id;
     delete body.creatorId;
     delete body.creator_id;
@@ -1279,6 +1282,8 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
           : (req.creator.vip_plans || {});
 
       const mergedPlans = {
+        ...prevPlans,
+        ...(incomingPlans && typeof incomingPlans === 'object' ? incomingPlans : {}),
         m1: {
           de: incomingPlans?.m1?.de === null ? null : Number(incomingPlans?.m1?.de ?? body.vip_anchor_price ?? prevPlans?.m1?.de ?? 48.99),
           por: Number(incomingPlans?.m1?.por ?? body.vip_monthly_price ?? prevPlans?.m1?.por ?? 25.99),
@@ -1310,8 +1315,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       delete body.vip_monthly_price;
       delete body.vip_anchor_price;
     }
-   
-    
 
     if (body.cover_video_url !== undefined) {
       const cleanCoverVid = body.cover_video_url ? sanitizeText(body.cover_video_url, 1000) : null;
@@ -1333,7 +1336,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     return reply.send({ ok: true, creator: updated });
   });
 
-  // 1. Impulso via Pix (Mercado Pago)
   app.post('/api/portal/highlight-pix', { preHandler: requireCreatorAuth }, async (req, reply) => {
     const { planCode } = req.body || {};
     const plan = HIGHLIGHT_PLANS.find((p) => p.code === planCode);
@@ -1358,7 +1360,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     });
   });
 
-  // 2. Impulso Internacional via Paxum
   app.post('/api/portal/highlight-paxum', { preHandler: requireCreatorAuth }, async (req, reply) => {
     const { planCode, currency = 'USD' } = req.body || {};
     const plan = HIGHLIGHT_PLANS.find((p) => p.code === planCode);
@@ -1408,7 +1409,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     });
   });
 
-  // 3. Webhook IPN Paxum (Confirmação automática de Destaques + Assinaturas/Avulsos VIP)
   app.post('/webhook/paxum', async (req, reply) => {
     const sharedSecret = String(process.env.PAXUM_SHARED_SECRET || '').trim();
     const payload = req.body || {};
@@ -1575,7 +1575,7 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       const isVid = stMedia?.media_type === 'video';
       return {
         name: s.stage_name,
-        city: `${s.city}-${s.state}`,
+        city: s.city && s.state ? `${s.city}-${s.state}` : (s.city || s.state || ''),
         neighborhood: s.neighborhood || '',
         country: s.country || 'Brasil',
         slug: s.slug,
@@ -1652,8 +1652,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     const html = fs.readFileSync(filePath, 'utf-8');
     return reply.type('text/html; charset=utf-8').send(html);
   });
-
-  
 
   app.get('/api/portal/admin/bot-settings', async (req, reply) => {
     try {

@@ -1,3 +1,10 @@
+```[cite: 13]
+
+---
+
+### 2. `public/clube-vip.html` (Completo)
+
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -800,10 +807,22 @@
       return currCode === 'BRL' ? `${meta.symbol} ${num.replace('.', ',')}` : `${meta.symbol}${num}`;
     }
 
-    function convertPostPrice(brlPrice, currCode = activeCurrency) {
-      if (currCode === 'BRL') return Number(brlPrice || 0);
+    function convertPostPrice(postPrice, currCode = activeCurrency) {
+      const plansObj = (currentCreatorData?.vip_plans && typeof currentCreatorData.vip_plans === 'object')
+        ? currentCreatorData.vip_plans
+        : {};
+      const creatorCurr = CURRENCY_META[plansObj.currency] ? plansObj.currency : 'BRL';
+      const baseNum = Number(postPrice || 0);
+
+      if (currCode === creatorCurr || (currCode === 'BRL' && !plansObj.currency)) {
+        return baseNum;
+      }
+      if (currCode === 'BRL') {
+        const meta = CURRENCY_META[creatorCurr] || CURRENCY_META.USD;
+        return Number((baseNum / (meta.rateFromBrl || 0.2)).toFixed(2));
+      }
       const meta = CURRENCY_META[currCode] || CURRENCY_META.USD;
-      const raw = Number(brlPrice || 0) * meta.rateFromBrl;
+      const raw = baseNum * meta.rateFromBrl;
       const ceilInt = Math.max(2, Math.ceil(raw));
       return Number((ceilInt - 0.01).toFixed(2));
     }
@@ -964,17 +983,17 @@
 
       const plansObj = (creator.vip_plans && typeof creator.vip_plans === 'object') ? creator.vip_plans : {};
       const creatorCurr = CURRENCY_META[plansObj.currency] ? plansObj.currency : 'BRL';
+      const isPt = activeCurrency === 'BRL';
 
       if (activeCurrency === creatorCurr && (plansObj.m1 || creator.vip_monthly_price)) {
         const p1Por = Number(plansObj.m1?.por ?? creator.vip_monthly_price ?? 25.99);
-        const p1De = plansObj.m1?.de ?? creator.vip_anchor_price ?? 48.99;
-        const isPt = activeCurrency === 'BRL';
+        const p1De = plansObj.m1?.de !== undefined ? plansObj.m1.de : (creator.vip_anchor_price ?? 48.99);
 
         list = [
           { key: 'm1', label: isPt ? '1 Mês' : '1 Month', de: p1De ? Number(p1De) : null, por: p1Por },
-          { key: 'm2', label: isPt ? '2 Meses' : '2 Months', de: plansObj.m2?.de ? Number(plansObj.m2.de) : 89.90, por: Number(plansObj.m2?.por ?? 44.99) },
-          { key: 'm3', label: isPt ? 'Trimestral' : '3 Months', de: plansObj.m3?.de ? Number(plansObj.m3.de) : 129.90, por: Number(plansObj.m3?.por ?? 59.99) },
-          { key: 'm12', label: isPt ? 'Anual' : 'Annual', de: plansObj.m12?.de ? Number(plansObj.m12.de) : 399.90, por: Number(plansObj.m12?.por ?? 149.99) },
+          { key: 'm2', label: isPt ? '2 Meses' : '2 Months', de: plansObj.m2?.de ? Number(plansObj.m2.de) : null, por: Number(plansObj.m2?.por ?? 44.99) },
+          { key: 'm3', label: isPt ? 'Trimestral' : '3 Months', de: plansObj.m3?.de ? Number(plansObj.m3.de) : null, por: Number(plansObj.m3?.por ?? 59.99) },
+          { key: 'm12', label: isPt ? 'Anual' : 'Annual', de: plansObj.m12?.de ? Number(plansObj.m12.de) : null, por: Number(plansObj.m12?.por ?? 149.99) },
         ];
       } else if (activeCurrency === 'BRL') {
         const p1Por = Number(plansObj.m1?.por ?? creator.vip_monthly_price ?? 25.99);
@@ -1149,7 +1168,6 @@
         } catch {}
       }
 
-      // Aplica a moeda padrão configurada pela criadora se o visitante ainda não escolheu manualmente
       const savedManualCurr = localStorage.getItem('vip_selected_currency');
       const creatorConfiguredCurr = creator?.vip_plans?.currency;
       if (!savedManualCurr && creatorConfiguredCurr && CURRENCY_META[creatorConfiguredCurr]) {
@@ -1175,7 +1193,6 @@
       document.getElementById('vip-bio').innerText = creator.bio || 'Conteúdo exclusivo, bastidores e ensaios especiais para assinantes VIP.';
       if (creator.avatar_url) document.getElementById('vip-avatar').src = withCacheBust(creator.avatar_url);
 
-      // Renderiza o player de apresentação em áudio se a criadora gravou ou carregou um áudio
       const voiceBox = document.getElementById('vipVoiceBox');
       const voicePlayer = document.getElementById('vipVoicePlayer');
       const voiceLabel = document.getElementById('vipVoiceLabel');
@@ -1359,7 +1376,6 @@
         ...rows.map(r => `${r.label}: ${r.value}`),
       ].join('\n');
 
-      // Painel inline na página
       const inlineWise = document.getElementById('inlineWisePanel');
       if (inlineWise) {
         inlineWise.classList.add('show');
@@ -1369,7 +1385,6 @@
         document.getElementById('inlineWiseDetailsList').innerHTML = rowsHtml;
       }
 
-      // Modal central
       document.getElementById('wise-modal-title').innerText = `${title} (${curr})`;
       document.getElementById('wise-modal-amount').innerText = `Amount: ${amountFormatted}`;
       document.getElementById('wise-modal-device').innerText = `Device ID: ${shortDev}`;
