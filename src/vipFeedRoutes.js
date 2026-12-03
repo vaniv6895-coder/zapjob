@@ -84,6 +84,7 @@ async function isImpersonatingCreator(nameOrEmail) {
 
 function parseVipPlans(raw) {
   const defaults = {
+    currency: 'BRL',
     m1: { de: 48.99, por: 25.99 },
     m2: { de: 89.90, por: 44.99 },
     m3: { de: 129.90, por: 59.99 },
@@ -94,7 +95,13 @@ function parseVipPlans(raw) {
   if (typeof raw === 'string') {
     try { obj = JSON.parse(raw); } catch { return defaults; }
   }
+  const validCurrencies = ['BRL', 'USD', 'EUR', 'GBP', 'CHF'];
+  const currency = validCurrencies.includes(String(obj?.currency || '').toUpperCase())
+    ? String(obj.currency).toUpperCase()
+    : 'BRL';
+
   return {
+    currency,
     m1: { de: obj?.m1?.de ?? defaults.m1.de, por: Number(obj?.m1?.por ?? defaults.m1.por) },
     m2: { de: obj?.m2?.de ?? defaults.m2.de, por: Number(obj?.m2?.por ?? defaults.m2.por) },
     m3: { de: obj?.m3?.de ?? defaults.m3.de, por: Number(obj?.m3?.por ?? defaults.m3.por) },

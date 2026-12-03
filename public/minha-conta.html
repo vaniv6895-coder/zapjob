@@ -268,18 +268,34 @@
     .plan-btn:hover { background: #059669; color: #fff; }
   </style>
   <script>
+
     (function () {
-      const t = sessionStorage.getItem('portal_token');
-      if (t) {
-        if (localStorage.getItem('bio_enabled') !== '1') {
-          window.location.replace('/biometria-facial?mode=register');
-        } else if (sessionStorage.getItem('bio_verified') !== '1') {
-          window.location.replace('/biometria-facial?mode=unlock');
-        } else if (!window.location.search.includes('studio=1')) {
-          window.location.replace('/minha-conta/editar');
+        const FIVE_MIN_MS = 5 * 60 * 1000;
+        const t = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token');
+        if (t) {
+          sessionStorage.setItem('portal_token', t);
+          localStorage.setItem('portal_token', t);
+
+          const bioEnabled = localStorage.getItem('bio_enabled') === '1';
+          const bioOk = localStorage.getItem('bio_verified_ok') === '1' || sessionStorage.getItem('bio_verified') === '1';
+          const lastActive = Number(localStorage.getItem('bio_last_active_at') || 0);
+          const expiredBy5Min = lastActive > 0 && (Date.now() - lastActive >= FIVE_MIN_MS);
+
+          if (!bioEnabled) {
+            window.location.replace('/biometria-facial?mode=register');
+          } else if (!bioOk || expiredBy5Min) {
+            localStorage.removeItem('bio_verified_ok');
+            sessionStorage.removeItem('bio_verified');
+            window.location.replace('/biometria-facial?mode=unlock');
+          } else {
+            localStorage.setItem('bio_last_active_at', String(Date.now()));
+            if (!window.location.search.includes('studio=1')) {
+              window.location.replace('/minha-conta/editar');
+            }
+          }
         }
-      }
-    })();
+      })();
+    
   </script>
 </head>
 <body>
@@ -631,6 +647,8 @@
       if (!data.ok) return alert(data.error);
 
       token = data.token;
+      localStorage.removeItem('bio_verified_ok');
+      sessionStorage.removeItem('bio_verified');
       await redirectAfterAuth(token, data.creator);
     }
 
@@ -1146,20 +1164,43 @@
       }
     }
 
+    const FIVE_MIN_MS = 5 * 60 * 1000;
+
+    function touchBioActivity() {
+      localStorage.setItem('bio_last_active_at', String(Date.now()));
+    }
+
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         leftAt = Date.now();
-      } else if (token && leftAt && Date.now() - leftAt > 5000) {
-        resetSessionToLogin();
+        touchBioActivity();
+      } else if (token) {
+        const lastActive = Number(localStorage.getItem('bio_last_active_at') || leftAt || 0);
+        const awayMs = lastActive ? (Date.now() - lastActive) : 0;
+        if (localStorage.getItem('bio_enabled') === '1' && awayMs >= FIVE_MIN_MS) {
+          localStorage.removeItem('bio_verified_ok');
+          sessionStorage.removeItem('bio_verified');
+          window.location.href = '/biometria-facial?mode=unlock';
+        } else {
+          touchBioActivity();
+        }
       }
     });
 
     if (token) {
-      if (localStorage.getItem('bio_enabled') !== '1') {
+      const bioEnabled = localStorage.getItem('bio_enabled') === '1';
+      const bioOk = localStorage.getItem('bio_verified_ok') === '1' || sessionStorage.getItem('bio_verified') === '1';
+      const lastActive = Number(localStorage.getItem('bio_last_active_at') || 0);
+      const expiredBy5Min = lastActive > 0 && (Date.now() - lastActive >= FIVE_MIN_MS);
+
+      if (!bioEnabled) {
         window.location.href = '/biometria-facial?mode=register';
-      } else if (sessionStorage.getItem('bio_verified') !== '1') {
+      } else if (!bioOk || expiredBy5Min) {
+        localStorage.removeItem('bio_verified_ok');
+        sessionStorage.removeItem('bio_verified');
         window.location.href = '/biometria-facial?mode=unlock';
       } else {
+        touchBioActivity();
         window.location.href = '/minha-conta/editar';
       }
     }

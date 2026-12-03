@@ -149,7 +149,7 @@
   <script>
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode') || 'register'; // 'register' | 'unlock'
-    const token = sessionStorage.getItem('portal_token') || '';
+    const token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
     const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
     const MATCH_THRESHOLD = 0.50; // Quanto menor, mais rigoroso (0.50 é padrão bancário)
 
@@ -160,6 +160,9 @@
 
     if (!token) {
       window.location.href = '/minha-conta/editar';
+    } else {
+      sessionStorage.setItem('portal_token', token);
+      localStorage.setItem('portal_token', token);
     }
 
     const titleEl = document.getElementById('page-title');
@@ -178,6 +181,12 @@
       titleEl.innerText = 'Cadastrar Biometria Facial';
       subEl.innerText = 'Posicione seu rosto bem iluminado dentro da moldura oval.';
       mainBtn.innerText = '● Cadastrar Rosto';
+    }
+
+    function markBioSessionVerified() {
+      sessionStorage.setItem('bio_verified', '1');
+      localStorage.setItem('bio_verified_ok', '1');
+      localStorage.setItem('bio_last_active_at', String(Date.now()));
     }
 
     function euclideanDistance(arr1, arr2) {
@@ -274,7 +283,7 @@
 
           setTimeout(() => {
             stopCamera();
-            sessionStorage.setItem('bio_verified', '1');
+            markBioSessionVerified();
             window.location.href = '/minha-conta';
           }, 800);
         } else {
@@ -298,6 +307,7 @@
       if (mode === 'unlock') {
         sessionStorage.removeItem('portal_token');
         sessionStorage.removeItem('bio_verified');
+        localStorage.removeItem('bio_verified_ok');
       }
       window.location.href = '/minha-conta';
     }
@@ -312,7 +322,7 @@
 
       localStorage.setItem('face_descriptor', JSON.stringify(latestDescriptor));
       localStorage.setItem('bio_enabled', '1');
-      sessionStorage.setItem('bio_verified', '1');
+      markBioSessionVerified();
 
       ovalEl.style.borderColor = '#10b981';
       scanEl.style.display = 'none';
