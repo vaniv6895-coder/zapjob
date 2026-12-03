@@ -231,7 +231,6 @@
     .btn-chip.lime:hover { background: var(--lime-bright); color: #0b0f0c; }
     .btn-chip.danger:hover { border-color: var(--danger); color: var(--danger); }
 
-    /* Barra de navegação rápida no mobile */
     .mobile-quick-nav {
       display: none;
       gap: 6px;
@@ -268,7 +267,6 @@
     @media (max-width: 960px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 480px) { .kpi-row { grid-template-columns: minmax(0, 1fr); } }
 
-    /* Cards de Cadastros (Assinantes / Modelos / Acompanhantes) */
     .reg-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -326,7 +324,6 @@
     .panel-title { font-size: 15px; font-weight: 700; }
     .panel-sub { font-size: 11.5px; color: var(--text-muted); }
 
-    /* Donut Chart + Legend */
     .donut-wrap {
       display: flex;
       align-items: center;
@@ -373,7 +370,6 @@
       flex-shrink: 0;
     }
 
-    /* Trends & Comportamento */
     .trends-list { display: flex; flex-direction: column; gap: 10px; }
     .trend-row {
       display: flex;
@@ -460,10 +456,10 @@
       background: var(--lime);
       color: #090d0a;
       border: none;
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 8px;
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
       text-decoration: none;
@@ -471,7 +467,6 @@
       white-space: nowrap;
     }
     .btn-action-sm:hover { background: var(--lime-bright); }
-    .btn-action-sm:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-dark-sm {
       background: #232724;
       color: #fff;
@@ -479,10 +474,26 @@
       padding: 6px 10px;
       border-radius: 8px;
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+    }
+    .btn-del-sm {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-del-sm:hover {
+      background: var(--danger);
+      color: #fff;
     }
 
     .promo-card {
@@ -586,6 +597,12 @@
       color: #fca5a5;
       margin-top: 6px;
     }
+    .card-btns-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -655,7 +672,6 @@
         </div>
       </div>
 
-      <!-- Barra de navegação rápida no celular -->
       <div class="mobile-quick-nav">
         <button type="button" class="btn-chip" onclick="scrollToSection('sec-overview')">📊 Visão</button>
         <a href="/admin-ai-gmail" class="btn-chip lime">🤖✉️ IA Gmail ↗</a>
@@ -694,7 +710,7 @@
         </div>
       </div>
 
-      <!-- CONTAGEM DE CADASTROS POR TIPO (ASSINANTE / MODELO / ACOMPANHANTE) -->
+      <!-- CONTAGEM DE CADASTROS POR TIPO -->
       <div class="reg-row">
         <div class="kpi-card">
           <div class="kpi-label">👤 Assinantes / Clientes VIP</div>
@@ -713,7 +729,7 @@
         </div>
       </div>
 
-      <!-- ORIGEM DAS VISITAS + GOOGLE TRENDS (PESQUISAS EM ALTA) -->
+      <!-- ORIGEM DAS VISITAS + GOOGLE TRENDS -->
       <div class="analytics-grid" id="sec-trends">
         <div class="panel" style="margin-bottom:0;">
           <div class="panel-head">
@@ -750,7 +766,7 @@
         </div>
       </div>
 
-      <!-- RAIO-X DE TELEMETRIA: PROPAGANDAS PULADAS VS CLICADAS -->
+      <!-- RAIO-X DE TELEMETRIA -->
       <div class="analytics-grid" id="sec-telemetry">
         <div class="panel" style="margin-bottom:0;">
           <div class="panel-head">
@@ -1132,13 +1148,16 @@
 
       box.innerHTML = list.map(c => {
         const hasVideo = Boolean(String(c.verification_video_url || '').trim());
+        const isActiveNow = Boolean(c.verified && c.active);
         const cardClass = !hasVideo
           ? 'approval-card no-video'
-          : (!c.verified ? 'approval-card highlight' : 'approval-card');
+          : (!isActiveNow ? 'approval-card highlight' : 'approval-card');
 
-        const btnHtml = !hasVideo
-          ? `<button type="button" disabled class="btn-action-sm" title="Sem vídeo de verificação o perfil não é aprovado e não vai para o ar">🚫 Sem Vídeo</button>`
-          : `<button onclick="toggleApprove(${c.id}, ${!c.verified})" class="${c.verified ? 'btn-dark-sm' : 'btn-action-sm'}" style="${!c.verified ? 'background:#090d0a;color:#a3e635;' : ''}">${c.verified ? '✅ Ativa' : '⏳ Aprovar'}</button>`;
+        const toggleBtnHtml = isActiveNow
+          ? `<button type="button" onclick="toggleApprove(${c.id}, false)" class="btn-dark-sm">⏸️ Desativar</button>`
+          : `<button type="button" onclick="toggleApprove(${c.id}, true)" class="btn-action-sm" style="${!isActiveNow && hasVideo ? 'background:#090d0a;color:#a3e635;' : ''}">⏳ Aprovar</button>`;
+
+        const deleteBtnHtml = `<button type="button" onclick="excluirContaAdmin(${c.id}, '${String(c.stage_name || c.email || '').replace(/'/g, "\\'")}')" class="btn-del-sm">🗑️ Excluir</button>`;
 
         return `
           <div class="${cardClass}">
@@ -1146,13 +1165,18 @@
               <div style="min-width:0;">
                 <strong style="font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#${c.id} ${c.stage_name || 'Sem nome'}</strong>
                 <div class="creator-email-txt">✉️ ${c.email || 'Sem e-mail'}</div>
-                <span class="sub-txt" style="font-size:11px;color:var(--text-muted);display:block;margin-top:2px;">${c.city || '-'}-${c.state || '-'} • ${(c.tier || 'free').toUpperCase()}</span>
+                <span class="sub-txt" style="font-size:11px;color:var(--text-muted);display:block;margin-top:2px;">
+                  ${c.city || '-'}-${c.state || '-'} • ${(c.tier || 'free').toUpperCase()} • ${isActiveNow ? 'ATIVA' : 'INATIVA'}
+                </span>
               </div>
-              ${btnHtml}
+              <div class="card-btns-col">
+                ${toggleBtnHtml}
+                ${deleteBtnHtml}
+              </div>
             </div>
             ${!hasVideo
-              ? `<div class="no-video-warn">⚠ Sem vídeo de verificação: não aprova e não vai para o ar.</div>`
-              : `<a href="${c.verification_video_url}" target="_blank" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:${!c.verified ? '#090d0a' : '#a3e635'};text-decoration:none;">🎥 Ver Vídeo de Verificação ↗</a>`
+              ? `<div class="no-video-warn">⚠ Sem vídeo de verificação. Use Desativar para tirar do ar ou Excluir para apagar a conta.</div>`
+              : `<a href="${c.verification_video_url}" target="_blank" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:${!isActiveNow ? '#090d0a' : '#a3e635'};text-decoration:none;">🎥 Ver Vídeo de Verificação ↗</a>`
             }
           </div>
         `;
@@ -1177,7 +1201,20 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
-        alert(data.error || 'Sem verificação por vídeo o perfil não é aprovado e não vai para o ar.');
+        alert(data.error || 'Não foi possível alterar o status da conta.');
+      }
+      carregarDashboard();
+    }
+
+    async function excluirContaAdmin(id, nome) {
+      if (!confirm(`Excluir permanentemente a conta #${id} (${nome})?`)) return;
+      const res = await adminFetch(`/api/portal/admin/creators/${id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        alert(data.error || 'Erro ao excluir conta.');
+        return;
       }
       carregarDashboard();
     }

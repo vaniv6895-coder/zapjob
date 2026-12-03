@@ -1,5 +1,14 @@
-import { getBotSettings, saveBotSettings, hasActiveChatPass } from './db.js';
+import {
+  getBotSettings,
+  saveBotSettings,
+  hasActiveChatPass,
+  grantChatPass,
+  setChatPassInviteLink,
+  getChatPassInviteLink,
+  getChatPassRemainingSeconds,
+} from './db.js';
 import { createMercadoPagoPix, getMercadoPagoPayment } from './mercadopago.js';
+import { createVipInviteLink } from './telegram.js';
 
 export const DEFAULT_PLANS = [
   {
@@ -39,6 +48,29 @@ export async function getCheckoutPlans() {
   return DEFAULT_PLANS;
 }
 
+async function ensureTelegramVipInviteForPass(channel, userId, fallbackHours = 24) {
+  if (!channel || !userId) return null;
+
+  const existing = await getChatPassInviteLink(channel, userId);
+  if (existing) return existing;
+
+  try {
+    const remainingSec = await getChatPassRemainingSeconds(channel, userId);
+    const expireSeconds = Math.max(3600, remainingSec || Number(fallbackHours) * 3600);
+    const created = await createVipInviteLink({
+      name: `${channel}:${userId}`.slice(0, 32),
+      expireSeconds,
+    });
+    if (created?.inviteLink) {
+      await setChatPassInviteLink(channel, userId, created.inviteLink);
+      return created.inviteLink;
+    }
+  } catch (err) {
+    console.warn('[Checkout] Falha ao gerar convite único do Grupo VIP:', err?.message || err);
+  }
+  return null;
+}
+
 export function registerCheckoutRoutes(app) {
   // API para gerar Pix de um plano selecionado
   app.post('/api/checkout/pix', async (req, reply) => {
@@ -72,19 +104,44 @@ export function registerCheckoutRoutes(app) {
     });
   });
 
-  // API de polling para a tela do checkout detectar aprovação em tempo real
+  // API de polling para a tela do checkout detectar aprovação em tempo real e entregar o convite VIP
   app.get('/api/checkout/status/:id', async (req, reply) => {
     const paymentId = req.params.id;
-    const { channel, userId } = req.query || {};
+    const { channel = 'whatsapp', userId = '' } = req.query || {};
 
     if (channel && userId) {
       const active = await hasActiveChatPass(channel, userId);
-      if (active) return reply.send({ approved: true });
+      if (active) {
+        const inviteLink = await ensureTelegramVipInviteForPass(channel, userId, 24);
+        return reply.send({ approved: true, inviteLink });
+      }
     }
 
     const payment = await getMercadoPagoPayment(paymentId);
+    if (payment?.status === 'approved') {
+      let resolvedChannel = String(channel || 'whatsapp');
+      let resolvedUser = String(userId || '');
+      let hours = 24;
+
+      const extRef = String(payment.external_reference || '');
+      const parts = extRef.split(':');
+      if (parts.length >= 3) {
+        resolvedChannel = parts[0] || resolvedChannel;
+        resolvedUser = parts[1] || resolvedUser;
+        hours = Number(parts[2]) || 24;
+      }
+
+      if (resolvedChannel && resolvedUser) {
+        await grantChatPass(resolvedChannel, resolvedUser, hours);
+        const inviteLink = await ensureTelegramVipInviteForPass(resolvedChannel, resolvedUser, hours);
+        return reply.send({ approved: true, status: 'approved', inviteLink });
+      }
+
+      return reply.send({ approved: true, status: 'approved', inviteLink: null });
+    }
+
     return reply.send({
-      approved: payment?.status === 'approved',
+      approved: false,
       status: payment?.status || 'pending',
     });
   });
@@ -222,6 +279,7 @@ export function registerCheckoutRoutes(app) {
     .status-wait { margin-top: 12px; font-size: 13px; color: #fbbf24; }
     .approved-box { display: none; background: #052e16; border: 1px solid #22c55e; border-radius: 16px; padding: 24px; text-align: center; margin-top: 16px; }
     .approved-box h2 { color: #4ade80; margin-bottom: 8px; }
+    .vip-tg-btn { display: none; width: 100%; background: linear-gradient(90deg, #ec4899, #8b5cf6); color: #fff; padding: 14px 20px; border-radius: 12px; font-weight: 800; font-size: 15px; text-decoration: none; margin-bottom: 10px; box-shadow: 0 8px 20px rgba(236, 72, 153, 0.35); }
   </style>
 </head>
 <body>
@@ -229,7 +287,7 @@ export function registerCheckoutRoutes(app) {
     <div class="header">
       <div class="badge-top">🔒 LIBERAÇÃO AUTOMÁTICA VIA PIX</div>
       <h1>Escolha seu Acesso Privado</h1>
-      <p class="sub">Selecione um plano abaixo. Assim que o Pix for pago, nosso chat destrava na hora!</p>
+      <p class="sub">Selecione um plano abaixo. Assim que o Pix for pago, nosso chat e o Grupo VIP destravam na hora!</p>
     </div>
 
     <div id="plans-container"></div>
@@ -246,8 +304,9 @@ export function registerCheckoutRoutes(app) {
 
     <div id="approved-box" class="approved-box">
       <h2>✅ Pagamento Confirmado!</h2>
-      <p style="color:#bbf7d0;font-size:14px;margin-bottom:14px">Seu acesso privado já foi liberado automaticamente no chat!</p>
-      <a href="${backUrl}" style="display:inline-block;background:#22c55e;color:#052e16;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none">Voltar para o Chat 💕</a>
+      <p style="color:#bbf7d0;font-size:14px;margin-bottom:14px">Seu acesso privado já foi liberado automaticamente!</p>
+      <a id="vip-group-btn" class="vip-tg-btn" href="#" target="_blank">🔥 Entrar no Grupo VIP Agora (Link Único)</a>
+      <a href="${backUrl}" style="display:inline-block;width:100%;background:#22c55e;color:#052e16;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none">Voltar para o Chat 💕</a>
     </div>
   </div>
 
@@ -316,6 +375,11 @@ export function registerCheckoutRoutes(app) {
             document.getElementById('pix-box').style.display = 'none';
             document.getElementById('gen-btn').style.display = 'none';
             document.getElementById('plans-container').style.display = 'none';
+            if (st.inviteLink) {
+              const vipBtn = document.getElementById('vip-group-btn');
+              vipBtn.href = st.inviteLink;
+              vipBtn.style.display = 'inline-block';
+            }
             document.getElementById('approved-box').style.display = 'block';
           }
         }, 3000);

@@ -52,11 +52,13 @@ export async function initDB() {
       phone VARCHAR(50) NOT NULL,
       paid_until TIMESTAMP NOT NULL,
       renewal_notified BOOLEAN DEFAULT FALSE,
+      telegram_invite_link TEXT,
       updated_at TIMESTAMP DEFAULT NOW(),
       PRIMARY KEY (channel, phone)
     );
 
     ALTER TABLE chat_passes ADD COLUMN IF NOT EXISTS renewal_notified BOOLEAN DEFAULT FALSE;
+    ALTER TABLE chat_passes ADD COLUMN IF NOT EXISTS telegram_invite_link TEXT;
   `);
 }
 
@@ -101,13 +103,47 @@ export async function hasActiveChatPass(channel, phone) {
   return res.rows.length > 0;
 }
 
+export async function getChatPassRemainingSeconds(channel, phone) {
+  const res = await pool.query(
+    `SELECT GREATEST(0, EXTRACT(EPOCH FROM (paid_until - NOW())))::int AS remaining_sec
+     FROM chat_passes
+     WHERE channel = $1 AND phone = $2 AND paid_until > NOW()
+     LIMIT 1`,
+    [String(channel), String(phone)]
+  );
+  return res.rows[0]?.remaining_sec || 0;
+}
+
+export async function setChatPassInviteLink(channel, phone, inviteLink) {
+  await pool.query(
+    `UPDATE chat_passes
+     SET telegram_invite_link = $3, updated_at = NOW()
+     WHERE channel = $1 AND phone = $2`,
+    [String(channel), String(phone), String(inviteLink || '').trim() || null]
+  );
+}
+
+export async function getChatPassInviteLink(channel, phone) {
+  const res = await pool.query(
+    `SELECT telegram_invite_link
+     FROM chat_passes
+     WHERE channel = $1 AND phone = $2 AND paid_until > NOW()
+     LIMIT 1`,
+    [String(channel), String(phone)]
+  );
+  return res.rows[0]?.telegram_invite_link || null;
+}
+
 export async function grantChatPass(channel, phone, hours = 24) {
   const h = Math.max(1, Number(hours) || 24);
   await pool.query(
-    `INSERT INTO chat_passes (channel, phone, paid_until, renewal_notified, updated_at)
-     VALUES ($1, $2, NOW() + ($3 || ' hours')::INTERVAL, FALSE, NOW())
+    `INSERT INTO chat_passes (channel, phone, paid_until, renewal_notified, telegram_invite_link, updated_at)
+     VALUES ($1, $2, NOW() + ($3 || ' hours')::INTERVAL, FALSE, NULL, NOW())
      ON CONFLICT (channel, phone)
-     DO UPDATE SET paid_until = GREATEST(chat_passes.paid_until, NOW()) + ($3 || ' hours')::INTERVAL, renewal_notified = FALSE, updated_at = NOW()`,
+     DO UPDATE SET
+       paid_until = GREATEST(chat_passes.paid_until, NOW()) + ($3 || ' hours')::INTERVAL,
+       renewal_notified = FALSE,
+       updated_at = NOW()`,
     [String(channel), String(phone), String(h)]
   );
 }

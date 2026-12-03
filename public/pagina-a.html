@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Página A</title>
+
+  <style>
+    /* Oculta o conteúdo por padrão até a validação passar */
+    #conteudo-protegido {
+      display: none;
+    }
+
+    /* Tela neutra exibida apenas durante a verificação */
+    #tela-verificacao {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #555555;
+    }
+  </style>
+
+  <script>
+    (function protegerPaginaA() {
+      const PAGINA_B = 'https://seusite.com/pagina-b';
+      const CHAVE_PASSE = 'passe_temporario_pagina_a';
+      const CHAVE_SESSAO = 'sessao_valida_pagina_a';
+
+      function bloquearAcesso() {
+        sessionStorage.removeItem(CHAVE_SESSAO);
+        window.location.replace(PAGINA_B);
+      }
+
+      function liberarConteudo() {
+        document.documentElement.addEventListener('DOMContentLoaded', () => {
+          const verificacao = document.getElementById('tela-verificacao');
+          const conteudo = document.getElementById('conteudo-protegido');
+          if (verificacao) verificacao.style.display = 'none';
+          if (conteudo) conteudo.style.display = 'block';
+        });
+      }
+
+      try {
+        // 1. Já está em uma sessão válida nesta aba
+        if (sessionStorage.getItem(CHAVE_SESSAO) === 'ativa') {
+          liberarConteudo();
+          return;
+        }
+
+        // 2. Valida e consome o passe temporário gerado pelo index.html
+        const rawPasse = localStorage.getItem(CHAVE_PASSE);
+        localStorage.removeItem(CHAVE_PASSE);
+
+        if (!rawPasse) {
+          bloquearAcesso();
+          return;
+        }
+
+        const passe = JSON.parse(rawPasse);
+        const dentroDoPrazo =
+          passe &&
+          passe.autorizado === true &&
+          typeof passe.expiraEm === 'number' &&
+          Date.now() <= passe.expiraEm;
+
+        if (!dentroDoPrazo) {
+          bloquearAcesso();
+          return;
+        }
+
+        // 3. Aprova a sessão na aba atual e libera a exibição
+        sessionStorage.setItem(CHAVE_SESSAO, 'ativa');
+        liberarConteudo();
+      } catch (erro) {
+        bloquearAcesso();
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div id="tela-verificacao">Verificando acesso...</div>
+
+  <div id="conteudo-protegido">
+    <!-- TODO O CONTEÚDO DA PÁGINA A FICA AQUI DENTRO -->
+    <h1>Bem-vindo à Página A</h1>
+    <p>Conteúdo exibido apenas para acessos validados pelo redirecionador.</p>
+  </div>
+</body>
+</html>

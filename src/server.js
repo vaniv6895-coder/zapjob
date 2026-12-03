@@ -15,12 +15,18 @@ import {
   isAiPaused,
   setAiPaused,
   grantChatPass,
+  setChatPassInviteLink,
   getExpiredUnnotifiedPasses,
   markPassRenewalNotified,
 } from './db.js';
 import { initPortalDB, approveHighlightOrder } from './portalDb.js';
 import { downloadWhatsAppMedia, sendWhatsAppTyping, sendWhatsAppText } from './whatsapp.js';
-import { downloadTelegramMedia, sendTelegramText } from './telegram.js';
+import {
+  downloadTelegramMedia,
+  sendTelegramText,
+  sendTelegramButtonLink,
+  createVipInviteLink,
+} from './telegram.js';
 import { downloadMessengerMedia } from './messenger.js';
 import { uploadMedia } from './storage.js';
 import { uploadVerificationVideoToR2 } from './r2Verification.js';
@@ -552,7 +558,7 @@ app.post('/webhook/telegram', async (req, reply) => {
   }
 });
 
-// 3. Webhook Mercado Pago (Liberação automática de Pix — Bot + Portal + VIP PPV)
+// 3. Webhook Mercado Pago (Liberação automática de Pix — Bot + Portal + VIP PPV + Grupo VIP Telegram)
 app.post('/webhook/mercadopago', async (req, reply) => {
   reply.status(200).send('OK');
 
@@ -626,13 +632,37 @@ app.post('/webhook/mercadopago', async (req, reply) => {
     await grantChatPass(channel, userId, hours);
     app.log.info(`[MercadoPago] ✅ Passe de ${hours}h liberado automaticamente para ${channel}:${userId} (Pagamento ${paymentIdStr})`);
 
+    let vipInviteLink = null;
+    try {
+      const invite = await createVipInviteLink({
+        name: `${channel}:${userId}`.slice(0, 32),
+        expireSeconds: Math.max(3600, hours * 3600),
+      });
+      if (invite?.inviteLink) {
+        vipInviteLink = invite.inviteLink;
+        await setChatPassInviteLink(channel, userId, vipInviteLink);
+        app.log.info(`[MercadoPago] 🔗 Link único do Grupo VIP gerado para ${channel}:${userId}`);
+      }
+    } catch (inviteErr) {
+      app.log.warn(inviteErr, `[MercadoPago] Falha ao gerar link único do Grupo VIP para ${channel}:${userId}`);
+    }
+
     const unlockMsg = `Amei amor, já caiu aqui pra mim 💕 Nosso chat privado tá 100% liberado por ${hours}h! Agora somos só nós dois... o que você quer ver primeiro? 😈`;
     await saveMessage(channel, userId, 'assistant', unlockMsg, 'text', null);
 
     if (channel === 'whatsapp') {
       await sendWhatsAppText(userId, unlockMsg);
     } else if (channel === 'telegram') {
-      await sendTelegramText(userId, unlockMsg);
+      if (vipInviteLink) {
+        await sendTelegramButtonLink(
+          userId,
+          `${unlockMsg}\n\nSeu acesso exclusivo ao Grupo VIP (link de uso único):`,
+          '🔥 Entrar no Grupo VIP',
+          vipInviteLink
+        );
+      } else {
+        await sendTelegramText(userId, unlockMsg);
+      }
     }
   } catch (err) {
     app.log.error(err, '[MercadoPago] Erro ao processar webhook');
