@@ -1106,7 +1106,7 @@
           </div>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-2">
           <div class="field">
             <label for="twoHoursPrice">2 horas</label>
             <div class="currency-box">
@@ -1119,13 +1119,6 @@
             <div class="currency-box">
               <span class="currency-prefix">R$</span>
               <input type="number" step="50" id="overnightPrice" placeholder="—" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="vipMonthlyPrice">Clube VIP / mês</label>
-            <div class="currency-box">
-              <span class="currency-prefix">R$</span>
-              <input type="number" step="0.01" id="vipMonthlyPrice" placeholder="49.90" />
             </div>
           </div>
         </div>
@@ -2207,7 +2200,6 @@
           document.getElementById('hourlyPrice').value = c.hourly_rate || '';
           document.getElementById('twoHoursPrice').value = c.two_hours_rate || '';
           document.getElementById('overnightPrice').value = c.overnight_rate || '';
-          document.getElementById('vipMonthlyPrice').value = c.vip_monthly_price || '49.90';
           document.getElementById('bio').value = c.bio || '';
 
           if (c.has_location) document.getElementById('hasLocation').value = c.has_location;
@@ -2351,7 +2343,6 @@
         hourly_rate: document.getElementById('hourlyPrice').value ? Number(document.getElementById('hourlyPrice').value) : null,
         two_hours_rate: document.getElementById('twoHoursPrice').value ? Number(document.getElementById('twoHoursPrice').value) : null,
         overnight_rate: document.getElementById('overnightPrice').value ? Number(document.getElementById('overnightPrice').value) : null,
-        vip_monthly_price: document.getElementById('vipMonthlyPrice').value ? Number(document.getElementById('vipMonthlyPrice').value) : 49.90,
         payment_methods: paymentMethods,
         schedule_start: document.getElementById('scheduleStart').value,
         schedule_end: document.getElementById('scheduleEnd').value,

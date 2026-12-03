@@ -10,10 +10,35 @@ import {
 function extractCreatorIdFromToken(rawToken) {
   if (!rawToken) return 0;
   const clean = String(rawToken).replace(/^Bearer\s+/i, '').trim();
-  const firstPart = Number(clean.split('.')[0]);
+  const parts = clean.split('.');
+
+  // Formato do portalRoutes.js: creator.<creatorId>.<ts>.<sig>
+  if (parts.length === 4 && parts[0] === 'creator') {
+    const idNum = Number(parts[1]);
+    const tsNum = Number(parts[2]);
+    const sig = parts[3];
+    const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
+    if (!Number.isInteger(idNum) || idNum <= 0) return 0;
+    if (!Number.isFinite(tsNum) || Date.now() - tsNum > maxAgeMs) return 0;
+
+    const secret = process.env.PANEL_PASSWORD || 'portal_secret_2026';
+    const expected = crypto
+      .createHmac('sha256', secret)
+      .update(`creator.${parts[1]}.${parts[2]}`)
+      .digest('hex');
+
+    const bufA = Buffer.from(String(sig || ''));
+    const bufB = Buffer.from(String(expected || ''));
+    if (bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB)) {
+      return idNum;
+    }
+    return 0;
+  }
+
+  const firstPart = Number(parts[0]);
   if (Number.isInteger(firstPart) && firstPart > 0) return firstPart;
+
   try {
-    const parts = clean.split('.');
     if (parts.length >= 2) {
       const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
       const id = Number(payload.id || payload.creatorId || payload.sub || 0);
@@ -22,6 +47,7 @@ function extractCreatorIdFromToken(rawToken) {
   } catch {}
   return 0;
 }
+
 
 function buildFanCode(seed) {
   const clean = String(seed || 'VIP').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
