@@ -8,16 +8,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-outer: #08080a;
-      --bg-sidebar: #0d0d10;
-      --bg-card: #121216;
-      --bg-elevated: #18181d;
+      --bg-outer: #070709;
+      --bg-sidebar: #0c0c10;
+      --bg-card: #121217;
+      --bg-elevated: #181820;
       --border: rgba(255, 255, 255, 0.08);
-      --border-hover: rgba(255, 107, 0, 0.35);
+      --border-hover: rgba(255, 107, 0, 0.38);
       --orange: #ff6b00;
-      --orange-bright: #ff8533;
+      --orange-bright: #ff8c3b;
       --orange-soft: rgba(255, 107, 0, 0.14);
       --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.13);
       --red: #e11d48;
       --text-main: #f4f4f6;
       --text-muted: #9ca3af;
@@ -29,7 +30,9 @@
       width: 100%;
       max-width: 100vw;
       overflow-x: hidden;
-      background: var(--bg-outer);
+      background:
+        radial-gradient(circle at top right, rgba(255, 107, 0, 0.08), transparent 36%),
+        var(--bg-outer);
       color: var(--text-main);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -37,7 +40,7 @@
 
     .shell {
       display: grid;
-      grid-template-columns: 236px minmax(0, 1fr);
+      grid-template-columns: 242px minmax(0, 1fr);
       min-height: 100vh;
       width: 100%;
     }
@@ -63,7 +66,7 @@
       height: 10px;
       border-radius: 50%;
       background: var(--orange);
-      box-shadow: 0 0 10px var(--orange);
+      box-shadow: 0 0 12px var(--orange);
       flex-shrink: 0;
     }
     .nav-item {
@@ -71,7 +74,7 @@
       align-items: center;
       gap: 10px;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 11px;
       color: var(--text-muted);
       font-size: 13px;
       font-weight: 600;
@@ -83,7 +86,7 @@
       font-family: inherit;
       cursor: pointer;
       margin-bottom: 4px;
-      transition: background 0.15s, color 0.15s;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .nav-item:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
     .nav-item.active {
@@ -154,7 +157,7 @@
     /* Área Principal */
     .main {
       padding: 24px 26px 56px;
-      max-width: 1120px;
+      max-width: 1140px;
       width: 100%;
       min-width: 0;
       margin: 0 auto;
@@ -234,7 +237,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       color: var(--text-main);
-      padding: 8px 12px;
+      padding: 8px 13px;
       border-radius: 10px;
       font-family: inherit;
       font-size: 12px;
@@ -245,9 +248,15 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .top-btn:hover { border-color: var(--border-hover); }
+    .top-btn:hover { border-color: var(--border-hover); background: var(--bg-elevated); }
+    .top-btn.accent {
+      background: linear-gradient(135deg, var(--orange), var(--red));
+      border: none;
+      color: #fff;
+      font-weight: 700;
+    }
 
     /* Sub-abas */
     .tabs-bar {
@@ -456,7 +465,7 @@
     .kpi-box {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 15px;
       padding: 15px 16px;
       min-width: 0;
     }
@@ -474,10 +483,26 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    .kpi-num { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+    .kpi-num { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
     .kpi-delta { font-size: 11.5px; font-weight: 700; color: var(--orange-bright); }
     .kpi-delta.green { color: var(--green); }
-    .kpi-foot { font-size: 11.5px; color: var(--text-dim); margin-top: 5px; }
+    .kpi-foot { font-size: 11.5px; color: var(--text-dim); margin-top: 6px; }
+
+    .currency-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .currency-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: var(--green-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
 
     /* Listas */
     .media-rank-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -517,7 +542,7 @@
       background: var(--bg-elevated);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 13px;
+      padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -538,7 +563,7 @@
       font-size: 11px;
       font-weight: 700;
       color: var(--green);
-      background: rgba(16, 185, 129, 0.12);
+      background: var(--green-soft);
       padding: 4px 10px;
       border-radius: 99px;
       white-space: nowrap;
@@ -559,7 +584,7 @@
       <button type="button" class="menu-toggle-btn" onclick="toggleMobileDrawer(true)" aria-label="Menu">☰</button>
       <strong style="font-size:14px;white-space:nowrap;">GAROTA <span style="color:var(--orange);">VIP</span></strong>
     </div>
-    <a href="/vip-studio" class="top-btn" style="padding:6px 10px;font-size:11.5px;">💎 VIP Studio</a>
+    <a href="/vip-studio" class="top-btn accent" style="padding:6px 10px;font-size:11.5px;">💎 VIP Studio</a>
   </div>
 
   <!-- Drawer Mobile -->
@@ -581,6 +606,7 @@
       <button class="nav-item" onclick="scrollSec('sec-sources', this); toggleMobileDrawer(false);">🧭 Origem dos Clientes</button>
       <a href="/minha-conta/editar" class="nav-item">✏️ Editar Perfil</a>
       <a href="/vip-studio" class="nav-item">💎 Clube VIP Studio</a>
+      <a href="/impulsionar" class="nav-item">⚡ Impulsionar Perfil</a>
     </div>
 
     <div class="profile-footer">
@@ -608,6 +634,7 @@
         <button class="nav-item" onclick="scrollSec('sec-sources', this)">🧭 Origem dos Clientes</button>
         <a href="/minha-conta/editar" class="nav-item">✏️ Editar Meu Perfil</a>
         <a href="/vip-studio" class="nav-item">💎 Clube VIP Studio</a>
+        <a href="/impulsionar" class="nav-item">⚡ Impulsionar Perfil</a>
       </div>
 
       <div class="profile-footer">
@@ -624,12 +651,12 @@
       <div class="header-top">
         <div class="header-copy">
           <h1>Desempenho & Assinantes</h1>
-          <p>Cliques no anúncio, gráfico de assinantes VIP, tempo assistido e quem assinou seu conteúdo.</p>
+          <p>Cliques no anúncio, saldo multimoeda do Clube VIP, tempo assistido e quem assinou seu conteúdo.</p>
         </div>
         <div class="header-actions">
           <button type="button" class="top-btn" onclick="carregarMetricasModelo()">↻ Atualizar</button>
           <a id="btnVerMeuPerfil" href="/vitrine" target="_blank" class="top-btn">👁️ Ver Anúncio</a>
-          <a href="/vip-studio" class="top-btn">💎 VIP Studio</a>
+          <a href="/vip-studio" class="top-btn accent">💎 VIP Studio</a>
         </div>
       </div>
 
@@ -647,7 +674,7 @@
           <strong>Seu anúncio está sem destaque no topo</strong>
           <span>Ative seu destaque para voltar às primeiras posições e ganhar mais cliques.</span>
         </div>
-        <a href="/minha-conta" class="btn-alert-cta">Ativar Destaque →</a>
+        <a href="/impulsionar" class="btn-alert-cta">Ativar Destaque →</a>
       </div>
 
       <!-- Bloco 1: Conversão + Tempo de Atenção -->
@@ -708,7 +735,7 @@
             <div class="setting-left">
               <div class="setting-ico">💎</div>
               <div style="min-width:0;">
-                <span style="font-size:11px;color:var(--text-muted);display:block;">Plano atual</span>
+                <span style="font-size:11px;color:var(--text-muted);display:block;">Plano & Moedas VIP</span>
                 <strong id="planStatusText" style="font-size:14px;color:#fff;">Plano Grátis</strong>
               </div>
             </div>
@@ -785,19 +812,20 @@
         </div>
 
         <div class="kpi-box">
-          <div class="kpi-title">Ganhos no Clube VIP</div>
+          <div class="kpi-title">Saldo & Vendas Clube VIP</div>
           <div class="kpi-num-row">
             <span class="kpi-num" id="kpiVipEarnings">R$ 0,00</span>
             <span class="kpi-delta" id="kpiVipSubs">0 assinantes</span>
           </div>
-          <div class="kpi-foot">Assinaturas e conteúdos VIP</div>
+          <div class="currency-pills" id="vipCurrencyBalances"></div>
+          <div class="kpi-foot">Assinaturas e conteúdos vendidos</div>
         </div>
       </div>
 
       <!-- Bloco 4: Assinantes (ID, Nome e Tempo Assistido) -->
       <div class="card" id="sec-subscribers" style="margin-bottom:14px;">
         <div class="card-kicker">
-          <span>Assinantes VIP — ID, Nome & Tempo Assistido</span>
+          <span>Assinantes VIP — Nome, ID & Tempo Assistido</span>
           <span style="color:var(--orange);" id="fanCountLabel">0 fãs</span>
         </div>
         <div class="media-rank-list" id="subscribersListBox">
@@ -837,7 +865,8 @@
       </div>
     </main>
   </div>
-<script>
+
+  <script>
     const token =
       sessionStorage.getItem('portal_token') ||
       localStorage.getItem('portal_token') ||
@@ -878,6 +907,45 @@
       const m = Math.floor(s / 60);
       const rem = s % 60;
       return `${m}m ${rem}s`;
+    }
+
+    function formatFanDisplayName(raw) {
+      const txt = String(raw || '').trim();
+      if (!txt) return 'Assinante VIP';
+      if (txt.includes('@')) {
+        const prefix = txt.split('@')[0].trim();
+        return prefix || 'Assinante VIP';
+      }
+      return txt;
+    }
+
+    function formatMoneyByCurrency(amount, currency = 'BRL') {
+      const curr = String(currency || 'BRL').toUpperCase();
+      const localeMap = { BRL: 'pt-BR', USD: 'en-US', EUR: 'de-DE', GBP: 'en-GB', CHF: 'de-CH' };
+      try {
+        return new Intl.NumberFormat(localeMap[curr] || 'en-US', {
+          style: 'currency',
+          currency: curr,
+        }).format(Number(amount || 0));
+      } catch {
+        return `${curr} ${Number(amount || 0).toFixed(2)}`;
+      }
+    }
+
+    function renderBalancesByCurrency(balancesByCurrency, fallbackEarnings) {
+      const list = Array.isArray(balancesByCurrency) && balancesByCurrency.length
+        ? balancesByCurrency
+        : [{ currency: 'BRL', amount: Number(fallbackEarnings || 0) }];
+
+      const primary = list[0];
+      document.getElementById('kpiVipEarnings').innerText = formatMoneyByCurrency(primary.amount, primary.currency);
+
+      const pillsBox = document.getElementById('vipCurrencyBalances');
+      if (pillsBox) {
+        pillsBox.innerHTML = list
+          .map(item => `<span class="currency-pill">${formatMoneyByCurrency(item.amount, item.currency)}</span>`)
+          .join('');
+      }
     }
 
     function setAvatarDisplay(creator) {
@@ -969,10 +1037,11 @@
 
         box.innerHTML = fans.map((f, idx) => {
           const code = f.fanCode || ('FAN-' + String(f.id || idx + 1).padStart(6, '0'));
-          const nome = f.buyer_identifier || 'Assinante VIP';
+          const nome = formatFanDisplayName(f.buyer_identifier);
           const isActive = f.status === 'active' && (!f.expires_at || new Date(f.expires_at) > new Date());
           const tempoAssistido = f.watched_seconds ? formatTime(f.watched_seconds) : formatTime(avgWatchSec || 18);
           const expStr = f.expires_at ? 'Até ' + new Date(f.expires_at).toLocaleDateString('pt-BR') : 'Ativo';
+          const valorStr = Number(f.amount || 0) > 0 ? ` • ${formatMoneyByCurrency(f.amount, f.currency || 'BRL')}` : '';
 
           return `
             <div class="fan-card-item">
@@ -982,7 +1051,7 @@
                   <span class="fan-tag">${code}</span>
                 </div>
                 <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:3px;">
-                  ${isActive ? 'Ativo' : 'Encerrado'} • ${expStr}
+                  ${isActive ? 'Ativo' : 'Encerrado'} • ${expStr}${valorStr}
                 </span>
               </div>
               <span class="fan-watch-pill">Assistiu ${tempoAssistido}</span>
@@ -1049,8 +1118,7 @@
         document.getElementById('kpiViewsStories').innerText = `+${m.storyViews || 0} stories`;
         document.getElementById('kpiWa').innerText = m.whatsappClicks || 0;
         document.getElementById('kpiWaRate').innerText = `${convPct}% conv.`;
-        document.getElementById('kpiVipEarnings').innerText =
-          'R$ ' + Number(m.vipEarnings || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+        renderBalancesByCurrency(m.balancesByCurrency, m.vipEarnings);
         document.getElementById('kpiVipSubs').innerText = `${m.activeSubscribers || 0} assinantes`;
 
         renderSmoothCurve(data.dailySeries || [], 'chartLinePath', 'chartAreaPath', 'chartDatesRow');

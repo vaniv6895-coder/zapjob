@@ -531,7 +531,7 @@
     <a id="drawerVerVipLink" href="/vitrine" onclick="abrirPaginaVipModelo(event)" class="drawer-link">👁️ Ver Página VIP ao Vivo</a>
     <a href="/dasbormodelo" class="drawer-link">📊 Desempenho & Retenção</a>
     <a href="/vitrine" class="drawer-link">🌐 Ir para Vitrine</a>
-    <a href="/galeria-assinantes" class="drawer-link">🔒 Galeria Assinantes</a>
+    <a href="/galeria-assinantes" class="drawer-link">🖼️ Galeria Assinantes</a>
     <a href="/reels" class="drawer-link">▶ VIP Reels</a>
 
     <div style="margin-top:auto;font-size:11px;color:var(--muted);text-align:center;padding-top:12px;border-top:1px solid var(--border);">
@@ -548,7 +548,7 @@
         <div class="brand-pill">💎 CLUBE <span>VIP STUDIO</span></div>
       </div>
       <div class="nav-actions">
-        <a href="/galeria-assinantes" class="nav-back">🔒 Galeria</a>
+        <a href="/galeria-assinantes" class="nav-back">🖼️ Galeria</a>
         <a href="/vip-mensagens" class="nav-back">💬 Mensagens</a>
         <a id="navVerVipBtn" href="/vitrine" onclick="abrirPaginaVipModelo(event)" class="nav-back">👁️ Ver VIP</a>
       </div>
@@ -615,18 +615,30 @@
       </button>
     </div>
 
-    <!-- ABA 1: PLANOS (1 MÊS, 2 MESES, TRIMESTRAL, ANUAL) + ANCORAGEM + BIO + PRÉVIA -->
+    <!-- ABA 1: PLANOS (1 MÊS, 2 MESES, TRIMESTRAL, ANUAL) + MOEDA + ANCORAGEM + BIO + PRÉVIA -->
     <div id="tab-config" class="tab-pane active">
       <div class="config-split">
         <div class="upload-box" style="margin-bottom:0;">
           <h3 style="font-size:15px;font-weight:800;margin-bottom:4px;">💎 Planos de Assinatura & Ancoragem</h3>
           <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">
-            Edite cada duração com valores quebrados (ex: <strong>25,99</strong>) e preço riscado de ancoragem (ex: <strong>48,99</strong>).
+            Escolha a moeda de venda e edite cada duração com valores quebrados (ex: <strong>25,99</strong>) e preço riscado de ancoragem.
           </p>
 
-          <div style="margin-bottom:12px;">
-            <label>Nome Exibido no Clube VIP</label>
-            <input type="text" id="vipNameInput" placeholder="Seu nome artístico" oninput="atualizarPreviewAoVivo()" />
+          <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:12px;">
+            <div>
+              <label for="vipNameInput">Nome Exibido no Clube VIP</label>
+              <input type="text" id="vipNameInput" placeholder="Seu nome artístico" oninput="atualizarPreviewAoVivo()" />
+            </div>
+            <div>
+              <label for="vipCurrency">Moeda de Venda VIP</label>
+              <select id="vipCurrency" onchange="atualizarPreviewAoVivo()">
+                <option value="BRL">🇧🇷 Real (R$ BRL)</option>
+                <option value="USD">🇺🇸 Dólar ($ USD)</option>
+                <option value="EUR">🇪🇺 Euro (€ EUR)</option>
+                <option value="GBP">🇬🇧 Libra (£ GBP)</option>
+                <option value="CHF">🇨🇭 Franco Suíço (CHF)</option>
+              </select>
+            </div>
           </div>
 
           <div class="plans-grid">
@@ -645,7 +657,7 @@
             </div>
 
             <div class="plan-editor-card">
-              <div class="plan-editor-title"><span>⚡ 2 Meses</span></div>
+              <div class="plan-editor-title"><span>✨ 2 Meses</span></div>
               <div class="plan-price-row">
                 <div>
                   <label>De (Riscado)</label>
@@ -659,7 +671,7 @@
             </div>
 
             <div class="plan-editor-card">
-              <div class="plan-editor-title"><span>👑 Trimestral (3 Meses)</span></div>
+              <div class="plan-editor-title"><span>💎 Trimestral (3 Meses)</span></div>
               <div class="plan-price-row">
                 <div>
                   <label>De (Riscado)</label>
@@ -673,7 +685,7 @@
             </div>
 
             <div class="plan-editor-card">
-              <div class="plan-editor-title"><span>💎 Anual (12 Meses)</span></div>
+              <div class="plan-editor-title"><span>👑 Anual (12 Meses)</span></div>
               <div class="plan-price-row">
                 <div>
                   <label>De (Riscado)</label>
@@ -688,18 +700,18 @@
           </div>
 
           <div>
-            <label>Bio & Benefícios Exclusivos do Clube VIP</label>
+            <label for="vipBioInput">Bio & Benefícios Exclusivos do Clube VIP</label>
             <textarea id="vipBioInput" rows="3" placeholder="Ex: Assine meu VIP para ter acesso a vídeos completos sem cortes, ensaios exclusivos e chat direto..." oninput="atualizarPreviewAoVivo()"></textarea>
           </div>
 
-          <button type="button" class="btn-save" onclick="salvarConfigVip()">💾 Salvar Planos & Perfil VIP</button>
+          <button type="button" class="btn-save" onclick="salvarConfigVip()">💾 Salvar Planos, Moeda & Perfil VIP</button>
         </div>
 
         <!-- Prévia ao Vivo -->
         <div>
           <div class="live-preview-shell">
             <div class="lp-topbar">
-              <span>📱 Prévia ao Vivo do Assinante</span>
+              <span>👁️ Prévia ao Vivo do Assinante</span>
               <span id="lpBadgeOff" style="background:#10b981;color:#052e16;padding:2px 8px;border-radius:99px;font-size:10px;white-space:nowrap;">OFERTA ATIVA</span>
             </div>
             <div class="lp-cover" id="lpCoverBox">
@@ -726,15 +738,15 @@
     <div id="tab-videos" class="tab-pane">
       <div class="upload-box" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
         <div>
-          <h3 style="font-size:15px;font-weight:800;margin-bottom:4px;">🔒 Publicação de Vídeos & Fotos</h3>
-          <p style="font-size:12px;color:var(--muted);">O envio de vídeos e fotos agora é feito diretamente na <strong>Galeria de Assinantes</strong> via upload direto para o storage.</p>
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:4px;">🎬 Publicação de Vídeos & Fotos</h3>
+          <p style="font-size:12px;color:var(--muted);">O envio de vídeos e fotos é feito diretamente na <strong>Galeria de Assinantes</strong> via upload direto para o storage.</p>
         </div>
         <a href="/galeria-assinantes" style="background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;text-decoration:none;padding:10px 16px;border-radius:12px;font-size:12.5px;font-weight:800;white-space:nowrap;">
-          📤 Ir para Galeria de Assinantes
+          + Ir para Galeria de Assinantes
         </a>
       </div>
 
-      <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">⏱️ Retenção por Vídeo</h3>
+      <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">📊 Retenção por Vídeo</h3>
       <div class="videos-grid" id="videosRetentionGrid"></div>
     </div>
 
@@ -763,7 +775,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a href="/vip-mensagens" style="background:var(--elevated);color:#fff;border:1px solid var(--border);padding:8px 13px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;">Abrir Página Completa</a>
             <button type="button" onclick="carregarMensagensVip()" style="background:var(--elevated);color:#fff;border:1px solid var(--border);padding:8px 13px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">
-              🔄 Atualizar
+              ↻ Atualizar
             </button>
           </div>
         </div>
@@ -780,12 +792,34 @@
     const token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || sessionStorage.getItem('token') || localStorage.getItem('token') || '';
     if (!token) window.location.replace('/minha-conta');
 
+    const CURRENCY_SYMBOLS = {
+      BRL: 'R$',
+      USD: '$',
+      EUR: '€',
+      GBP: '£',
+      CHF: 'CHF'
+    };
+
     let vipCreatorSlug = '';
     let toastTimer = null;
     let cachedCoverUrl = '';
     let cachedCoverVideoUrl = '';
     let cachedAvatarUrl = '';
     window.__studioMediaList = [];
+
+    function getSelectedCurrency() {
+      const val = document.getElementById('vipCurrency')?.value || 'BRL';
+      return CURRENCY_SYMBOLS[val] ? val : 'BRL';
+    }
+
+    function formatVipMoney(num, currencyCode) {
+      const curr = CURRENCY_SYMBOLS[currencyCode] ? currencyCode : getSelectedCurrency();
+      const sym = CURRENCY_SYMBOLS[curr];
+      const formatted = curr === 'BRL'
+        ? Number(num).toFixed(2).replace('.', ',')
+        : Number(num).toFixed(2);
+      return `${sym} ${formatted}`;
+    }
 
     function isVideoFileUrl(url) {
       return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url || ''));
@@ -811,9 +845,6 @@
       const rawImg = (!isVideoFileUrl(coverUrl) && coverUrl) || fallbackAvatarUrl || 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200&q=80';
 
       if (heroBox) {
-        const removeBtn = document.getElementById('btnRemoveCoverVideo');
-        const changeBtn = heroBox.querySelector('.btn-change-cover');
-        const coverInput = document.getElementById('coverInput');
         const mediaEl = rawVideo
           ? `<video id="heroCoverMedia" src="${withCacheBust(rawVideo)}#t=0.5" muted playsinline preload="metadata"></video>`
           : `<img id="heroCoverImg" src="${withCacheBust(rawImg)}" alt="Capa VIP" />`;
@@ -824,9 +855,6 @@
           <button type="button" class="btn-change-cover" onclick="document.getElementById('coverInput').click()">📷 Trocar Capa VIP</button>
           <input type="file" id="coverInput" accept="image/*,video/*" style="display:none" onchange="atualizarImagemPerfil(this.files[0], 'cover_url'); this.value='';" />
         `;
-        if (removeBtn) void removeBtn;
-        if (changeBtn) void changeBtn;
-        if (coverInput) void coverInput;
       }
 
       if (lpBox) {
@@ -958,8 +986,10 @@
       if (val === null || val === undefined || String(val).trim() === '') return NaN;
       return parseFloat(String(val).replace(/[^\d.,]/g, '').replace(',', '.'));
     }
-    function fmtBRL(num) {
-      return Number(num).toFixed(2).replace('.', ',');
+    function fmtInputPrice(num, curr = 'BRL') {
+      return curr === 'BRL'
+        ? Number(num).toFixed(2).replace('.', ',')
+        : Number(num).toFixed(2);
     }
     function switchTab(tabId, btn) {
       document.querySelectorAll('.stab').forEach(b => b.classList.remove('active'));
@@ -987,6 +1017,7 @@
     function atualizarPreviewAoVivo() {
       const name = document.getElementById('vipNameInput').value.trim() || 'Modelo VIP';
       const bio = document.getElementById('vipBioInput').value.trim() || 'Assine meu Clube VIP para desbloquear todas as fotos e vídeos exclusivos sem censura.';
+      const curr = getSelectedCurrency();
       const plans = readPlansForm();
 
       document.getElementById('heroStageName').innerText = name;
@@ -997,21 +1028,21 @@
       const m1 = plans[0];
       if (m1.de && m1.de > m1.por) {
         const off = Math.round(((m1.de - m1.por) / m1.de) * 100);
-        document.getElementById('kpiPrice').innerHTML = `<span style="font-size:11px;color:#a1a1aa;text-decoration:line-through;display:block;">De R$ ${fmtBRL(m1.de)}</span>R$ ${fmtBRL(m1.por)}`;
-        document.getElementById('kpiPriceHint').innerText = `1 Mês • -${off}% OFF`;
-        document.getElementById('lpBadgeOff').innerText = `-${off}% NO 1º MÊS`;
+        document.getElementById('kpiPrice').innerHTML = `<span style="font-size:11px;color:#a1a1aa;text-decoration:line-through;display:block;">De ${formatVipMoney(m1.de, curr)}</span>${formatVipMoney(m1.por, curr)}`;
+        document.getElementById('kpiPriceHint').innerText = `1 Mês (${curr}) • -${off}% OFF`;
+        document.getElementById('lpBadgeOff').innerText = `-${off}% • ${curr}`;
       } else {
-        document.getElementById('kpiPrice').innerText = 'R$ ' + fmtBRL(m1.por);
-        document.getElementById('kpiPriceHint').innerText = 'Plano 1 Mês';
-        document.getElementById('lpBadgeOff').innerText = 'CLUBE VIP';
+        document.getElementById('kpiPrice').innerText = formatVipMoney(m1.por, curr);
+        document.getElementById('kpiPriceHint').innerText = `Plano 1 Mês (${curr})`;
+        document.getElementById('lpBadgeOff').innerText = `CLUBE VIP • ${curr}`;
       }
 
       document.getElementById('lpPlansPreview').innerHTML = plans.map((p, idx) => `
         <div class="lp-plan-option ${idx === 0 ? 'featured' : ''}">
           <strong>${p.label}</strong>
           <div>
-            ${p.de ? `<span style="color:#a1a1aa;text-decoration:line-through;font-size:11px;margin-right:6px;">R$ ${fmtBRL(p.de)}</span>` : ''}
-            <span style="color:#10b981;font-weight:800;font-size:13px;">R$ ${fmtBRL(p.por)}</span>
+            ${p.de ? `<span style="color:#a1a1aa;text-decoration:line-through;font-size:11px;margin-right:6px;">${formatVipMoney(p.de, curr)}</span>` : ''}
+            <span style="color:#10b981;font-weight:800;font-size:13px;">${formatVipMoney(p.por, curr)}</span>
           </div>
         </div>
       `).join('');
@@ -1083,17 +1114,23 @@
       }
 
       const plansObj = (creator.vip_plans && typeof creator.vip_plans === 'object') ? creator.vip_plans : {};
+      const savedCurrency = CURRENCY_SYMBOLS[plansObj.currency]
+        ? plansObj.currency
+        : (CURRENCY_SYMBOLS[creator.currency] ? creator.currency : 'BRL');
+      const currencySelect = document.getElementById('vipCurrency');
+      if (currencySelect) currencySelect.value = savedCurrency;
+
       const p1Por = plansObj.m1?.por ?? creator.vip_monthly_price ?? 25.99;
       const p1De  = plansObj.m1?.de  ?? creator.vip_anchor_price ?? 48.99;
 
-      document.getElementById('plan1Por').value = fmtBRL(p1Por);
-      document.getElementById('plan1De').value  = p1De ? fmtBRL(p1De) : '';
-      document.getElementById('plan2Por').value = fmtBRL(plansObj.m2?.por ?? 44.99);
-      document.getElementById('plan2De').value  = plansObj.m2?.de ? fmtBRL(plansObj.m2.de) : '89,90';
-      document.getElementById('plan3Por').value = fmtBRL(plansObj.m3?.por ?? 59.99);
-      document.getElementById('plan3De').value  = plansObj.m3?.de ? fmtBRL(plansObj.m3.de) : '129,90';
-      document.getElementById('plan12Por').value = fmtBRL(plansObj.m12?.por ?? 149.99);
-      document.getElementById('plan12De').value  = plansObj.m12?.de ? fmtBRL(plansObj.m12.de) : '399,90';
+      document.getElementById('plan1Por').value = fmtInputPrice(p1Por, savedCurrency);
+      document.getElementById('plan1De').value  = p1De ? fmtInputPrice(p1De, savedCurrency) : '';
+      document.getElementById('plan2Por').value = fmtInputPrice(plansObj.m2?.por ?? 44.99, savedCurrency);
+      document.getElementById('plan2De').value  = plansObj.m2?.de ? fmtInputPrice(plansObj.m2.de, savedCurrency) : fmtInputPrice(89.90, savedCurrency);
+      document.getElementById('plan3Por').value = fmtInputPrice(plansObj.m3?.por ?? 59.99, savedCurrency);
+      document.getElementById('plan3De').value  = plansObj.m3?.de ? fmtInputPrice(plansObj.m3.de, savedCurrency) : fmtInputPrice(129.90, savedCurrency);
+      document.getElementById('plan12Por').value = fmtInputPrice(plansObj.m12?.por ?? 149.99, savedCurrency);
+      document.getElementById('plan12De').value  = plansObj.m12?.de ? fmtInputPrice(plansObj.m12.de, savedCurrency) : fmtInputPrice(399.90, savedCurrency);
 
       const videos = media.filter(m => m.media_type === 'video');
       const photos = media.filter(m => m.media_type === 'image');
@@ -1125,13 +1162,13 @@
               <article class="video-ret-card">
                 <div class="v-preview">
                   <video src="${withCacheBust(v.public_url)}#t=0.5" muted playsinline preload="metadata"></video>
-                  <span class="v-type-pill">▶ VÍDEO</span>
+                  <span class="v-type-pill">🎬 VÍDEO</span>
                 </div>
                 <div class="v-stats">
                   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                     <div style="min-width:0;">
                       <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.caption || 'Vídeo VIP'}</div>
-                      <span style="display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;margin-top:3px;background:${isVip ? 'rgba(225,29,72,0.18);color:#fda4af' : 'rgba(16,185,129,0.16);color:#6ee7b7'};">${isVip ? '🔒 VIP' : '🌐 Público'}</span>
+                      <span style="display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;margin-top:3px;background:${isVip ? 'rgba(225,29,72,0.18);color:#fda4af' : 'rgba(16,185,129,0.16);color:#6ee7b7'};">${isVip ? '💎 VIP' : '🌐 Público'}</span>
                     </div>
                     <button type="button" class="btn-del-mini" onclick="removerMidia(${v.id})">Excluir</button>
                   </div>
@@ -1140,7 +1177,7 @@
                     <div class="ret-bar"><div class="ret-bar-fill" style="width:${retPct}%;background:${retColor};"></div></div>
                     <div class="ret-numbers">
                       <span>⏱️ <strong>${avgSec}s</strong>${durSec ? ` / ${durSec}s` : ''}</span>
-                      <span>👁️ ${plays} plays</span>
+                      <span>▶️ ${plays} plays</span>
                       <span>✅ ${completions} fim</span>
                     </div>
                   </div>
@@ -1153,7 +1190,7 @@
         : photos.map(p => `
             <div class="photo-tile">
               <img src="${withCacheBust(p.public_url)}" loading="lazy" />
-              <span style="position:absolute;bottom:8px;left:8px;font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,0.75);color:#fff;">${p.visibility === 'subscriber' ? '🔒 VIP' : '🌐 Público'}</span>
+              <span style="position:absolute;bottom:8px;left:8px;font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,0.75);color:#fff;">${p.visibility === 'subscriber' ? '💎 VIP' : '🌐 Público'}</span>
               <button type="button" class="photo-del" onclick="removerMidia(${p.id})">✕</button>
             </div>`).join('');
     }
@@ -1275,7 +1312,8 @@
     async function salvarConfigVip() {
       const plans = readPlansForm();
       const m1 = plans[0];
-      const vipPlansMap = {};
+      const selectedCurrency = getSelectedCurrency();
+      const vipPlansMap = { currency: selectedCurrency };
       plans.forEach(p => { vipPlansMap[p.key] = { label: p.label, de: p.de, por: p.por }; });
       const cleanName = document.getElementById('vipNameInput').value.trim();
 
@@ -1306,7 +1344,7 @@
         if (updatedSlug) {
           aplicarLinksVip(updatedSlug);
         }
-        notificarUpload('✅ Planos (1 mês, 2 meses, trimestral, anual), ancoragem e bio guardados!', 'ok');
+        notificarUpload(`✅ Planos em ${selectedCurrency}, ancoragem e bio guardados!`, 'ok');
       } else {
         notificarUpload('❌ Erro ao guardar configurações VIP', 'err');
       }

@@ -48,7 +48,6 @@ function extractCreatorIdFromToken(rawToken) {
   return 0;
 }
 
-
 function buildFanCode(seed) {
   const clean = String(seed || 'VIP').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   const part = (clean.slice(-6) || '9X4K2M').padStart(6, '0');
@@ -592,7 +591,7 @@ export function registerTelemetryRoutes(app, pool) {
       if (!creatorId) return reply.status(401).send({ error: 'Sessão inválida' });
 
       const res = await pool.query(
-        `SELECT id, buyer_identifier, device_hash, status, created_at, expires_at
+        `SELECT id, buyer_identifier, device_hash, currency, amount, status, created_at, expires_at
          FROM vip_subscriptions
          WHERE creator_id = $1
          ORDER BY id DESC
@@ -877,12 +876,14 @@ export function registerTelemetryRoutes(app, pool) {
           [creator.slug]
         ),
         pool.query(
-          `SELECT COUNT(*)::int AS subs,
+          `SELECT COALESCE(NULLIF(UPPER(currency), ''), 'BRL') AS currency,
+                  COUNT(*)::int AS subs,
                   COALESCE(SUM(amount), 0)::numeric AS total_vip
            FROM vip_subscriptions
-           WHERE creator_id = $1 AND status = 'active'`,
+           WHERE creator_id = $1 AND (status = 'active' OR paid = TRUE)
+           GROUP BY COALESCE(NULLIF(UPPER(currency), ''), 'BRL')`,
           [creatorId]
-        ).catch(() => ({ rows: [{ subs: 0, total_vip: 0 }] })),
+        ).catch(() => ({ rows: [] })),
         pool.query(
           `SELECT id, media_type, public_url, caption, created_at
            FROM creator_media
@@ -917,6 +918,35 @@ export function registerTelemetryRoutes(app, pool) {
           [creatorId]
         ),
       ]);
+
+      const unlocksByCurrRes = await pool
+        .query(
+          `SELECT COALESCE(NULLIF(UPPER(u.currency), ''), 'BRL') AS currency,
+                  COALESCE(SUM(u.amount), 0)::numeric AS total_unlocks
+           FROM vip_post_unlocks u
+           JOIN creator_media m ON m.id = u.post_id
+           WHERE m.creator_id = $1 AND (u.status IN ('paid', 'approved', 'completed') OR u.paid = TRUE)
+           GROUP BY COALESCE(NULLIF(UPPER(u.currency), ''), 'BRL')`,
+          [creatorId]
+        )
+        .catch(() => ({ rows: [] }));
+
+      const currencyTotalsMap = new Map();
+      let totalActiveSubs = 0;
+      for (const r of (vipSubsRes.rows || [])) {
+        const curr = String(r.currency || 'BRL').toUpperCase();
+        totalActiveSubs += Number(r.subs || 0);
+        currencyTotalsMap.set(curr, (currencyTotalsMap.get(curr) || 0) + Number(r.total_vip || 0));
+      }
+      for (const r of (unlocksByCurrRes.rows || [])) {
+        const curr = String(r.currency || 'BRL').toUpperCase();
+        currencyTotalsMap.set(curr, (currencyTotalsMap.get(curr) || 0) + Number(r.total_unlocks || 0));
+      }
+
+      const balancesByCurrency = Array.from(currencyTotalsMap.entries()).map(([currency, amount]) => ({
+        currency,
+        amount: Number(amount.toFixed(2)),
+      }));
 
       const views = events30dRes.rows[0]?.views || 0;
       const waClicks = events30dRes.rows[0]?.wa_clicks || 0;
@@ -960,8 +990,9 @@ export function registerTelemetryRoutes(app, pool) {
           storyViews,
           avgWatchSeconds,
           conversionRate,
-          vipEarnings: vipSubsRes.rows[0]?.total_vip || 0,
-          activeSubscribers: vipSubsRes.rows[0]?.subs || 0,
+          vipEarnings: balancesByCurrency[0]?.amount || 0,
+          balancesByCurrency,
+          activeSubscribers: totalActiveSubs,
           bestHour,
           peakCount,
         },
