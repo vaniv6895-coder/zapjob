@@ -359,12 +359,37 @@
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
+    .field input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
     .field input::placeholder, .field textarea::placeholder { color: var(--text-muted); }
     .field input:focus, .field textarea:focus, .field select:focus {
       border-color: var(--border-focus);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
     .field textarea { resize: vertical; line-height: 1.55; }
+
+    .privacy-check-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .privacy-check-box input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
     /* Currency Input Wrapper */
     .currency-box {
@@ -1036,49 +1061,54 @@
         <div class="grid-2">
           <div class="field">
             <label for="whatsapp">WhatsApp (com DDD)</label>
-            <input type="text" id="whatsapp" placeholder="65999999999" />
+            <input type="text" id="whatsapp" placeholder="Seu número com DDD" />
           </div>
           <div class="field">
-            <label for="hasLocation">Local de Atendimento</label>
-            <select id="hasLocation">
-              <option value="Com local próprio">Com local próprio</option>
-              <option value="Motel / Hotel">Motel / Hotel</option>
-              <option value="Com local e Motel">Com local e Motel</option>
-              <option value="Apenas virtual / VIP">Apenas virtual / VIP</option>
+            <label for="hasLocation">Modalidade / Local de Atendimento</label>
+            <select id="hasLocation" onchange="atualizarModoPerfilPorLocal()">
+              <option value="Com local próprio">Acompanhante — Com local próprio</option>
+              <option value="Motel / Hotel">Acompanhante — Motel / Hotel</option>
+              <option value="Com local e Motel">Acompanhante — Com local e Motel</option>
+              <option value="Apenas virtual / VIP">Criadora VIP — Apenas virtual / conteúdo</option>
             </select>
           </div>
         </div>
 
         <div class="field">
           <label for="specialtyTag">Frase de Destaque</label>
-          <input type="text" id="specialtyTag" placeholder="Ex: Atendimento discreto, sem pressa e com total conforto" />
+          <input type="text" id="specialtyTag" placeholder="Ex: Conteúdos exclusivos no VIP ou atendimento com hora marcada" />
         </div>
 
-        <div class="grid-2">
+        <label class="privacy-check-box" for="hidePublicLocation">
+          <input type="checkbox" id="hidePublicLocation" onchange="alternarCamposLocalizacao()" />
+          <span>Ocultar cidade e bairro no perfil público (não mostrar onde moro ou atendo)</span>
+        </label>
+
+        <div class="grid-2" id="locationFieldsGrid">
           <div class="field">
-            <label for="neighborhood">Bairro</label>
-            <input type="text" id="neighborhood" placeholder="Ex: Duque de Caxias" />
+            <label for="neighborhood">Bairro / Região (opcional)</label>
+            <input type="text" id="neighborhood" placeholder="Digite seu bairro ou região" />
           </div>
           <div class="field">
-            <label for="city">Cidade</label>
-            <input type="text" id="city" placeholder="Ex: Cuiabá" />
+            <label for="city">Cidade onde mora ou atende (opcional)</label>
+            <input type="text" id="city" placeholder="Digite sua cidade" />
           </div>
         </div>
 
         <div class="field">
           <label for="bio">Sobre Mim</label>
-          <textarea id="bio" rows="4" placeholder="Descreva seu estilo, diferenciais e como funciona seu atendimento..."></textarea>
+          <textarea id="bio" rows="4" placeholder="Descreva seu estilo, diferenciais e como funciona seu perfil..."></textarea>
         </div>
       </div>
     </section>
 
     <!-- Bloco 2: Tabela de Valores & Pagamentos -->
-    <section class="panel">
+    <section class="panel" id="ratesPanel">
       <div class="panel-body">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Valores e Horários</h2>
-            <p class="panel-desc">Deixe em branco os pacotes que você não realiza.</p>
+            <h2 class="panel-title">Valores e Horários (Acompanhante)</h2>
+            <p class="panel-desc">Deixe em branco os pacotes que você não realiza ou se trabalha apenas com Clube VIP.</p>
           </div>
         </div>
 
@@ -1175,17 +1205,17 @@
       </div>
     </section>
 
-    <!-- Bloco 4: Verificação por Vídeo Ao Vivo (Corpo Inteiro + Tela Cheia ao Abrir Câmera) -->
+    <!-- Bloco 4: Verificação por Vídeo Ao Vivo (Obrigatório apenas para Acompanhante; Opcional para Criadora VIP) -->
     <section class="panel" id="liveVerificationPanel">
       <div class="panel-body">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">🎥 Verificação por Vídeo (Corpo Inteiro)</h2>
-            <p class="panel-desc">Sem este vídeo o perfil não vai para o ar. Ao abrir a câmera, ela ocupa a tela inteira com o número para você falar.</p>
+            <h2 class="panel-title" id="verifyPanelTitle">🎥 Verificação por Vídeo (Corpo Inteiro)</h2>
+            <p class="panel-desc" id="verifyPanelDesc">Obrigatório para perfis de acompanhante. Ao abrir a câmera, ela ocupa a tela inteira com o número para você falar.</p>
           </div>
         </div>
 
-        <div class="verify-tip-box">
+        <div class="verify-tip-box" id="verifyTipBox">
           <strong>Como fazer com calma:</strong> afaste o telemóvel para mostrar o <strong>corpo inteiro</strong>, fale o número abaixo em voz alta e envie. Tem até <strong>5 tentativas</strong> caso mude algo no visual depois.
         </div>
 
@@ -1384,7 +1414,7 @@
           ⏺️ Gravar Vídeo
         </button>
         <button type="button" class="btn-full-send" id="btnSendVerify" disabled onclick="enviarVideoVerificacao()">
-          OBRIGATÓRIO • Enviar
+          Enviar Vídeo
         </button>
       </div>
     </div>
@@ -1431,6 +1461,53 @@
 
     function isVideoUrlString(url) {
       return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url || ''));
+    }
+
+    function alternarCamposLocalizacao() {
+      const hidden = Boolean(document.getElementById('hidePublicLocation')?.checked);
+      const grid = document.getElementById('locationFieldsGrid');
+      const cityInput = document.getElementById('city');
+      const hoodInput = document.getElementById('neighborhood');
+
+      if (grid) grid.style.opacity = hidden ? '0.45' : '1';
+      if (cityInput) {
+        cityInput.disabled = hidden;
+        if (hidden) cityInput.value = '';
+      }
+      if (hoodInput) {
+        hoodInput.disabled = hidden;
+        if (hidden) hoodInput.value = '';
+      }
+    }
+
+    function atualizarModoPerfilPorLocal() {
+      const locVal = document.getElementById('hasLocation')?.value || '';
+      const isOnlyVipCreator = locVal === 'Apenas virtual / VIP';
+
+      const titleEl = document.getElementById('verifyPanelTitle');
+      const descEl = document.getElementById('verifyPanelDesc');
+      const tipEl = document.getElementById('verifyTipBox');
+      const sendBtn = document.getElementById('btnSendVerify');
+
+      if (isOnlyVipCreator) {
+        if (titleEl) titleEl.textContent = '🎥 Verificação por Vídeo (Opcional para Criadora VIP)';
+        if (descEl) {
+          descEl.textContent = 'Dispensado para quem cria apenas perfil de conteúdo / Clube VIP. Você pode publicar normalmente sem este vídeo.';
+        }
+        if (tipEl) {
+          tipEl.innerHTML = '<strong>Modo Criadora VIP ativo:</strong> a verificação por vídeo de corpo inteiro é exigida apenas para acompanhantes presenciais. Se quiser o selo verificado extra, você pode gravar abaixo quando desejar.';
+        }
+        if (sendBtn) sendBtn.textContent = 'OPCIONAL • Enviar Vídeo';
+      } else {
+        if (titleEl) titleEl.textContent = '🎥 Verificação por Vídeo (Obrigatório para Acompanhante)';
+        if (descEl) {
+          descEl.textContent = 'Obrigatório para perfis de acompanhante presencial. Ao abrir a câmera, ela ocupa a tela inteira com o número para você falar.';
+        }
+        if (tipEl) {
+          tipEl.innerHTML = '<strong>Como fazer com calma:</strong> afaste o telemóvel para mostrar o <strong>corpo inteiro</strong>, fale o número abaixo em voz alta e envie. Tem até <strong>5 tentativas</strong> caso mude algo no visual depois.';
+        }
+        if (sendBtn) sendBtn.textContent = 'OBRIGATÓRIO • Enviar';
+      }
     }
 
     function limparUrlsEditorVideo() {
@@ -1716,7 +1793,7 @@
       vid.src = videoUrl;
       card.style.display = 'block';
       const labels = {
-        pending_review: '⏳ Vídeo enviado — a aguardar aprovação para ir ao ar',
+        pending_review: '⏳ Vídeo enviado — a aguardar aprovação',
         verified: '✅ Perfil verificado com este vídeo',
         rejected: '❌ Vídeo recusado — grave um novo com o número atual',
       };
@@ -1931,7 +2008,7 @@
           preview.play();
           btnRec.textContent = '⏺️ Gravar de Novo';
           document.getElementById('btnSendVerify').disabled = false;
-          setVerifyFeedback('Vídeo gravado! Confira e clique em OBRIGATÓRIO • Enviar.', true);
+          setVerifyFeedback('Vídeo gravado! Confira e clique em Enviar.', true);
         };
 
         verifyRecorder.start();
@@ -2202,7 +2279,18 @@
           document.getElementById('overnightPrice').value = c.overnight_rate || '';
           document.getElementById('bio').value = c.bio || '';
 
-          if (c.has_location) document.getElementById('hasLocation').value = c.has_location;
+          if (c.has_location) {
+            document.getElementById('hasLocation').value = c.has_location;
+          } else if (c.profile_type === 'conteudo') {
+            document.getElementById('hasLocation').value = 'Apenas virtual / VIP';
+          }
+
+          if (!c.city && !c.neighborhood) {
+            document.getElementById('hidePublicLocation').checked = true;
+          }
+          alternarCamposLocalizacao();
+          atualizarModoPerfilPorLocal();
+
           if (c.schedule_start) document.getElementById('scheduleStart').value = c.schedule_start;
           if (c.schedule_end) document.getElementById('scheduleEnd').value = c.schedule_end;
           if (c.height) document.getElementById('height').value = c.height;
@@ -2323,6 +2411,9 @@
       const h = document.getElementById('height').value.trim();
       const w = document.getElementById('weight').value.trim();
       const loc = document.getElementById('hasLocation').value;
+      const hideLoc = Boolean(document.getElementById('hidePublicLocation')?.checked);
+      const isOnlyVipCreator = loc === 'Apenas virtual / VIP';
+
       if (h) physicalTags.unshift(h);
       if (w) physicalTags.unshift(w);
       if (loc) physicalTags.push(loc);
@@ -2335,9 +2426,10 @@
         age: document.getElementById('age').value ? Number(document.getElementById('age').value) : null,
         whatsapp: document.getElementById('whatsapp').value.replace(/\D/g, ''),
         specialty_tag: document.getElementById('specialtyTag').value.trim(),
-        neighborhood: document.getElementById('neighborhood').value.trim(),
-        city: document.getElementById('city').value.trim(),
+        neighborhood: hideLoc ? '' : document.getElementById('neighborhood').value.trim(),
+        city: hideLoc ? '' : document.getElementById('city').value.trim(),
         has_location: loc,
+        profile_type: isOnlyVipCreator ? 'conteudo' : 'acompanhante',
         fifteen_min_rate: document.getElementById('fifteenMinPrice').value ? Number(document.getElementById('fifteenMinPrice').value) : null,
         half_hour_rate: document.getElementById('halfHourPrice').value ? Number(document.getElementById('halfHourPrice').value) : null,
         hourly_rate: document.getElementById('hourlyPrice').value ? Number(document.getElementById('hourlyPrice').value) : null,

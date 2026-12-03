@@ -42,6 +42,7 @@ export async function initPortalDB() {
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS specialty_tag TEXT;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS neighborhood TEXT;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS has_location TEXT;
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS profile_type VARCHAR(30) DEFAULT 'conteudo';
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS fifteen_min_rate NUMERIC(10, 2);
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS half_hour_rate NUMERIC(10, 2);
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS two_hours_rate NUMERIC(10, 2);
@@ -174,6 +175,15 @@ function normalizeGeoText(val) {
     .toLowerCase();
 }
 
+function requiresVerificationVideo(creator) {
+  const pType = String(creator?.profile_type || '').trim().toLowerCase();
+  const loc = String(creator?.has_location || '').trim().toLowerCase();
+  if (pType === 'conteudo' || loc === 'apenas virtual / vip' || loc === 'apenas virtual' || loc === 'vip') {
+    return false;
+  }
+  return pType === 'acompanhante' || Boolean(loc);
+}
+
 // =========================================================================
 // 3. CADASTRO, LOGIN E ATUALIZAÇÃO DE PERFIL (ISOLADO POR CONTA)
 // =========================================================================
@@ -228,7 +238,7 @@ export async function authenticateCreator(email, password) {
 export async function getCreatorById(creatorId) {
   const res = await pool.query(
     `SELECT id, email, slug, stage_name, age, specialty_tag, neighborhood, city, state, country, has_location,
-            whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
+            profile_type, whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
             payment_methods, custom_rates, vip_monthly_price, vip_anchor_price, vip_plans, schedule_start, schedule_end,
             height, weight, physical_tags, services_tags, bio, avatar_url, cover_url, audio_url,
             verification_video_url, verification_token, subscription_price, verified, active, tier, featured_until,
@@ -243,7 +253,7 @@ export async function getCreatorById(creatorId) {
 export async function getCreatorBySlug(slug) {
   const res = await pool.query(
     `SELECT id, slug, stage_name, age, specialty_tag, neighborhood, city, state, country, has_location,
-            whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
+            profile_type, whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
             payment_methods, custom_rates, vip_monthly_price, vip_anchor_price, vip_plans, schedule_start, schedule_end,
             height, weight, physical_tags, services_tags, bio, avatar_url, cover_url, audio_url,
             verification_video_url, subscription_price, verified, active, tier, featured_until, last_boost_at
@@ -251,7 +261,11 @@ export async function getCreatorBySlug(slug) {
      WHERE slug = $1
        AND active = TRUE
        AND verified = TRUE
-       AND COALESCE(TRIM(verification_video_url), '') <> ''`,
+       AND (
+         COALESCE(TRIM(verification_video_url), '') <> ''
+         OR COALESCE(profile_type, 'conteudo') = 'conteudo'
+         OR LOWER(COALESCE(has_location, '')) IN ('apenas virtual / vip', 'apenas virtual', 'vip')
+       )`,
     [String(slug).trim().toLowerCase()]
   );
   return res.rows[0] || null;
@@ -267,6 +281,7 @@ export async function updateCreatorProfile(creatorId, fields) {
     'state',
     'country',
     'has_location',
+    'profile_type',
     'whatsapp',
     'fifteen_min_rate',
     'half_hour_rate',
@@ -403,7 +418,11 @@ export async function getHomeRanking({
      FROM creator_accounts
      WHERE active = TRUE
        AND verified = TRUE
-       AND COALESCE(TRIM(verification_video_url), '') <> ''
+       AND (
+         COALESCE(TRIM(verification_video_url), '') <> ''
+         OR COALESCE(profile_type, 'conteudo') = 'conteudo'
+         OR LOWER(COALESCE(has_location, '')) IN ('apenas virtual / vip', 'apenas virtual', 'vip')
+       )
      ORDER BY
        geo_rank ASC,
        (CASE
@@ -472,7 +491,12 @@ export async function approveHighlightOrder(orderId, mpPaymentId = null) {
          SET tier = $2,
              featured_until = GREATEST(COALESCE(featured_until, NOW()), NOW()) + ($3 || ' days')::INTERVAL,
              last_boost_at = NOW()
-         WHERE id = $1 AND COALESCE(TRIM(verification_video_url), '') <> ''`,
+         WHERE id = $1
+           AND (
+             COALESCE(TRIM(verification_video_url), '') <> ''
+             OR COALESCE(profile_type, 'conteudo') = 'conteudo'
+             OR LOWER(COALESCE(has_location, '')) IN ('apenas virtual / vip', 'apenas virtual', 'vip')
+           )`,
         [order.creator_id, cfg.tier, String(cfg.days)]
       );
     }
@@ -523,10 +547,11 @@ export async function setCreatorApproval(creatorId, { verified, active }) {
   }
 
   const hasVideo = Boolean(String(current.verification_video_url || '').trim());
+  const needsVideo = requiresVerificationVideo(current);
   const nextVerified = verified !== undefined ? Boolean(verified) : Boolean(current.verified);
   const nextActive = active !== undefined ? Boolean(active) : Boolean(current.active);
 
-  if ((nextVerified || nextActive) && !hasVideo) {
+  if ((nextVerified || nextActive) && needsVideo && !hasVideo) {
     await pool.query(
       `UPDATE creator_accounts
        SET verified = FALSE,
@@ -536,7 +561,7 @@ export async function setCreatorApproval(creatorId, { verified, active }) {
     );
     return {
       ok: false,
-      error: 'Sem verificação por vídeo o perfil não pode ser aprovado nem ir para o ar.',
+      error: 'Perfis de acompanhante exigem verificação por vídeo antes de ir para o ar.',
     };
   }
 
@@ -597,7 +622,7 @@ export async function findOrCreateGoogleCreator({ email, name, picture }) {
     `INSERT INTO creator_accounts (
       email, password_hash, slug, stage_name, city, state, country, avatar_url, cover_url, verified, active
     )
-    VALUES ($1, $2, $3, $4, 'Cuiabá', 'MT', 'Brasil', $5, $5, FALSE, FALSE)
+    VALUES ($1, $2, $3, $4, '', '', 'Brasil', $5, $5, FALSE, FALSE)
     RETURNING id, email, slug, stage_name, city, state, country, whatsapp, hourly_rate, vip_monthly_price, vip_anchor_price, vip_plans, bio, avatar_url, cover_url,
               verification_video_url, verified, active, tier, featured_until, last_boost_at`,
     [cleanEmail, randomPass, slug, String(name || 'Modelo VIP').trim(), picture || null]

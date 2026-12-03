@@ -195,6 +195,31 @@
     .sub-meta { font-size: 12px; color: #94a3b8; margin-top: 3px; font-weight: 600; }
     .bio-text { font-size: 13px; color: #e2e8f0; line-height: 1.55; margin-top: 10px; white-space: pre-line; }
 
+    /* Player de Áudio VIP */
+    .vip-voice-card {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: rgba(236, 72, 153, 0.08);
+      border: 1px solid rgba(236, 72, 153, 0.32);
+    }
+    .vip-voice-card.show { display: block; }
+    .vip-voice-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #f472b6;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vip-voice-card audio {
+      width: 100%;
+      height: 34px;
+      display: block;
+    }
+
     /* Card Assinatura & Planos VIP */
     .sub-card {
       background: linear-gradient(135deg, #270c26 0%, #1c1033 100%);
@@ -522,8 +547,14 @@
         <span id="vip-name">Carregando...</span>
         <span class="verified-dot">✓</span>
       </h1>
-      <p class="sub-meta" id="vip-meta">@perfil • 📍 Brasil</p>
+      <p class="sub-meta" id="vip-meta">@perfil</p>
       <p class="bio-text" id="vip-bio">Conteúdo exclusivo, bastidores e ensaios especiais para assinantes VIP.</p>
+
+      <!-- Áudio de Apresentação da Criadora VIP -->
+      <div id="vipVoiceBox" class="vip-voice-card">
+        <div class="vip-voice-label" id="vipVoiceLabel">🎙️ Ouça minha apresentação VIP</div>
+        <audio id="vipVoicePlayer" controls preload="metadata"></audio>
+      </div>
 
       <section class="sub-card">
         <div class="sub-top">
@@ -931,8 +962,21 @@
       const prevKey = selectedPlan?.key || 'm1';
       let list = [];
 
-      if (activeCurrency === 'BRL') {
-        const plansObj = (creator.vip_plans && typeof creator.vip_plans === 'object') ? creator.vip_plans : {};
+      const plansObj = (creator.vip_plans && typeof creator.vip_plans === 'object') ? creator.vip_plans : {};
+      const creatorCurr = CURRENCY_META[plansObj.currency] ? plansObj.currency : 'BRL';
+
+      if (activeCurrency === creatorCurr && (plansObj.m1 || creator.vip_monthly_price)) {
+        const p1Por = Number(plansObj.m1?.por ?? creator.vip_monthly_price ?? 25.99);
+        const p1De = plansObj.m1?.de ?? creator.vip_anchor_price ?? 48.99;
+        const isPt = activeCurrency === 'BRL';
+
+        list = [
+          { key: 'm1', label: isPt ? '1 Mês' : '1 Month', de: p1De ? Number(p1De) : null, por: p1Por },
+          { key: 'm2', label: isPt ? '2 Meses' : '2 Months', de: plansObj.m2?.de ? Number(plansObj.m2.de) : 89.90, por: Number(plansObj.m2?.por ?? 44.99) },
+          { key: 'm3', label: isPt ? 'Trimestral' : '3 Months', de: plansObj.m3?.de ? Number(plansObj.m3.de) : 129.90, por: Number(plansObj.m3?.por ?? 59.99) },
+          { key: 'm12', label: isPt ? 'Anual' : 'Annual', de: plansObj.m12?.de ? Number(plansObj.m12.de) : 399.90, por: Number(plansObj.m12?.por ?? 149.99) },
+        ];
+      } else if (activeCurrency === 'BRL') {
         const p1Por = Number(plansObj.m1?.por ?? creator.vip_monthly_price ?? 25.99);
         const p1De = plansObj.m1?.de ?? creator.vip_anchor_price ?? 48.99;
 
@@ -1105,6 +1149,16 @@
         } catch {}
       }
 
+      // Aplica a moeda padrão configurada pela criadora se o visitante ainda não escolheu manualmente
+      const savedManualCurr = localStorage.getItem('vip_selected_currency');
+      const creatorConfiguredCurr = creator?.vip_plans?.currency;
+      if (!savedManualCurr && creatorConfiguredCurr && CURRENCY_META[creatorConfiguredCurr]) {
+        activeCurrency = creatorConfiguredCurr;
+        const sel = document.getElementById('currencySelector');
+        if (sel) sel.value = activeCurrency;
+        atualizarSeloMetodoPagamento();
+      }
+
       exibirBarraModeloSeLogada(creator.slug);
 
       const photosCount = posts.filter(p => p.media_type !== 'video').length;
@@ -1114,9 +1168,26 @@
 
       document.title = 'Clube VIP — ' + creator.stage_name;
       document.getElementById('vip-name').innerText = creator.stage_name;
-      document.getElementById('vip-meta').innerText = '@' + (creator.slug || activeSlug) + ' • 📍 ' + (creator.city || 'Brasil');
+      const cleanCity = String(creator.city || '').trim();
+      document.getElementById('vip-meta').innerText = cleanCity
+        ? `@${creator.slug || activeSlug} • 📍 ${cleanCity}`
+        : `@${creator.slug || activeSlug}`;
       document.getElementById('vip-bio').innerText = creator.bio || 'Conteúdo exclusivo, bastidores e ensaios especiais para assinantes VIP.';
       if (creator.avatar_url) document.getElementById('vip-avatar').src = withCacheBust(creator.avatar_url);
+
+      // Renderiza o player de apresentação em áudio se a criadora gravou ou carregou um áudio
+      const voiceBox = document.getElementById('vipVoiceBox');
+      const voicePlayer = document.getElementById('vipVoicePlayer');
+      const voiceLabel = document.getElementById('vipVoiceLabel');
+      if (voiceBox && voicePlayer && creator.audio_url) {
+        voicePlayer.src = withCacheBust(creator.audio_url);
+        if (voiceLabel) {
+          voiceLabel.innerText = `🎙️ Ouça a apresentação de ${creator.stage_name || 'VIP'}`;
+        }
+        voiceBox.classList.add('show');
+      } else if (voiceBox) {
+        voiceBox.classList.remove('show');
+      }
 
       renderizarFundoVip(creator, posts);
       renderizarPlanosVip(creator);

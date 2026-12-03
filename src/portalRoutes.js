@@ -655,13 +655,16 @@ export function registerPortalRoutes(app) {
     const today = new Date().toISOString().slice(0, 10);
 
     const { rows } = await pool.query(`
-      SELECT slug, city, neighborhood, COALESCE(country, 'Brasil') AS country, COALESCE(last_boost_at, created_at, NOW()) AS updated_at
-      FROM creator_accounts
-      WHERE active = TRUE
-        AND verified = TRUE
-        AND COALESCE(TRIM(verification_video_url), '') <> ''
-      ORDER BY updated_at DESC
-    `);
+  SELECT slug, city, neighborhood, COALESCE(country, 'Brasil') AS country, COALESCE(last_boost_at, created_at, NOW()) AS updated_at
+  FROM creator_accounts
+  WHERE active = TRUE
+    AND verified = TRUE
+    AND (
+      COALESCE(TRIM(verification_video_url), '') <> ''
+      OR COALESCE(profile_type, 'conteudo') = 'conteudo'
+    )
+  ORDER BY updated_at DESC
+`);
 
     const urls = [
       { loc: `${baseUrl}/anunciar`, lastmod: today, changefreq: 'weekly', priority: '0.95' },
