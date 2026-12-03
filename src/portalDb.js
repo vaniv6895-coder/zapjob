@@ -34,6 +34,7 @@ export async function initPortalDB() {
     );
 
     ALTER TABLE creator_accounts ALTER COLUMN city SET DEFAULT '';
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS featured_notified_at TIMESTAMP;
     ALTER TABLE creator_accounts ALTER COLUMN state SET DEFAULT '';
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS country TEXT DEFAULT 'Brasil';
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS hourly_rate NUMERIC(10, 2);

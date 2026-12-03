@@ -758,7 +758,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.3-4.3"></path>
         </svg>
-        <input type="text" id="city-input" placeholder="Buscar por bairro ou cidade (ex: Santa Rosa, Cuiabá...)" />
+        <input type="text" id="city-input" placeholder="Buscar por bairro ou cidade para acompanhantes..." />
       </div>
       <div class="search-actions-group">
         <a href="/filtros" id="btnFiltersPage" class="btn-filters-pill">🎛️ Filtros</a>
@@ -777,6 +777,9 @@
 
     <div class="pills-bar" role="tablist" aria-label="Filtros rápidos">
       <button type="button" class="pill active" id="pill-all" onclick="setFilter('all')">Todos</button>
+      <button type="button" class="pill" id="pill-conteudo" onclick="setFilter('conteudo')">🔥 Criadoras de Conteúdo</button>
+      <button type="button" class="pill" id="pill-acompanhante" onclick="setFilter('acompanhante')">📍 Acompanhantes</button>
+      <span class="pills-divider" aria-hidden="true"></span>
       <button type="button" class="pill" id="pill-diamond" onclick="setFilter('diamond')">💎 Topo Diamante</button>
       <button type="button" class="pill pill--gold" id="pill-vip" onclick="setFilter('vip')">⭐ Destaques VIP</button>
       <button type="button" class="pill" id="pill-video" onclick="setFilter('video')">🎬 Com Vídeos</button>
@@ -790,7 +793,7 @@
       <a href="/filtros" class="pill">🎛️ Mais Filtros</a>
     </div>
 
-    <h1 class="section-h1">Acompanhantes e Modelos em <span id="city-title">Todo o Brasil</span></h1>
+    <h1 class="section-h1" id="vitrine-heading">Criadoras de Conteúdo e Acompanhantes <span id="city-title"></span></h1>
     <div class="grid" id="profiles-grid">
       <div class="empty-box">Carregando modelos...</div>
     </div>
@@ -929,7 +932,7 @@
     const initGeo = window.__INITIAL_GEO_SEO__ || null;
     const urlParams = new URLSearchParams(location.search);
 
-    let currentCountry = initGeo?.country || urlParams.get('country') || 'Brasil';
+    let currentCountry = initGeo?.country || urlParams.get('country') || '';
     let currentState = initGeo?.state || urlParams.get('state') || '';
     let currentCity = initGeo?.cityLabel || urlParams.get('city') || '';
     let currentCitySlug = initGeo?.citySlug || '';
@@ -1006,6 +1009,48 @@
         .replace(/^-+|-+$/g, '');
     }
 
+    function isEscortProfile(p) {
+      const pType = String(p?.profile_type || '').trim().toLowerCase();
+      const loc = String(p?.has_location || '').trim().toLowerCase();
+      if (pType === 'conteudo' || loc === 'apenas virtual / vip' || loc === 'apenas virtual' || loc === 'vip') {
+        return false;
+      }
+      return pType === 'acompanhante' || Boolean(loc) || Boolean(String(p?.city || '').trim());
+    }
+
+    function formatEscortLocation(p) {
+      if (!isEscortProfile(p)) return '';
+      const hood = String(p?.neighborhood || '').trim();
+      const city = String(p?.city || '').trim();
+      const state = String(p?.state || '').trim();
+      const cityState = city && state ? `${city} - ${state}` : (city || state);
+      if (hood && cityState) return `${hood} • ${cityState}`;
+      return hood || cityState;
+    }
+
+    function atualizarTituloVitrine() {
+      const heading = document.getElementById('vitrine-heading');
+      if (!heading) return;
+
+      const escortPlace = currentNeighborhood && currentCity
+        ? `${currentNeighborhood}, ${currentCity}`
+        : (currentNeighborhood || currentCity || currentState || '');
+
+      if (currentFilter === 'conteudo') {
+        heading.innerHTML = 'Criadoras de Conteúdo <span>VIP</span>';
+        return;
+      }
+      if (currentFilter === 'acompanhante') {
+        heading.innerHTML = escortPlace
+          ? `Acompanhantes em <span>${escortPlace}</span>`
+          : 'Acompanhantes';
+        return;
+      }
+      heading.innerHTML = escortPlace
+        ? `Acompanhantes em <span>${escortPlace}</span>`
+        : 'Criadoras de Conteúdo e Acompanhantes';
+    }
+
     function renderNeighborhoods(neighborhoods) {
       const bar = document.getElementById('neighborhoodsBar');
       if (!neighborhoods || !neighborhoods.length || (!currentCity && !currentCitySlug)) {
@@ -1014,7 +1059,7 @@
         return;
       }
       const cSlug = currentCitySlug || slugifyClient(currentCity);
-      const countryCode = currentCountry.toLowerCase() === 'brasil' ? 'br' : currentCountry;
+      const countryCode = (currentCountry || 'br').toLowerCase() === 'brasil' ? 'br' : (currentCountry || 'br').toLowerCase();
       const cityBaseHref = `/vitrine/${countryCode}/${cSlug}`;
       const chips = [
         `<a href="${cityBaseHref}" class="hood-link ${!currentNeighborhoodSlug ? 'active' : ''}">Toda ${currentCity || cSlug}</a>`,
@@ -1028,11 +1073,7 @@
     }
 
     async function carregarVitrine() {
-      const displayPlace = currentNeighborhood && currentCity
-        ? `${currentNeighborhood}, ${currentCity}`
-        : (currentNeighborhood || currentCity || currentState || currentCountry || 'Todo o Brasil');
-
-      document.getElementById('city-title').innerText = displayPlace;
+      atualizarTituloVitrine();
       if ((currentNeighborhood || currentCity) && !document.getElementById('city-input').value) {
         document.getElementById('city-input').value = currentNeighborhood && currentCity
           ? `${currentNeighborhood}, ${currentCity}`
@@ -1056,7 +1097,7 @@
 
       const baseUrl = '/api/portal/vitrine-data' + (qs.toString() ? '?' + qs.toString() : '');
       const geoUrl = citySlugParam
-        ? `/api/vitrine/geo?country=${encodeURIComponent(currentCountry)}&city=${encodeURIComponent(citySlugParam)}&neighborhood=${encodeURIComponent(hoodSlugParam)}`
+        ? `/api/vitrine/geo?country=${encodeURIComponent(currentCountry || 'Brasil')}&city=${encodeURIComponent(citySlugParam)}&neighborhood=${encodeURIComponent(hoodSlugParam)}`
         : '';
 
       const [res, geoRes] = await Promise.all([
@@ -1134,7 +1175,7 @@
 
       document.getElementById('st-avatar').src = s.avatar;
       document.getElementById('st-name').innerText = s.name;
-      document.getElementById('st-city').innerText = s.city;
+      document.getElementById('st-city').innerText = isEscortProfile(s) ? (s.city || '') : 'Clube VIP';
       const stickerTargetUrl = s.linkUrl || ('/vip/' + s.slug);
       const stickerText = (s.linkLabel || 'VER CONTEÚDO EXCLUSIVO').toUpperCase();
       const safeSlug = String(s.slug || '').replace(/'/g, '');
@@ -1146,7 +1187,7 @@
           style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.95);color:#0f172a;padding:8px 15px;border-radius:12px;font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,0.5);margin-bottom:10px;">
           <span style="color:#2563eb;">🔗</span> ${stickerText}
         </a>
-        <div style="display:block;">${s.caption || 'Disponível agora — chame no WhatsApp'}</div>
+        <div style="display:block;">${s.caption || 'Disponível agora'}</div>
       `;
 
       const mediaSlot = document.getElementById('story-media-slot');
@@ -1222,8 +1263,11 @@
       document.querySelectorAll('.pills-bar .pill').forEach(p => p.classList.remove('active'));
       const activePill = document.getElementById('pill-' + f);
       if (activePill) activePill.classList.add('active');
+      atualizarTituloVitrine();
       if (f !== 'all') {
         const labels = {
+          conteudo: 'Criadoras de Conteúdo',
+          acompanhante: 'Acompanhantes',
           diamond: 'Topo Diamante',
           vip: 'Destaques VIP',
           video: 'Com Vídeos',
@@ -1256,8 +1300,7 @@
         currentCity = rawQuery;
       }
 
-      document.getElementById('city-title').innerText =
-        (currentNeighborhood && currentCity ? `${currentNeighborhood}, ${currentCity}` : currentCity) || 'Todo o Brasil';
+      atualizarTituloVitrine();
 
       if (rawQuery) {
         sendTelemetry('search', { targetLabel: 'Local: ' + rawQuery });
@@ -1268,7 +1311,11 @@
     function renderProfiles() {
       let list = [...allProfiles];
 
-      if (currentFilter === 'diamond') {
+      if (currentFilter === 'conteudo') {
+        list = list.filter(p => !isEscortProfile(p));
+      } else if (currentFilter === 'acompanhante') {
+        list = list.filter(p => isEscortProfile(p));
+      } else if (currentFilter === 'diamond') {
         list = list.filter(p => p.is_featured && p.tier === 'diamond');
       } else if (currentFilter === 'vip') {
         list = list.filter(p => p.is_featured && (p.tier === 'vip' || p.tier === 'diamond'));
@@ -1285,7 +1332,7 @@
       } else if (currentFilter === 'ate200') {
         list = list.filter(p => p.hourly_rate && Number(p.hourly_rate) <= 200);
       } else if (currentFilter === 'comlocal') {
-        list = list.filter(p => Boolean(p.has_location || p.neighborhood));
+        list = list.filter(p => isEscortProfile(p) && Boolean(p.has_location || p.neighborhood || p.city));
       }
 
       if (activeTags.length) {
@@ -1328,7 +1375,7 @@
       }
 
       if (activeLocation) {
-        list = list.filter(p => `${p.has_location || ''} ${(p.physical_tags || []).join(' ')}`.toLowerCase().includes(activeLocation.toLowerCase()));
+        list = list.filter(p => isEscortProfile(p) && `${p.has_location || ''} ${(p.physical_tags || []).join(' ')}`.toLowerCase().includes(activeLocation.toLowerCase()));
       }
 
       if (activeMaxPrice) {
@@ -1364,14 +1411,18 @@
           ? '<span class="badge badge--vip">DESTAQUE VIP</span>'
           : '<span class="badge badge--online">● ONLINE</span>';
 
+        const escort = isEscortProfile(p);
         const cover = p.cover_url || p.avatar_url || 'https://placehold.co/400x520/121216/71717a?text=VIP';
-        const rateTag = p.hourly_rate ? `<span style="font-weight:700;color:#e4e4e7">R$ ${Number(p.hourly_rate).toFixed(0)}/h</span>` : '';
+        const rateTag = escort && p.hourly_rate ? `<span style="font-weight:700;color:#e4e4e7">R$ ${Number(p.hourly_rate).toFixed(0)}/h</span>` : '';
         const ageTag = p.age ? ` • ${p.age} anos` : '';
-        const hoodText = p.neighborhood ? `${p.neighborhood} • ` : '';
+        const locLabel = formatEscortLocation(p);
+        const categorySub = escort ? 'Acompanhante' : 'Criadora de Conteúdo VIP';
+        const profileHref = escort ? `/acompanhante/${p.slug}` : `/vip/${p.slug}`;
+        const profileBtnLabel = escort ? 'Ver Perfil' : 'Clube VIP';
 
         return `
           <article class="${cardClass}">
-            <a href="/acompanhante/${p.slug}" class="card-media">
+            <a href="${profileHref}" class="card-media">
               ${badgeHtml}
               <div class="media-counters">
                 ${p.total_media > 0 ? `<span>📷 ${p.total_media}</span>` : ''}
@@ -1380,7 +1431,7 @@
               <img src="${cover}" alt="${p.stage_name}" loading="lazy" />
               <div class="card-gradient">
                 <div class="card-name"><span>${p.stage_name}${ageTag}</span></div>
-                <div class="card-loc">${hoodText}${p.city} - ${p.state}</div>
+                ${locLabel ? `<div class="card-loc">${locLabel}</div>` : `<div class="card-loc">${categorySub}</div>`}
               </div>
             </a>
             <div class="card-body">
@@ -1388,9 +1439,9 @@
                 <span style="color:#34d399;font-weight:600">● Disponível</span>
                 ${rateTag}
               </div>
-              <p class="card-bio">${p.bio ? p.bio.slice(0, 72) + (p.bio.length > 72 ? '...' : '') : 'Atendimento exclusivo, fotos e vídeos verificados.'}</p>
+              <p class="card-bio">${p.bio ? p.bio.slice(0, 72) + (p.bio.length > 72 ? '...' : '') : (escort ? 'Atendimento exclusivo e perfis verificados.' : 'Conteúdos exclusivos e assinaturas no Clube VIP.')}</p>
               <div class="card-actions">
-                <a href="/acompanhante/${p.slug}" class="btn-outline">Ver Perfil</a>
+                <a href="${profileHref}" class="btn-outline">${profileBtnLabel}</a>
                 <a href="/r/wa/${p.slug}" target="_blank" class="btn-wa">WhatsApp</a>
               </div>
             </div>
@@ -1400,16 +1451,19 @@
 
     function renderReels(reels) {
       const row = document.getElementById('hot-reels-row');
-      row.innerHTML = reels.map((v, idx) => `
-        <a href="/reels?modelo=${v.slug}" class="reel-card">
-          <video data-media-id="${v.id || 0}" data-creator-id="${v.creator_id || 0}" src="${v.public_url}#t=0.5" muted playsinline loop onmouseover="this.play()" onmouseout="this.pause()" preload="metadata"></video>
-          <div class="reel-fire-badge">#${idx + 1}</div>
-          <div class="reel-info">
-            <strong>${v.stage_name}</strong>
-            <span>${v.city} - ${v.state}</span>
-          </div>
-        </a>
-      `).join('');
+      row.innerHTML = reels.map((v, idx) => {
+        const escort = isEscortProfile(v);
+        const reelLoc = escort ? [v.city, v.state].filter(Boolean).join(' - ') : 'Criadora VIP';
+        return `
+          <a href="/reels?modelo=${v.slug}" class="reel-card">
+            <video data-media-id="${v.id || 0}" data-creator-id="${v.creator_id || 0}" src="${v.public_url}#t=0.5" muted playsinline loop onmouseover="this.play()" onmouseout="this.pause()" preload="metadata"></video>
+            <div class="reel-fire-badge">#${idx + 1}</div>
+            <div class="reel-info">
+              <strong>${v.stage_name}</strong>
+              ${reelLoc ? `<span>${reelLoc}</span>` : ''}
+            </div>
+          </a>`;
+      }).join('');
 
       row.querySelectorAll('video').forEach(vidEl => {
         const mediaId = Number(vidEl.dataset.mediaId || 0);

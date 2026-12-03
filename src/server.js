@@ -3,6 +3,7 @@ import multipart from '@fastify/multipart';
 import { Readable } from 'stream';
 import fs from 'fs';
 import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import { registerPortalRoutes } from './portalRoutes.js';
 import { ensureVipTables } from './vipFeedRoutes.js';
 import path from 'path';
@@ -39,6 +40,102 @@ dotenv.config();
 
 const MAX_VERIFICATION_ATTEMPTS = 5;
 const app = Fastify({ logger: true });
+
+function createMailTransporterIfConfigured() {
+  const user = String(process.env.GMAIL_USER || '').trim();
+  const pass = String(process.env.GMAIL_APP_PASSWORD || '').trim();
+  if (!user || !pass) return null;
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user, pass },
+  });
+}
+
+async function notifyCreatorFeaturedStatus({ creator, kind }) {
+  const baseUrl = (process.env.PUBLIC_URL || 'https://zapjob-production.up.railway.app').replace(/\/$/, '');
+  const boostUrl = `${baseUrl}/impulsionar`;
+  const tierLabel = creator.tier === 'diamond' ? 'Topo Diamante' : 'Destaque VIP';
+  const name = creator.stage_name || 'Criadora';
+
+  const msgText =
+    kind === 'expiring_soon'
+      ? `Oi ${name}! Seu ${tierLabel} na 1ª página vence em menos de 24h. Renove agora para não perder sua posição na vitrine: ${boostUrl}`
+      : `Oi ${name}! Seu ${tierLabel} na 1ª página expirou e seu perfil voltou para o plano padrão. Renove agora para voltar ao topo da vitrine: ${boostUrl}`;
+
+  if (typeof sendWhatsAppText === 'function' && creator.whatsapp) {
+    try {
+      const digits = String(creator.whatsapp).replace(/\D/g, '');
+      const phone = digits.startsWith('55') || digits.length > 11 ? digits : `55${digits}`;
+      if (phone.length >= 10) {
+        await sendWhatsAppText(phone, msgText);
+      }
+    } catch (err) {
+      app.log.warn(err, `[Destaque] Falha ao avisar ${name} no WhatsApp`);
+    }
+  }
+
+  const transporter = createMailTransporterIfConfigured();
+  if (transporter && creator.email && !String(creator.email).endsWith('@demo.com')) {
+    const subject =
+      kind === 'expiring_soon'
+        ? `${name}, seu ${tierLabel} na 1ª página vence em breve`
+        : `${name}, seu ${tierLabel} na 1ª página expirou`;
+
+    try {
+      await transporter.sendMail({
+        from: `"${process.env.SITE_BRAND_NAME || 'Garota VIP'}" <${process.env.GMAIL_USER}>`,
+        to: creator.email,
+        subject,
+        text: msgText,
+      });
+    } catch (err) {
+      app.log.warn(err, `[Destaque] Falha ao avisar ${name} por e-mail`);
+    }
+  }
+}
+
+async function checkAndNotifyFeaturedExpirations() {
+  await pool
+    .query(`ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS featured_notified_at TIMESTAMP`)
+    .catch(() => {});
+
+  const expiringRes = await pool.query(`
+    SELECT id, stage_name, email, whatsapp, tier, featured_until
+    FROM creator_accounts
+    WHERE active = TRUE
+      AND tier IN ('vip', 'diamond')
+      AND featured_until IS NOT NULL
+      AND featured_until > NOW()
+      AND featured_until <= NOW() + INTERVAL '24 hours'
+      AND featured_notified_at IS NULL
+    LIMIT 50
+  `);
+
+  for (const row of expiringRes.rows) {
+    await notifyCreatorFeaturedStatus({ creator: row, kind: 'expiring_soon' });
+    await pool.query(
+      `UPDATE creator_accounts SET featured_notified_at = NOW() WHERE id = $1`,
+      [row.id]
+    );
+    app.log.info(`[Destaque] Aviso 24h enviado para criadora #${row.id} (${row.stage_name})`);
+  }
+
+  const expiredRes = await pool.query(`
+    UPDATE creator_accounts
+    SET tier = 'free',
+        featured_until = NULL,
+        featured_notified_at = NULL
+    WHERE tier IN ('vip', 'diamond')
+      AND featured_until IS NOT NULL
+      AND featured_until <= NOW()
+    RETURNING id, stage_name, email, whatsapp, tier
+  `);
+
+  for (const row of expiredRes.rows) {
+    await notifyCreatorFeaturedStatus({ creator: { ...row, tier: 'vip' }, kind: 'expired' });
+    app.log.info(`[Destaque] Destaque expirado e aviso enviado para criadora #${row.id} (${row.stage_name})`);
+  }
+}
 
 // Captura o corpo bruto (rawBody) apenas para rotas de webhook com assinatura (ex.: Paxum IPN)
 // sem interferir no stream de uploads multipart
@@ -696,6 +793,15 @@ const start = async () => {
       }
     } catch (err) {
       app.log.error(err, '[Renovação] Erro ao verificar passes expirados');
+    }
+  }, 5 * 60 * 1000);
+
+  // Robô de Destaque na 1ª Página: avisa 24h antes de vencer e ao expirar
+  setInterval(async () => {
+    try {
+      await checkAndNotifyFeaturedExpirations();
+    } catch (err) {
+      app.log.error(err, '[Destaque] Erro ao verificar vencimento de destaques');
     }
   }, 5 * 60 * 1000);
 
