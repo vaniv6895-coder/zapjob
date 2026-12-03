@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VelvetLive — Private 1-on-1 Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07070b;
+      --surface: #111118;
+      --surface-2: #181822;
+      --surface-3: #222230;
+      --accent: #ff2a6d;
+      --accent-2: #ff6b9d;
+      --accent-glow: rgba(255, 42, 109, 0.35);
+      --gold: #fbbf24;
+      --online: #10b981;
+      --text: #ffffff;
+      --text-soft: #cbd5e1;
+      --muted: #64748b;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #030305;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, rgba(255, 42, 109, 0.09), transparent 38%), var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .header {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 7, 11, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.4px;
+    }
+
+    .logo-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #9d174d);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-toggle {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wallet-chip {
+      background: linear-gradient(135deg, rgba(255, 42, 109, 0.2), rgba(255, 107, 157, 0.1));
+      border: 1px solid rgba(255, 42, 109, 0.45);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 42, 109, 0.15);
+    }
+
+    .wallet-chip .plus {
+      background: var(--accent);
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    /* Stories bar (Garotas Online Agora) */
+    .stories-section {
+      padding: 14px 0 6px;
+    }
+
+    .section-label {
+      padding: 0 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--online);
+      font-size: 11px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--online);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .stories-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 0 16px 10px;
+      scrollbar-width: none;
+    }
+    .stories-row::-webkit-scrollbar { display: none; }
+
+    .story-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .story-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(135deg, var(--accent), #f59e0b);
+      position: relative;
+    }
+
+    .story-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2.5px solid var(--bg);
+    }
+
+    .story-ring .status-dot {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--online);
+      border: 2.5px solid var(--bg);
+    }
+
+    .story-item span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-soft);
+      max-width: 68px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Grid de Perfis */
+    .cards-grid {
+      padding: 6px 16px 100px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .model-card {
+      position: relative;
+      height: 270px;
+      border-radius: 22px;
+      overflow: hidden;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .model-card:active {
+      transform: scale(0.97);
+    }
+
+    .model-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    .model-card:hover img {
+      transform: scale(1.04);
+    }
+
+    .card-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.35) 0%,
+        rgba(0, 0, 0, 0.05) 42%,
+        rgba(7, 7, 11, 0.94) 100%
+      );
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 11px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .online-tag {
+      background: rgba(10, 10, 15, 0.65);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .online-tag i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--online);
+      display: inline-block;
+    }
+
+    .card-bottom h3 {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      letter-spacing: -0.2px;
+    }
+
+    .verified-badge {
+      color: #38bdf8;
+      font-size: 13px;
+    }
+
+    .card-city {
+      font-size: 11px;
+      color: var(--text-soft);
+      opacity: 0.85;
+      margin: 2px 0 9px;
+    }
+
+    .chat-cta {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 10px;
+      background: linear-gradient(135deg, var(--accent), #e11d48);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(255, 42, 109, 0.35);
+      cursor: pointer;
+    }
+
+    /* Toast estilo notificação nativa iOS/Timo */
+    .incoming-banner {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-130%);
+      width: calc(100% - 28px);
+      max-width: 412px;
+      background: rgba(24, 24, 34, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 42, 109, 0.5);
+      border-radius: 18px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+      z-index: 60;
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .incoming-banner.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .incoming-banner img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+    }
+
+    .incoming-banner .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .incoming-banner .info strong {
+      font-size: 13px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .incoming-banner .info p {
+      font-size: 12px;
+      color: var(--text-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .incoming-banner .pill-reply {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Tela de Chat 1-on-1 */
+    .chat-screen {
+      position: fixed;
+      inset: 0;
+      max-width: 440px;
+      margin: 0 auto;
+      background: var(--bg);
+      z-index: 70;
+      display: none;
+      flex-direction: column;
+    }
+
+    .chat-topbar {
+      padding: 12px 14px;
+      background: rgba(17, 17, 24, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-back {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .chat-user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-user-info img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--online);
+    }
+
+    .chat-user-info h4 {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-user-info span {
+      font-size: 11px;
+      color: var(--online);
+      font-weight: 600;
+      display: block;
+    }
+
+    .free-meter {
+      background: rgba(255, 42, 109, 0.14);
+      border: 1px solid rgba(255, 42, 109, 0.45);
+      color: #ffd6e4;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: radial-gradient(circle at bottom, rgba(255, 42, 109, 0.05), transparent 50%);
+    }
+
+    .bubble {
+      max-width: 80%;
+      padding: 11px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      animation: fadeUp 0.2s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bubble.model {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 5px;
+      color: #f1f5f9;
+    }
+
+    .bubble.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--accent), #be123c);
+      border-bottom-right-radius: 5px;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(255, 42, 109, 0.25);
+    }
+
+    /* Typing indicator */
+    .typing-bubble {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 18px;
+      border-bottom-left-radius: 5px;
+      display: none;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .typing-bubble span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing-bubble span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-bubble span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+
+    /* Mídia bloqueada PPV */
+    .ppv-card {
+      margin-top: 9px;
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #000;
+    }
+
+    .ppv-card img.blur-img {
+      width: 100%;
+      height: 205px;
+      object-fit: cover;
+      filter: blur(18px) brightness(0.65);
+      transform: scale(1.12);
+      display: block;
+    }
+
+    .ppv-card img.open-img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ppv-lock-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      background: radial-gradient(circle, rgba(0,0,0,0.25), rgba(0,0,0,0.65));
+    }
+
+    .lock-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(255, 42, 109, 0.22);
+      border: 1px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .ppv-lock-layer small {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .btn-unlock-ppv {
+      background: linear-gradient(135deg, var(--accent), #e11d48);
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 42, 109, 0.45);
+    }
+
+    /* Quick replies */
+    .quick-chips {
+      padding: 8px 12px 4px;
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+
+    .q-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chat-composer {
+      padding: 10px 12px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chat-composer input {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .chat-composer input:focus {
+      border-color: rgba(255, 42, 109, 0.6);
+    }
+
+    .send-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #e11d48);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    /* Bottom Sheet Modal USD */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 90;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 14px 18px 28px;
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 16px;
+    }
+
+    .sheet h3 {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .sheet p {
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .pack-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 15px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.15s ease;
+    }
+
+    .pack-item.best {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(255, 42, 109, 0.16), rgba(24, 24, 34, 0.95));
+    }
+
+    .best-tag {
+      position: absolute;
+      top: -9px;
+      left: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .pack-item strong {
+      font-size: 15px;
+      display: block;
+    }
+
+    .pack-item span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pack-price {
+      background: #fff;
+      color: #07070b;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 12px;
+    }
+
+    .pack-item.best .pack-price {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .dismiss-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px;
+      margin-top: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">🔥</div>
+        <span>VelvetLive</span>
+      </div>
+      <div class="header-actions">
+        <button class="lang-toggle" id="langSwitchBtn" onclick="toggleLang()">🇺🇸 EN</button>
+        <div class="wallet-chip" onclick="openTopup()">
+          <span id="topWalletText">8 Free</span>
+          <span class="plus">+</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Stories / Online Strip -->
+    <section class="stories-section">
+      <div class="section-label">
+        <span id="onlineTitle">Active Right Now</span>
+        <span class="live-pill"><i class="pulse-dot"></i> <span id="onlineCount">Online</span></span>
+      </div>
+      <div class="stories-row" id="storiesRow"></div>
+    </section>
+
+    <!-- Main Grid -->
+    <main class="cards-grid" id="cardsGrid"></main>
+  </div>
+
+  <!-- Notificação estilo mensagem chegando -->
+  <div class="incoming-banner" id="incomingBanner" onclick="openFromBanner()">
+    <img id="bannerAvatar" src="" alt="" />
+    <div class="info">
+      <strong id="bannerTitle">Valeria • Online now</strong>
+      <p id="bannerPreview">Hey love 😘 are you free to talk right now?</p>
+    </div>
+    <div class="pill-reply" id="bannerCta">Reply</div>
+  </div>
+
+  <!-- Tela de Chat Privado -->
+  <section class="chat-screen" id="chatScreen">
+    <div class="chat-topbar">
+      <button class="icon-back" onclick="closeChat()">←</button>
+      <div class="chat-user-info">
+        <img id="chatModelImg" src="" alt="" />
+        <div>
+          <h4 id="chatModelName">Model</h4>
+          <span id="chatModelStatus">● Online now</span>
+        </div>
+      </div>
+      <div class="free-meter" id="chatMeter" onclick="openTopup()">8 free left</div>
+    </div>
+
+    <div class="chat-feed" id="chatFeed">
+      <div class="typing-bubble" id="typingIndicator">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="quick-chips" id="quickChips"></div>
+
+    <div class="chat-composer">
+      <input id="chatInput" type="text" placeholder="Send a message..." onkeydown="if(event.key==='Enter') handleSend()" />
+      <button class="send-circle" onclick="handleSend()">➤</button>
+    </div>
+  </section>
+
+  <!-- Bottom Sheet de Recarga USD -->
+  <div class="sheet-overlay" id="topupSheet" onclick="if(event.target===this) closeTopup()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3 id="sheetTitle">Keep the conversation going 💬</h3>
+      <p id="sheetDesc">Your free messages have ended. Add USD credits to continue chatting 1-on-1 and unlock private videos.</p>
+
+      <div class="pack-item" onclick="selectPack('starter')">
+        <div>
+          <strong>30 Message Credits</strong>
+          <span id="p1Sub">Chat 1-on-1 + unlock photos</span>
+        </div>
+        <div class="pack-price">$9.90</div>
+      </div>
+
+      <div class="pack-item best" onclick="selectPack('popular')">
+        <div class="best-tag" id="bestTag">Most Popular</div>
+        <div>
+          <strong>80 Message Credits 🔥</strong>
+          <span id="p2Sub">Best value • Chat + private videos</span>
+        </div>
+        <div class="pack-price">$19.90</div>
+      </div>
+
+      <div class="pack-item" onclick="selectPack('vip')">
+        <div>
+          <strong>250 Message Credits 👑</strong>
+          <span id="p3Sub">Priority replies + full media access</span>
+        </div>
+        <div class="pack-price">$49.90</div>
+      </div>
+
+      <button class="dismiss-btn" id="dismissBtn" onclick="closeTopup()">Not now</button>
+    </div>
+  </div>
+
+  <script>
+    let chatToken = localStorage.getItem('chat_club_token') || '';
+    let lang = localStorage.getItem('chat_club_lang') || (navigator.language.startsWith('es') ? 'es' : 'en');
+    let profiles = [];
+    let activeCreator = null;
+    let bannerCreator = null;
+
+    const demoFallback = [
+      {
+        id: 1,
+        name: 'Valeria',
+        age: 22,
+        city: 'Miami, FL',
+        avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85'
+      },
+      {
+        id: 2,
+        name: 'Camila',
+        age: 24,
+        city: 'Los Angeles, CA',
+        avatar: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=700&q=85'
+      },
+      {
+        id: 3,
+        name: 'Sofia',
+        age: 21,
+        city: 'Madrid / NYC',
+        avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=700&q=85'
+      },
+      {
+        id: 4,
+        name: 'Elena',
+        age: 23,
+        city: 'Austin, TX',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85'
+      }
+    ];
+
+    function syncTexts() {
+      const isEs = lang === 'es';
+      document.getElementById('langSwitchBtn').textContent = isEs ? '🇪🇸 ES' : '🇺🇸 EN';
+      document.getElementById('onlineTitle').textContent = isEs ? 'En línea ahora' : 'Active Right Now';
+      document.getElementById('chatInput').placeholder = isEs ? 'Escribe un mensaje...' : 'Send a message...';
+      document.getElementById('sheetTitle').textContent = isEs ? 'Sigue chateando en privado 💬' : 'Keep the conversation going 💬';
+      document.getElementById('sheetDesc').textContent = isEs
+        ? 'Tus mensajes gratis terminaron. Agrega créditos en USD para seguir hablando 1-a-1 y desbloquear videos privados.'
+        : 'Your free messages have ended. Add USD credits to continue chatting 1-on-1 and unlock private videos.';
+      document.getElementById('bestTag').textContent = isEs ? 'Más elegido' : 'Most Popular';
+      document.getElementById('dismissBtn').textContent = isEs ? 'Ahora no' : 'Not now';
+
+      const chips = isEs
+        ? ['Hola hermosa 😍', '¿Qué haces ahora?', 'Muéstrame algo 🔥']
+        : ['Hey gorgeous 😍', 'What are you doing?', 'Show me something 🔥'];
+
+      document.getElementById('quickChips').innerHTML = chips
+        .map(c => `<button class="q-chip" onclick="useQuickChip('${c}')">${c}</button>`)
+        .join('');
+    }
+
+    function updateCounters(freeLeft, credits) {
+      const isEs = lang === 'es';
+      const topText = freeLeft > 0
+        ? (isEs ? `${freeLeft} Gratis` : `${freeLeft} Free`)
+        : (isEs ? `${credits} Créditos` : `${credits} Credits`);
+      const meterText = freeLeft > 0
+        ? (isEs ? `${freeLeft} gratis` : `${freeLeft} free left`)
+        : (isEs ? `${credits} créditos` : `${credits} credits`);
+
+      document.getElementById('topWalletText').textContent = topText;
+      document.getElementById('chatMeter').textContent = meterText;
+    }
+
+    function toggleLang() {
+      lang = lang === 'en' ? 'es' : 'en';
+      localStorage.setItem('chat_club_lang', lang);
+      syncTexts();
+      initExplore();
+    }
+
+    async function initExplore() {
+      syncTexts();
+      try {
+        const res = await fetch('/api/chat-club/explore', {
+          headers: { 'x-chat-token': chatToken, 'x-chat-lang': lang }
+        });
+        const data = await res.json();
+        if (data.user?.token) {
+          chatToken = data.user.token;
+          localStorage.setItem('chat_club_token', chatToken);
+          updateCounters(data.user.free_messages_left, data.user.credits_balance);
+        }
+        profiles = (data.profiles && data.profiles.length > 0) ? data.profiles : demoFallback;
+      } catch {
+        profiles = demoFallback;
+      }
+
+      const isEs = lang === 'es';
+      document.getElementById('onlineCount').textContent = `${profiles.length} ${isEs ? 'activas' : 'online'}`;
+
+      // Render Stories bar
+      document.getElementById('storiesRow').innerHTML = profiles.map(p => `
+        <div class="story-item" onclick="openChat(${p.id})">
+          <div class="story-ring">
+            <img src="${p.avatar}" alt="${p.name}" />
+            <span class="status-dot"></span>
+          </div>
+          <span>${p.name}</span>
+        </div>
+      `).join('');
+
+      // Render Grid Cards
+      document.getElementById('cardsGrid').innerHTML = profiles.map(p => `
+        <article class="model-card" onclick="openChat(${p.id})">
+          <img src="${p.avatar}" alt="${p.name}" loading="lazy" />
+          <div class="card-shade">
+            <div class="card-top">
+              <span class="online-tag"><i></i> ${isEs ? 'En línea' : 'Online'}</span>
+            </div>
+            <div class="card-bottom">
+              <h3>${p.name}, ${p.age || 22} <span class="verified-badge">✔</span></h3>
+              <div class="card-city">📍 ${p.city || 'Miami, FL'}</div>
+              <button class="chat-cta">💬 ${isEs ? 'Chatear Gratis' : 'Chat Free'}</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      // Notificação automática após 3.5s
+      if (profiles.length > 0 && !activeCreator) {
+        setTimeout(() => {
+          if (activeCreator) return;
+          bannerCreator = profiles[0];
+          document.getElementById('bannerAvatar').src = bannerCreator.avatar;
+          document.getElementById('bannerTitle').textContent = `${bannerCreator.name} • ${isEs ? 'En línea' : 'Online now'}`;
+          document.getElementById('bannerPreview').textContent = isEs
+            ? 'Hola amor 😘 ¿tienes un minutito para hablar?'
+            : 'Hey love 😘 are you free to talk right now?';
+          document.getElementById('bannerCta').textContent = isEs ? 'Responder' : 'Reply';
+          document.getElementById('incomingBanner').classList.add('show');
+        }, 3500);
+      }
+    }
+
+    function openFromBanner() {
+      document.getElementById('incomingBanner').classList.remove('show');
+      if (bannerCreator) openChat(bannerCreator.id);
+    }
+
+    async function openChat(creatorId) {
+      document.getElementById('incomingBanner').classList.remove('show');
+      const p = profiles.find(x => x.id === creatorId) || profiles[0];
+      activeCreator = p;
+
+      document.getElementById('chatModelName').textContent = `${p.name} ✔`;
+      document.getElementById('chatModelImg').src = p.avatar;
+      document.getElementById('chatModelStatus').textContent = lang === 'es' ? '● En línea ahora' : '● Online now';
+      document.getElementById('chatScreen').style.display = 'flex';
+
+      const feed = document.getElementById('chatFeed');
+      const typing = document.getElementById('typingIndicator');
+      feed.innerHTML = '';
+      feed.appendChild(typing);
+
+      try {
+        const res = await fetch(`/api/chat-club/messages/${creatorId}`, {
+          headers: { 'x-chat-token': chatToken, 'x-chat-lang': lang }
+        });
+        const data = await res.json();
+        if (data.user) {
+          updateCounters(data.user.free_messages_left, data.user.credits_balance);
+        }
+        (data.messages || []).forEach(appendBubble);
+      } catch {
+        appendBubble({
+          sender: 'model',
+          content: lang === 'es'
+            ? 'Hola amor 😘 qué bueno verte aquí... ¿de dónde me escribes?'
+            : 'Hey handsome 😘 so glad you’re here... where are you texting from?'
+        });
+      }
+    }
+
+    function closeChat() {
+      activeCreator = null;
+      document.getElementById('chatScreen').style.display = 'none';
+    }
+
+    function useQuickChip(text) {
+      document.getElementById('chatInput').value = text;
+      handleSend();
+    }
+
+    function appendBubble(m) {
+      const feed = document.getElementById('chatFeed');
+      const typing = document.getElementById('typingIndicator');
+      const div = document.createElement('div');
+      div.className = `bubble ${m.sender === 'user' ? 'user' : 'model'}`;
+      div.innerHTML = `<div>${escapeHtml(m.content || '')}</div>`;
+
+      if (m.preview_blur_url || m.media_url) {
+        const card = document.createElement('div');
+        card.className = 'ppv-card';
+        card.id = `ppv-${m.id}`;
+
+        if (m.is_unlocked && m.media_url) {
+          card.innerHTML = `<img class="open-img" src="${m.media_url}" alt="Private" />`;
+        } else {
+          card.innerHTML = `
+            <img class="blur-img" src="${m.preview_blur_url}" alt="Locked" />
+            <div class="ppv-lock-layer">
+              <div class="lock-circle">🔒</div>
+              <small>${lang === 'es' ? 'Video privado exclusivo' : 'Exclusive private video'}</small>
+              <button class="btn-unlock-ppv" onclick="unlockPpv(${m.id})">
+                ${lang === 'es' ? `Desbloquear (${m.unlock_cost_credits} créditos)` : `Unlock (${m.unlock_cost_credits} credits)`}
+              </button>
+            </div>
+          `;
+        }
+        div.appendChild(card);
+      }
+
+      feed.insertBefore(div, typing);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function handleSend() {
+      const input = document.getElementById('chatInput');
+      const content = input.value.trim();
+      if (!content || !activeCreator) return;
+
+      input.value = '';
+      appendBubble({ sender: 'user', content });
+
+      const typing = document.getElementById('typingIndicator');
+      const feed = document.getElementById('chatFeed');
+      typing.style.display = 'flex';
+      feed.scrollTop = feed.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat-club/send', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-chat-token': chatToken,
+            'x-chat-lang': lang
+          },
+          body: JSON.stringify({ creatorId: activeCreator.id, content })
+        });
+
+        typing.style.display = 'none';
+
+        if (res.status === 402) {
+          updateCounters(0, 0);
+          openTopup();
+          return;
+        }
+
+        const data = await res.json();
+        updateCounters(data.free_messages_left, data.credits_balance);
+        if (data.reply) appendBubble(data.reply);
+      } catch {
+        typing.style.display = 'none';
+      }
+    }
+
+    async function unlockPpv(messageId) {
+      const res = await fetch(`/api/chat-club/unlock-media/${messageId}`, {
+        method: 'POST',
+        headers: { 'x-chat-token': chatToken }
+      });
+
+      if (res.status === 402) {
+        openTopup();
+        return;
+      }
+
+      const data = await res.json();
+      if (data.media_url) {
+        const el = document.getElementById(`ppv-${messageId}`);
+        if (el) el.innerHTML = `<img class="open-img" src="${data.media_url}" alt="Unlocked" />`;
+        updateCounters(0, data.credits_balance);
+      }
+    }
+
+    function openTopup() {
+      document.getElementById('topupSheet').style.display = 'flex';
+    }
+
+    function closeTopup() {
+      document.getElementById('topupSheet').style.display = 'none';
+    }
+
+    async function selectPack(pack) {
+      const res = await fetch('/api/chat-club/topup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-chat-token': chatToken },
+        body: JSON.stringify({ pack })
+      });
+      const data = await res.json();
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    initExplore();
+  </script>
+</body>
+</html>
