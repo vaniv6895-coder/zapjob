@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Biometria Facial — Garota VIP Studio</title>
+  <title>Biometria Facial — VelvetVIP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <!-- Carrega face-api.js para reconhecimento facial real no navegador -->
@@ -11,35 +11,97 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at top center, #131b31 0%, #070a12 65%);
+      background: #09090b;
       color: #f8fafc;
       font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 18px 14px;
+      position: relative;
+      overflow-x: hidden;
     }
+
+    .bg-video-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.72;
+      filter: saturate(1.15) contrast(1.06);
+    }
+
+    .bg-video-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 18%, rgba(12, 12, 18, 0.28), rgba(9, 9, 11, 0.84) 80%);
+    }
+
     .card {
-      background: #0f1523;
-      border: 1px solid #1e293b;
+      background: rgba(16, 16, 24, 0.62);
+      backdrop-filter: blur(20px) saturate(155%);
+      -webkit-backdrop-filter: blur(20px) saturate(155%);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-top-color: rgba(255, 255, 255, 0.36);
       border-radius: 24px;
-      padding: 24px;
-      max-width: 400px;
+      padding: 24px 20px;
+      max-width: 420px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.68);
     }
-    .brand {
-      font-size: 13px;
+
+    .brand-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .logo-capsule {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 24px;
+      border-radius: 20px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(225, 29, 72, 0.16) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      text-decoration: none;
+    }
+
+    .brand-logo-img {
+      height: 104px;
+      width: auto;
+      max-width: min(260px, 76vw);
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 3px 12px rgba(255, 255, 255, 0.28));
+    }
+
+    .brand-tag {
+      margin-top: 8px;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #f472b6;
+      letter-spacing: 0.12em;
+      color: #fda4af;
       text-transform: uppercase;
-      margin-bottom: 8px;
     }
+
     h1 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
-    .subtitle { font-size: 13px; color: #94a3b8; line-height: 1.45; margin-bottom: 18px; }
+    .subtitle { font-size: 13px; color: #d4d4d8; line-height: 1.45; margin-bottom: 18px; }
 
     .camera-wrap {
       position: relative;
@@ -48,7 +110,7 @@
       border-radius: 20px;
       overflow: hidden;
       background: #000;
-      border: 2px solid #1e293b;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       margin-bottom: 16px;
     }
     video {
@@ -85,7 +147,7 @@
       bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid #ec4899;
       color: #fff;
       padding: 7px 16px;
@@ -93,7 +155,7 @@
       font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
-      backdrop-filter: blur(6px);
+      backdrop-filter: blur(8px);
       max-width: 92%;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -117,9 +179,9 @@
       flex: 1;
       padding: 14px;
       border-radius: 12px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e4e4e7;
       font-family: inherit;
       font-weight: 700;
       font-size: 13px;
@@ -128,8 +190,19 @@
   </style>
 </head>
 <body>
+  <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
+    <source src="/video%20de%20fundo.mp4" type="video/mp4" />
+  </video>
+  <div class="bg-video-scrim"></div>
+
   <div class="card">
-    <div class="brand">💎 Garota VIP Security</div>
+    <div class="brand-hero">
+      <a href="/vitrine" class="logo-capsule" aria-label="VelvetVIP">
+        <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+      </a>
+      <span class="brand-tag">VelvetVIP Security</span>
+    </div>
+
     <h1 id="page-title">Biometria Facial</h1>
     <p id="page-subtitle" class="subtitle">Enquadre seu rosto dentro da moldura oval para continuar.</p>
 
@@ -151,7 +224,7 @@
     const mode = params.get('mode') || 'register'; // 'register' | 'unlock'
     const token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
     const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
-    const MATCH_THRESHOLD = 0.50; // Quanto menor, mais rigoroso (0.50 é padrão bancário)
+    const MATCH_THRESHOLD = 0.50;
 
     let stream = null;
     let scanInterval = null;
@@ -200,7 +273,6 @@
 
     async function initFaceEngine() {
       try {
-        // Aguarda script do face-api carregar
         while (!window.faceapi) {
           await new Promise(r => setTimeout(r, 100));
         }
@@ -232,7 +304,6 @@
       const savedRaw = localStorage.getItem('face_descriptor');
       const savedDescriptor = savedRaw ? JSON.parse(savedRaw) : null;
 
-      // Se entrou em modo unlock sem biometria salva, redireciona para cadastro
       if (mode === 'unlock' && !savedDescriptor) {
         window.location.href = '/biometria-facial?mode=register';
         return;
@@ -258,7 +329,6 @@
           return;
         }
 
-        // Rosto humano real detectado!
         latestDescriptor = Array.from(detection.descriptor);
 
         if (mode === 'register') {
@@ -270,7 +340,6 @@
           return;
         }
 
-        // Modo unlock: compara os 128 pontos faciais com o rosto cadastrado
         const dist = euclideanDistance(latestDescriptor, savedDescriptor);
 
         if (dist < MATCH_THRESHOLD) {

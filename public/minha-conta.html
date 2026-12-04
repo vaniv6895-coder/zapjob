@@ -3,31 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Creator Studio — Garota VIP</title>
+  <title>Creator Studio — VelvetVIP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
-      --bg-main: #070a12;
-      --bg-card: #0f1523;
-      --bg-input: #090d16;
-      --border: #1e293b;
-      --accent: #ec4899;
-      --accent-2: #8b5cf6;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --bg-main: #09090b;
+      --bg-card: rgba(16, 16, 24, 0.62);
+      --bg-input: rgba(10, 10, 16, 0.75);
+      --border: rgba(255, 255, 255, 0.16);
+      --border-bright: rgba(255, 255, 255, 0.34);
+      --accent: #e11d48;
+      --accent-2: #9333ea;
+      --text-main: #fafafa;
+      --text-muted: #a1a1aa;
       --green: #10b981;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at top center, #131b31 0%, var(--bg-main) 55%);
+      background: #09090b;
       color: var(--text-main);
       font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
       padding: 16px;
-      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
+
+    /* Vídeo de Fundo + Camada de Contraste */
+    .bg-video-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.72;
+      filter: saturate(1.15) contrast(1.06);
+    }
+    .bg-video-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 18%, rgba(12, 12, 18, 0.25), rgba(9, 9, 11, 0.85) 80%);
+    }
+
     .wrap { max-width: 620px; margin: 0 auto; padding-bottom: 64px; }
 
     /* Notificação flutuante ao vivo durante upload */
@@ -36,9 +60,10 @@
       top: 14px;
       left: 50%;
       transform: translateX(-50%) translateY(-120%);
-      background: #0f172a;
-      border: 1px solid rgba(236, 72, 153, 0.55);
-      color: #f8fafc;
+      background: rgba(16, 16, 24, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(225, 29, 72, 0.6);
+      color: #fafafa;
       padding: 11px 16px;
       border-radius: 14px;
       font-size: 12.5px;
@@ -54,33 +79,88 @@
     /* Top Bar */
     .top-nav {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 20px; padding: 8px 4px; gap: 10px;
+      margin-bottom: 12px; padding: 4px 2px; gap: 10px;
     }
-    .top-nav-left { display: flex; align-items: center; gap: 10px; }
-    .brand {
-      font-size: 19px; font-weight: 800; letter-spacing: -0.5px;
-      background: linear-gradient(135deg, #f472b6, #a78bfa);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      text-decoration: none; display: flex; align-items: center; gap: 6px;
+    .back-pill {
+      text-decoration: none;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      transition: background 0.15s, border-color 0.15s;
     }
-    .brand-tag {
-      font-size: 10px; font-weight: 800; text-transform: uppercase;
-      background: rgba(236, 72, 153, 0.15); color: #f472b6;
-      border: 1px solid rgba(236, 72, 153, 0.3);
-      padding: 3px 8px; border-radius: 99px; -webkit-text-fill-color: #f472b6;
+    .back-pill:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--border-bright);
     }
     .logout-btn {
-      background: rgba(30, 41, 59, 0.7); border: 1px solid var(--border);
-      color: var(--text-muted); padding: 8px 14px; border-radius: 99px;
-      font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s;
+      background: rgba(225, 29, 72, 0.18); border: 1px solid rgba(251, 113, 133, 0.4);
+      color: #fda4af; padding: 7px 14px; border-radius: 99px;
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s;
     }
-    .logout-btn:hover { background: #1e293b; color: #fff; }
+    .logout-btn:hover { background: var(--accent); color: #fff; }
 
-    /* Cards & Inputs */
+    /* Hero Central com a Logo VelvetVIP Grande */
+    .hero-brand-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .logo-capsule {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 28px;
+      border-radius: 24px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(225, 29, 72, 0.16) 100%
+      );
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-bright);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+      text-decoration: none;
+    }
+    .brand-logo-img {
+      height: 100px;
+      width: auto;
+      max-width: min(320px, 80vw);
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 3px 14px rgba(255, 255, 255, 0.28));
+    }
+    .brand-tag {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fda4af;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Cards & Inputs em Vidro Real */
     .card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 22px; margin-bottom: 18px;
-      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.45);
+      background: var(--bg-card);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-bright);
+      border-radius: 22px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
     }
     .card-header {
       display: flex; justify-content: space-between; align-items: center;
@@ -100,16 +180,16 @@
       outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     }
     input:focus, textarea:focus, select:focus {
-      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.15);
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.18);
     }
 
     .btn {
       width: 100%; padding: 14px; border-radius: 12px; border: none;
-      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      background: linear-gradient(135deg, #f43f5e, #e11d48, #9333ea);
       color: #fff; font-family: inherit; font-weight: 700; font-size: 14px;
-      cursor: pointer; transition: 0.2s; box-shadow: 0 6px 18px rgba(236, 72, 153, 0.28);
+      cursor: pointer; transition: 0.2s; box-shadow: 0 6px 20px rgba(225, 29, 72, 0.35);
     }
-    .btn:hover { opacity: 0.94; transform: translateY(-1px); }
+    .btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
     .btn-green {
       background: linear-gradient(135deg, #10b981, #059669);
       box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
@@ -125,15 +205,16 @@
       background: transparent; color: var(--text-muted); font-family: inherit;
       font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s;
     }
-    .tab.active { background: #1e293b; color: #fff; }
+    .tab.active { background: rgba(255, 255, 255, 0.12); color: #fff; }
 
     /* Studio Navigation Pills */
     .studio-nav {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-      background: var(--bg-card); border: 1px solid var(--border);
+      background: var(--bg-card); backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
       padding: 6px; border-radius: 16px; margin-bottom: 18px;
       position: sticky; top: 10px; z-index: 30;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .s-nav-btn {
       border: none; background: transparent; color: var(--text-muted);
@@ -143,8 +224,8 @@
     }
     .s-nav-btn span.ico { font-size: 16px; }
     .s-nav-btn.active {
-      background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(139, 92, 246, 0.2));
-      color: #fff; border: 1px solid rgba(236, 72, 153, 0.35);
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.25), rgba(147, 51, 234, 0.25));
+      color: #fff; border: 1px solid rgba(251, 113, 133, 0.42);
     }
 
     /* Action Bar & Quick Links */
@@ -153,23 +234,23 @@
       gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
     }
     .quick-ext-link {
-      background: rgba(255, 255, 255, 0.05); color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.08); color: #f4f4f5;
       border: 1px solid var(--border); padding: 9px 14px;
       border-radius: 99px; font-size: 12px; font-weight: 700; text-decoration: none;
       transition: 0.2s; display: inline-flex; align-items: center; gap: 5px;
     }
     .quick-ext-link:hover { border-color: var(--accent); color: #fff; }
     .quick-ext-link.primary {
-      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      background: linear-gradient(135deg, #f43f5e, #e11d48, #9333ea);
       border: none; color: #fff; padding: 9px 16px;
-      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.3);
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
     }
-    .quick-ext-link.primary:hover { opacity: 0.92; }
+    .quick-ext-link.primary:hover { filter: brightness(1.07); }
 
     /* Live Preview Card */
     .live-preview-card {
       background: #ffffff; color: #1e293b; border-radius: 20px; overflow: hidden;
-      border: 2px solid rgba(236, 72, 153, 0.65);
+      border: 2px solid rgba(225, 29, 72, 0.65);
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5); margin-bottom: 18px;
     }
     .lp-cover { position: relative; height: 165px; background: #1e293b; }
@@ -259,7 +340,7 @@
       margin-bottom: 10px; display: flex; justify-content: space-between;
       align-items: center; gap: 12px; background: var(--bg-input); transition: 0.2s;
     }
-    .plan-box:hover { border-color: #334155; }
+    .plan-box:hover { border-color: rgba(255, 255, 255, 0.3); }
     .plan-btn {
       background: var(--green); color: #022c22; border: none; padding: 10px 16px;
       border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer;
@@ -268,71 +349,82 @@
     .plan-btn:hover { background: #059669; color: #fff; }
   </style>
   <script>
-
     (function () {
-        const FIVE_MIN_MS = 5 * 60 * 1000;
-        const t = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token');
-        if (t) {
-          sessionStorage.setItem('portal_token', t);
-          localStorage.setItem('portal_token', t);
+      const FIVE_MIN_MS = 5 * 60 * 1000;
+      const t = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token');
+      if (t) {
+        sessionStorage.setItem('portal_token', t);
+        localStorage.setItem('portal_token', t);
 
-          const bioEnabled = localStorage.getItem('bio_enabled') === '1';
-          const bioOk = localStorage.getItem('bio_verified_ok') === '1' || sessionStorage.getItem('bio_verified') === '1';
-          const lastActive = Number(localStorage.getItem('bio_last_active_at') || 0);
-          const expiredBy5Min = lastActive > 0 && (Date.now() - lastActive >= FIVE_MIN_MS);
+        const bioEnabled = localStorage.getItem('bio_enabled') === '1';
+        const bioOk = localStorage.getItem('bio_verified_ok') === '1' || sessionStorage.getItem('bio_verified') === '1';
+        const lastActive = Number(localStorage.getItem('bio_last_active_at') || 0);
+        const expiredBy5Min = lastActive > 0 && (Date.now() - lastActive >= FIVE_MIN_MS);
 
-          if (!bioEnabled) {
-            window.location.replace('/biometria-facial?mode=register');
-          } else if (!bioOk || expiredBy5Min) {
-            localStorage.removeItem('bio_verified_ok');
-            sessionStorage.removeItem('bio_verified');
-            window.location.replace('/biometria-facial?mode=unlock');
-          } else {
-            localStorage.setItem('bio_last_active_at', String(Date.now()));
-            if (!window.location.search.includes('studio=1')) {
-              window.location.replace('/minha-conta/editar');
-            }
+        if (!bioEnabled) {
+          window.location.replace('/biometria-facial?mode=register');
+        } else if (!bioOk || expiredBy5Min) {
+          localStorage.removeItem('bio_verified_ok');
+          sessionStorage.removeItem('bio_verified');
+          window.location.replace('/biometria-facial?mode=unlock');
+        } else {
+          localStorage.setItem('bio_last_active_at', String(Date.now()));
+          if (!window.location.search.includes('studio=1')) {
+            const p = new URLSearchParams(window.location.search);
+            const tipo = p.get('tipo') || localStorage.getItem('velvet_selected_profile_type') || '';
+            window.location.replace(tipo ? '/minha-conta/editar?tipo=' + encodeURIComponent(tipo) : '/minha-conta/editar');
           }
         }
-      })();
-    
+      }
+    })();
   </script>
 </head>
 <body>
+  <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
+    <source src="/video%20de%20fundo.mp4" type="video/mp4" />
+  </video>
+  <div class="bg-video-scrim"></div>
+
   <div id="studioToast" class="studio-toast"></div>
 
   <div class="wrap">
 
     <!-- Tela de Bloqueio Biométrico (2º Fator após Gmail/Login) -->
     <div id="bio-lock-screen" style="display:none;position:fixed;inset:0;background:rgba(7,10,18,0.97);backdrop-filter:blur(12px);z-index:99999;align-items:center;justify-content:center;padding:20px;">
-      <div class="card" style="max-width:360px;width:100%;text-align:center;margin:0;border-color:#ec4899;">
+      <div class="card" style="max-width:360px;width:100%;text-align:center;margin:0;border-color:#e11d48;">
         <div style="font-size:44px;margin-bottom:10px;">🔒</div>
         <h3 style="justify-content:center;font-size:18px;margin-bottom:6px;">Confirmação Biométrica</h3>
-        <p class="subtitle" style="margin-bottom:18px;">Confirme seu Face ID ou digital para liberar o acesso ao Creator Studio.</p>
+        <p class="subtitle" style="margin-bottom:18px;">Confirme seu Face ID ou digital para liberar o acesso ao VelvetVIP Studio.</p>
         <button type="button" class="btn" onclick="unlockWithBiometrics()">🔐 Confirmar Face ID / Digital</button>
         <button type="button" class="logout-btn" style="width:100%;margin-top:10px;padding:11px;" onclick="resetSessionToLogin()">Voltar ao Login</button>
       </div>
     </div>
 
     <div class="top-nav">
-      <div class="top-nav-left">
-        <a href="/vitrine" class="brand">💎 GAROTA VIP <span class="brand-tag">Studio</span></a>
-      </div>
+      <a href="/vitrine" class="back-pill">← Vitrine</a>
       <button id="logout-btn" class="logout-btn" onclick="logout()" style="display:none">Sair</button>
+    </div>
+
+    <!-- Logo VelvetVIP Grande Centralizada -->
+    <div class="hero-brand-head">
+      <a href="/vitrine" class="logo-capsule" aria-label="VelvetVIP">
+        <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+      </a>
+      <span class="brand-tag">VelvetVIP Studio • Conta Modelo</span>
     </div>
 
     <!-- Tela de Login / Cadastro (Entrada Principal via Google) -->
     <div id="auth-box" class="card">
       <div style="text-align:center; margin-bottom:18px;">
         <h2 style="justify-content:center; font-size:19px; margin-bottom:6px;">✨ Área Exclusiva da Modelo</h2>
-        <p style="font-size:12.5px; color:#94a3b8; line-height:1.45;">
+        <p style="font-size:12.5px; color:#d4d4d8; line-height:1.45;">
           Entre com sua conta Google em 1 clique para criar seu perfil individual, gerenciar fotos e horários.
         </p>
       </div>
 
       <div id="google-btn-container" style="display:flex;justify-content:center;margin-bottom:10px;"></div>
 
-      <div id="google-divider" style="display:none;text-align:center;font-size:11px;color:#64748b;margin:16px 0;font-weight:700">
+      <div id="google-divider" style="display:none;text-align:center;font-size:11px;color:#a1a1aa;margin:16px 0;font-weight:700">
         — OU ENTRE COM E-MAIL E SENHA —
       </div>
 
@@ -346,8 +438,8 @@
         <input id="l-email" type="email" placeholder="seu@email.com" />
         <label>Senha</label>
         <input id="l-pass" type="password" placeholder="Sua senha" />
-        <button class="btn" onclick="doLogin()">Acessar Creator Studio</button>
-        <button type="button" class="btn" onclick="loginWithBiometrics()" style="margin-top:10px;background:#1e293b;border:1px solid #334155;box-shadow:none;">
+        <button class="btn" onclick="doLogin()">Acessar VelvetVIP Studio</button>
+        <button type="button" class="btn" onclick="loginWithBiometrics()" style="margin-top:10px;background:rgba(255,255,255,0.08);border:1px solid var(--border);box-shadow:none;">
           🔐 Entrar com Face ID / Biometria
         </button>
       </div>
@@ -355,7 +447,7 @@
       <div id="reg-form" style="display:none">
         <label>Tipo de Conta</label>
         <select id="r-type">
-          <option value="conteudo">Apenas Conteúdo (VIP / Galeria — sem vídeo de corpo inteiro)</option>
+          <option value="conteudo">Criadora de Conteúdo (Clube VIP / Galeria — sem vídeo de corpo inteiro)</option>
           <option value="acompanhante">Acompanhante (requer vídeo com número e corpo inteiro)</option>
         </select>
         <label>Nome Artístico</label>
@@ -574,6 +666,17 @@
     let currentStateUF = 'MT';
     let toastTimer = null;
 
+    const initialParams = new URLSearchParams(window.location.search);
+    const preselectedTipo = (initialParams.get('tipo') || localStorage.getItem('velvet_selected_profile_type') || '').toLowerCase();
+    if (preselectedTipo === 'conteudo' || preselectedTipo === 'acompanhante') {
+      try {
+        localStorage.setItem('velvet_selected_profile_type', preselectedTipo);
+        sessionStorage.setItem('velvet_selected_profile_type', preselectedTipo);
+      } catch (_) {}
+      const regTypeSel = document.getElementById('r-type');
+      if (regTypeSel) regTypeSel.value = preselectedTipo;
+    }
+
     function notifyUpload(msg, duration = 3200) {
       const toast = document.getElementById('studioToast');
       if (!toast) return;
@@ -601,20 +704,25 @@
     async function redirectAfterAuth(authToken, creatorObj) {
       sessionStorage.setItem('portal_token', authToken);
       localStorage.setItem('portal_token', authToken);
+      const chosenTipo = localStorage.getItem('velvet_selected_profile_type') || '';
+      const editTarget = chosenTipo
+        ? '/minha-conta/editar?tipo=' + encodeURIComponent(chosenTipo)
+        : '/minha-conta/editar';
+
       try {
         const meRes = await fetch('/api/portal/me', { headers: { Authorization: 'Bearer ' + authToken } });
         const meData = meRes.ok ? await meRes.json() : null;
         const c = meData?.creator || creatorObj;
-        const isEscort = c?.profile_type === 'acompanhante';
+        const isEscort = (chosenTipo ? chosenTipo === 'acompanhante' : c?.profile_type === 'acompanhante');
         if (c && isEscort && !String(c.verification_video_url || '').trim()) {
           const vTok = c.verification_token || ('creator_' + c.id);
           sessionStorage.setItem('creator_verify_token', vTok);
           localStorage.setItem('creator_verify_token', vTok);
-          window.location.href = '/verificar?token=' + encodeURIComponent(vTok) + '&next=' + encodeURIComponent('/minha-conta/editar');
+          window.location.href = '/verificar?token=' + encodeURIComponent(vTok) + '&next=' + encodeURIComponent(editTarget);
           return;
         }
       } catch (_) {}
-      window.location.href = '/minha-conta/editar';
+      window.location.href = editTarget;
     }
 
     async function initGoogleLogin() {
@@ -1201,7 +1309,8 @@
         window.location.href = '/biometria-facial?mode=unlock';
       } else {
         touchBioActivity();
-        window.location.href = '/minha-conta/editar';
+        const chosenTipo = localStorage.getItem('velvet_selected_profile_type') || '';
+        window.location.href = chosenTipo ? '/minha-conta/editar?tipo=' + encodeURIComponent(chosenTipo) : '/minha-conta/editar';
       }
     }
   </script>
