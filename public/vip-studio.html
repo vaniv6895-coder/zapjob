@@ -1513,6 +1513,151 @@
       await carregarStudioVip();
     }
 
+    let studioMediaRecorder = null;
+    let studioAudioChunks = [];
+    let studioAudioInterval = null;
+    let studioAudioSecs = 0;
+
+    function aplicarPlayerAudioStudio(url) {
+      const statusEl = document.getElementById('studioAudioStatus');
+      const player = document.getElementById('studioAudioPlayer');
+      if (!statusEl || !player) return;
+
+      if (url) {
+        statusEl.innerText = '✅ Áudio ativo';
+        statusEl.style.color = '#10b981';
+        player.src = withCacheBust(url);
+        player.style.display = 'block';
+      } else {
+        statusEl.innerText = 'Nenhum áudio ativo';
+        statusEl.style.color = '#fda4af';
+        player.pause();
+        player.removeAttribute('src');
+        player.style.display = 'none';
+      }
+    }
+
+    async function enviarArquivoAudioStudio(file) {
+      if (!file) return;
+      const timerEl = document.getElementById('studioAudioTimer');
+      notificarUpload('⏳ A enviar áudio...', 'loading');
+      if (timerEl) timerEl.innerText = 'A enviar áudio...';
+
+      try {
+        const base64Data = await fileToBase64(file);
+        const upRes = await fetch('/api/creator/upload-direct', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({
+            fileName: file.name || 'audio_vip.webm',
+            contentType: file.type || 'audio/webm',
+            visibility: 'public',
+            base64Data
+          })
+        });
+        const up = await upRes.json();
+        if (!upRes.ok || !up.ok || !up.publicUrl) {
+          if (timerEl) timerEl.innerText = 'Pronto para gravar';
+          return notificarUpload('❌ ' + (up.error || 'Erro ao enviar áudio'), 'err');
+        }
+
+        const saveRes = await fetch('/api/portal/me', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ audio_url: up.publicUrl })
+        });
+        if (!saveRes.ok) {
+          if (timerEl) timerEl.innerText = 'Pronto para gravar';
+          return notificarUpload('❌ Erro ao salvar áudio no perfil', 'err');
+        }
+
+        aplicarPlayerAudioStudio(up.publicUrl);
+        if (timerEl) timerEl.innerText = 'Áudio salvo no perfil';
+        notificarUpload('✅ Áudio salvo com sucesso!', 'ok');
+      } catch {
+        if (timerEl) timerEl.innerText = 'Pronto para gravar';
+        notificarUpload('❌ Erro de ligação ao enviar áudio', 'err');
+      }
+    }
+
+    async function toggleGravacaoStudio() {
+      const btn = document.getElementById('btnStudioRecordAudio');
+      const timerEl = document.getElementById('studioAudioTimer');
+
+      if (studioMediaRecorder && studioMediaRecorder.state === 'recording') {
+        studioMediaRecorder.stop();
+        clearInterval(studioAudioInterval);
+        if (btn) btn.innerText = '🎙️ Gravar';
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        studioAudioChunks = [];
+        studioAudioSecs = 0;
+
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+
+        studioMediaRecorder = mimeType
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
+
+        studioMediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) studioAudioChunks.push(e.data);
+        };
+
+        studioMediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = studioMediaRecorder.mimeType || 'audio/webm';
+          const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(studioAudioChunks, { type: finalType });
+          const file = new File([blob], `voz_vip_${Date.now()}.${ext}`, { type: finalType });
+          await enviarArquivoAudioStudio(file);
+        };
+
+        studioMediaRecorder.start();
+        if (btn) btn.innerText = '⏹ Parar';
+        if (timerEl) timerEl.innerText = 'Gravando... 00:00';
+
+        studioAudioInterval = setInterval(() => {
+          studioAudioSecs++;
+          const m = String(Math.floor(studioAudioSecs / 60)).padStart(2, '0');
+          const s = String(studioAudioSecs % 60).padStart(2, '0');
+          if (timerEl) timerEl.innerText = `Gravando... ${m}:${s}`;
+        }, 1000);
+      } catch {
+        alert('Permita o acesso ao microfone no navegador para gravar o áudio.');
+      }
+    }
+
+    async function excluirAudioStudio() {
+      if (!confirm('Deseja excluir o áudio de voz?')) return;
+      const btn = document.getElementById('btnStudioDeleteAudio');
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/portal/me/voice', {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          return notificarUpload('❌ ' + (data.error || 'Erro ao excluir áudio'), 'err');
+        }
+
+        aplicarPlayerAudioStudio('');
+        const timerEl = document.getElementById('studioAudioTimer');
+        if (timerEl) timerEl.innerText = 'Áudio removido';
+        notificarUpload('✅ Áudio excluído!', 'ok');
+      } catch {
+        notificarUpload('❌ Erro de ligação ao excluir áudio', 'err');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     carregarStudioVip();
   </script>
 </body>
