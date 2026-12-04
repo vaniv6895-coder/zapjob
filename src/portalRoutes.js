@@ -52,26 +52,6 @@ const COUNTRY_CONFIG = {
   cl: { name: 'Chile', lang: 'es-CL', localeGroup: 'es' },
 };
 
-const COUNTRY_NAME_TO_CODE = {
-  brasil: 'br',
-  brazil: 'br',
-  portugal: 'pt',
-  'united states': 'us',
-  usa: 'us',
-  'united kingdom': 'uk',
-  uk: 'uk',
-  switzerland: 'ch',
-  germany: 'de',
-  france: 'fr',
-  canada: 'ca',
-  espana: 'es',
-  spain: 'es',
-  mexico: 'mx',
-  argentina: 'ar',
-  colombia: 'co',
-  chile: 'cl',
-};
-
 function resolveSeoLocale(countryParam) {
   const code = String(countryParam || 'br').trim().toLowerCase();
   return COUNTRY_CONFIG[code] || { name: countryParam || 'Global', lang: 'en', localeGroup: 'en' };
@@ -93,22 +73,26 @@ function unslugifyLabel(slugVal) {
     .trim();
 }
 
-function escapeXml(str) {
-  return String(str || '').replace(/[<>&'"]/g, (c) => ({
-    '<': '&lt;',
-    '>': '&gt;',
-    '&': '&amp;',
-    "'": '&apos;',
-    '"': '&quot;',
-  }[c]));
-}
-
 function sanitizeText(val, maxLen = 500) {
   if (val === undefined || val === null) return undefined;
   return String(val)
     .replace(/<[^>]*>/g, '')
     .trim()
     .slice(0, maxLen);
+}
+
+function parseVipPlansSafe(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
 }
 
 function buildMultilingualSeo({ countryCode, cityLabel, hoodLabel, count }) {
@@ -524,7 +508,7 @@ export function registerPortalRoutes(app) {
       ? `Advertise as an Independent Escort or VIP Creator in ${cityLabel} Free | ${BRAND_NAME}`
       : isEs
       ? `Anunciar como Escort Independiente o Creadora VIP en ${cityLabel} Gratis | ${BRAND_NAME}`
-      : `Anunciar como Acompanhante Independente em ${cityLabel} Grátis | ${BRAND_NAME}`;
+      : `Anuncie Grátis em ${cityLabel} como Acompanhante Independente ou Criadora VIP | ${BRAND_NAME}`;
 
     const pageDesc = isEn
       ? `Create your free independent profile in ${cityLabel}. Keep 100% of direct bookings and monetize exclusive VIP photos and videos.`
@@ -647,90 +631,7 @@ export function registerPortalRoutes(app) {
     return reply.type('text/plain; charset=utf-8').send(txt);
   });
 
-  app.get('/sitemap.xml', async (req, reply) => {
-    const baseUrl = (process.env.PUBLIC_URL || 'https://zapjob-production.up.railway.app').replace(/\/$/, '');
-    const today = new Date().toISOString().slice(0, 10);
-
-    const { rows } = await pool.query(`
-  SELECT slug, city, neighborhood, COALESCE(country, 'Brasil') AS country, COALESCE(last_boost_at, created_at, NOW()) AS updated_at
-  FROM creator_accounts
-  WHERE active = TRUE
-    AND verified = TRUE
-    AND (
-      COALESCE(TRIM(verification_video_url), '') <> ''
-      OR COALESCE(profile_type, 'conteudo') = 'conteudo'
-    )
-  ORDER BY updated_at DESC
-`);
-
-    const urls = [
-      { loc: `${baseUrl}/anunciar`, lastmod: today, changefreq: 'weekly', priority: '0.95' },
-      { loc: `${baseUrl}/vitrine`, lastmod: today, changefreq: 'hourly', priority: '1.0' },
-      { loc: `${baseUrl}/reels`, lastmod: today, changefreq: 'daily', priority: '0.8' },
-    ];
-
-    const seenCities = new Set();
-    const seenHoods = new Set();
-
-    for (const r of rows) {
-      const cSlug = slugifySeo(r.city);
-      const hSlug = slugifySeo(r.neighborhood);
-      const rawCountry = slugifySeo(r.country).replace(/-/g, ' ');
-      const cCode = COUNTRY_NAME_TO_CODE[rawCountry] || (String(r.country || '').length === 2 ? String(r.country).toLowerCase() : 'br');
-      const lastmod = r.updated_at ? new Date(r.updated_at).toISOString().slice(0, 10) : today;
-
-      if (cSlug && !seenCities.has(`${cCode}/${cSlug}`)) {
-        seenCities.add(`${cCode}/${cSlug}`);
-        urls.push({
-          loc: `${baseUrl}/vitrine/${cCode}/${cSlug}`,
-          lastmod,
-          changefreq: 'daily',
-          priority: '0.9',
-        });
-        urls.push({
-          loc: `${baseUrl}/anunciar/${cCode}/${cSlug}`,
-          lastmod,
-          changefreq: 'weekly',
-          priority: '0.85',
-        });
-      }
-
-      if (cSlug && hSlug && !seenHoods.has(`${cCode}/${cSlug}/${hSlug}`)) {
-        seenHoods.add(`${cCode}/${cSlug}/${hSlug}`);
-        urls.push({
-          loc: `${baseUrl}/vitrine/${cCode}/${cSlug}/${hSlug}`,
-          lastmod,
-          changefreq: 'daily',
-          priority: '0.85',
-        });
-      }
-
-      if (r.slug) {
-        urls.push({
-          loc: `${baseUrl}/acompanhante/${encodeURIComponent(r.slug)}`,
-          lastmod,
-          changefreq: 'weekly',
-          priority: '0.75',
-        });
-      }
-    }
-
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
-  .map(
-    (u) => `  <url>
-    <loc>${escapeXml(u.loc)}</loc>
-    <lastmod>${u.lastmod}</lastmod>
-    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
-  </url>`
-  )
-  .join('\n')}
-</urlset>`;
-
-    return reply.type('application/xml; charset=utf-8').send(xml);
-  });
+  // /sitemap.xml é servido pelo seoVitrine.js para evitar rotas duplicadas.
 
   app.get('/admin-dashboard', async (req, reply) => {
     const filePath = path.join(process.cwd(), 'public', 'admin-dashboard.html');
@@ -1185,10 +1086,7 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       getCreatorStats30d(req.creator.id),
       getCreatorVipBalanceAndSales(req.creator.id),
     ]);
-    const savedPlans =
-      typeof req.creator.vip_plans === 'string'
-        ? JSON.parse(req.creator.vip_plans)
-        : (req.creator.vip_plans || {});
+    const savedPlans = parseVipPlansSafe(req.creator.vip_plans);
     const monthlyPor = Number(savedPlans?.m1?.por ?? req.creator.subscription_price ?? 25.99);
     const monthlyDe = Number(savedPlans?.m1?.de ?? 48.99);
 
@@ -1272,14 +1170,8 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     }
 
     if (body.vip_plans !== undefined || body.vip_monthly_price !== undefined) {
-      let incomingPlans = body.vip_plans;
-      if (typeof incomingPlans === 'string') {
-        try { incomingPlans = JSON.parse(incomingPlans); } catch { incomingPlans = null; }
-      }
-      const prevPlans =
-        typeof req.creator.vip_plans === 'string'
-          ? JSON.parse(req.creator.vip_plans)
-          : (req.creator.vip_plans || {});
+      const incomingPlans = parseVipPlansSafe(body.vip_plans);
+      const prevPlans = parseVipPlansSafe(req.creator.vip_plans);
 
       const mergedPlans = {
         ...prevPlans,
