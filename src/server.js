@@ -235,6 +235,15 @@ app.get('/verificar', async (req, reply) => {
   return reply.type('text/html; charset=utf-8').send(html);
 });
 
+app.get('/escolher', async (req, reply) => {
+  const htmlPath = path.resolve(process.cwd(), 'public/escolher-tipo.html');
+  if (!fs.existsSync(htmlPath)) {
+    return reply.status(404).send('Arquivo public/escolher-tipo.html não encontrado.');
+  }
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  return reply.type('text/html; charset=utf-8').send(html);
+});
+
 app.get('/api/verification/challenge', async (req, reply) => {
   try {
     const token = String(req.query?.token || crypto.randomBytes(8).toString('hex')).trim();

@@ -232,7 +232,7 @@
     let isUnlocked = false;
 
     if (!token) {
-      window.location.href = '/minha-conta/editar';
+      window.location.href = '/minha-conta';
     } else {
       sessionStorage.setItem('portal_token', token);
       localStorage.setItem('portal_token', token);
@@ -248,7 +248,7 @@
 
     if (mode === 'unlock') {
       titleEl.innerText = 'Verificação Facial (2FA)';
-      subEl.innerText = 'Olhe para a câmera para comparar sua biometria e liberar o Studio.';
+      subEl.innerText = 'Olhe para a câmera para comparar sua biometria e liberar a escolha do perfil.';
       mainBtn.style.display = 'none';
     } else {
       titleEl.innerText = 'Cadastrar Biometria Facial';
@@ -353,7 +353,7 @@
           setTimeout(() => {
             stopCamera();
             markBioSessionVerified();
-            window.location.href = '/minha-conta';
+            window.location.href = '/escolher-tipo.html';
           }, 800);
         } else {
           ovalEl.style.borderColor = '#ef4444';
@@ -399,7 +399,7 @@
 
       setTimeout(() => {
         stopCamera();
-        window.location.href = '/minha-conta';
+        window.location.href = '/escolher-tipo.html';
       }, 800);
     }
 

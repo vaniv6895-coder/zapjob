@@ -361,7 +361,7 @@
         const lastActive = Number(localStorage.getItem('bio_last_active_at') || 0);
         const expiredBy5Min = lastActive > 0 && (Date.now() - lastActive >= FIVE_MIN_MS);
 
-        if (!bioEnabled) {
+       if (!bioEnabled) {
           window.location.replace('/biometria-facial?mode=register');
         } else if (!bioOk || expiredBy5Min) {
           localStorage.removeItem('bio_verified_ok');
@@ -370,9 +370,7 @@
         } else {
           localStorage.setItem('bio_last_active_at', String(Date.now()));
           if (!window.location.search.includes('studio=1')) {
-            const p = new URLSearchParams(window.location.search);
-            const tipo = p.get('tipo') || localStorage.getItem('velvet_selected_profile_type') || '';
-            window.location.replace(tipo ? '/minha-conta/editar?tipo=' + encodeURIComponent(tipo) : '/minha-conta/editar');
+            window.location.replace('/escolher-tipo.html');
           }
         }
       }
