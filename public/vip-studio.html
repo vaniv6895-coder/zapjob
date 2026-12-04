@@ -674,6 +674,37 @@
       </button>
     </div>
 
+    <!-- Áudio / Voz no Clube VIP Studio -->
+    <section class="upload-box" id="studioVoicePanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;font-weight:800;">🎙️ Voz & Áudio no Estúdio</h3>
+          <p style="font-size:12px;color:var(--muted);">Grave um áudio agora ou envie um arquivo para o seu perfil</p>
+        </div>
+        <span id="studioAudioStatus" style="font-size:12px;font-weight:700;color:#fda4af;">Nenhum áudio ativo</span>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--elevated);border:1px solid var(--border);border-radius:14px;padding:12px;">
+        <div style="flex:1;min-width:200px;">
+          <div id="studioAudioTimer" style="font-size:12px;color:var(--muted);margin-bottom:6px;">Pronto para gravar</div>
+          <audio id="studioAudioPlayer" controls style="width:100%;max-width:340px;height:34px;display:none;"></audio>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" id="btnStudioRecordAudio" onclick="toggleGravacaoStudio()" style="background:rgba(244,63,94,0.18);border:1px solid rgba(244,63,94,0.45);color:#fda4af;border-radius:11px;padding:9px 14px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">
+            🎙️ Gravar
+          </button>
+          <button type="button" onclick="document.getElementById('studioAudioFileInput').click()" style="background:var(--surface);border:1px solid var(--border);color:#fff;border-radius:11px;padding:9px 14px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">
+            📁 Enviar Áudio
+          </button>
+          <button type="button" id="btnStudioDeleteAudio" onclick="excluirAudioStudio()" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:11px;padding:9px 14px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">
+            🗑️ Excluir
+          </button>
+        </div>
+        <input type="file" id="studioAudioFileInput" accept="audio/*" style="display:none" onchange="enviarArquivoAudioStudio(this.files[0]); this.value='';" />
+      </div>
+    </section>
+
     <!-- ABA 1: PLANOS + MOEDA + ANCORAGEM + BIO + PRÉVIA -->
     <div id="tab-config" class="tab-pane active">
       <div class="config-split">
@@ -1205,6 +1236,7 @@
       document.getElementById('heroBioPreview').innerText = creator.bio ? creator.bio.slice(0, 80) : 'Clube VIP Exclusivo';
       document.getElementById('vipNameInput').value = creator.stage_name || '';
       document.getElementById('vipBioInput').value = creator.bio || '';
+      aplicarPlayerAudioStudio(creator.audio_url || '');
 
       const avatarFinal = cachedAvatarUrl || creator.avatar_url || '';
       if (avatarFinal) {
