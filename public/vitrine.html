@@ -689,39 +689,39 @@
     }
     .section-h1 span { color: #fb7185; }
 
-    /* Grid de Modelos — Molde Fixo Estilo Carta Colecionável TCG VelvetVIP */
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    @media(min-width:640px){ .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
-    @media(min-width:1024px){ .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; } }
+    /* Grid de Modelos — Cards maiores, mais altos e menos poluídos */
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    @media(min-width:640px){ .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; } }
+    @media(min-width:1024px){ .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
 
     .tcg-card {
       position: relative;
-      aspect-ratio: 3 / 4.65;
-      border-radius: 17px;
+      aspect-ratio: 3 / 5.15;
+      border-radius: 18px;
       overflow: hidden;
       background: #0d0d12;
       border: 1.5px solid rgba(255, 255, 255, 0.26);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.68);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
     @media(min-width:640px){
-      .tcg-card { border-radius: 19px; aspect-ratio: 3 / 4.75; }
+      .tcg-card { border-radius: 20px; aspect-ratio: 3 / 5.2; }
     }
     .tcg-card:hover {
       transform: translateY(-4px);
       border-color: rgba(255, 255, 255, 0.55);
-      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.8), 0 0 24px rgba(225, 29, 72, 0.24);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.82), 0 0 24px rgba(225, 29, 72, 0.24);
     }
     .tcg-card--diamond {
       border: 1.5px solid rgba(244, 63, 94, 0.8);
-      box-shadow: 0 16px 38px rgba(225, 29, 72, 0.25);
+      box-shadow: 0 18px 40px rgba(225, 29, 72, 0.25);
     }
     .tcg-card--vip {
       border: 1.5px solid rgba(234, 179, 8, 0.75);
-      box-shadow: 0 16px 38px rgba(234, 179, 8, 0.18);
+      box-shadow: 0 18px 40px rgba(234, 179, 8, 0.18);
     }
 
     /* Foto Full-Art */
@@ -739,20 +739,20 @@
       transform: scale(1.04);
     }
 
-    /* Moldura interna fina estilo carta */
+    /* Moldura interna fina */
     .tcg-frame-lines {
       position: absolute;
-      inset: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      border-radius: 11px;
+      inset: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 12px;
       z-index: 3;
       pointer-events: none;
     }
     @media(min-width:640px){
-      .tcg-frame-lines { inset: 9px; border: 1px solid rgba(255, 255, 255, 0.36); border-radius: 12px; }
+      .tcg-frame-lines { inset: 10px; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 13px; }
     }
 
-    /* Gradiente de leitura na base */
+    /* Gradiente concentrado na base para deixar a foto respirar */
     .tcg-vignette {
       position: absolute;
       inset: 0;
@@ -760,19 +760,19 @@
       pointer-events: none;
       background: linear-gradient(
         180deg,
-        rgba(8, 8, 12, 0.35) 0%,
-        rgba(8, 8, 12, 0) 34%,
-        rgba(8, 8, 12, 0.58) 62%,
-        rgba(8, 8, 12, 0.96) 86%,
+        rgba(8, 8, 12, 0.28) 0%,
+        rgba(8, 8, 12, 0) 30%,
+        rgba(8, 8, 12, 0.45) 64%,
+        rgba(8, 8, 12, 0.95) 85%,
         #08080c 100%
       );
     }
 
-    /* Topo esquerdo: Círculo + Cápsula vertical */
+    /* Topo esquerdo: Círculo de Preço / VIP */
     .tcg-top-left {
       position: absolute;
-      top: 10px;
-      left: 10px;
+      top: 11px;
+      left: 11px;
       z-index: 5;
       display: flex;
       flex-direction: column;
@@ -780,13 +780,13 @@
       pointer-events: none;
     }
     .tcg-orb {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: rgba(12, 12, 18, 0.82);
       backdrop-filter: blur(10px);
       border: 1.5px solid rgba(255, 255, 255, 0.78);
-      box-shadow: 0 0 0 3px rgba(12, 12, 18, 0.5);
+      box-shadow: 0 0 0 3px rgba(12, 12, 18, 0.45);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -795,7 +795,7 @@
       line-height: 1;
     }
     @media(min-width:640px){
-      .tcg-orb { width: 42px; height: 42px; }
+      .tcg-orb { width: 44px; height: 44px; }
     }
     .tcg-orb strong { font-size: 11px; font-weight: 800; }
     @media(min-width:640px){
@@ -803,29 +803,11 @@
     }
     .tcg-orb span { font-size: 7.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #e4e4e7; margin-top: 1px; }
 
-    .tcg-side-pill { display: none; }
-    @media(min-width:640px){
-      .tcg-side-pill {
-        margin-top: 5px;
-        padding: 5px 5px;
-        border-radius: 99px;
-        background: rgba(12, 12, 18, 0.7);
-        backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.45);
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 10px;
-        color: #fff;
-        align-items: center;
-      }
-    }
-
     /* Topo direito: Selo de raridade */
     .tcg-top-right {
       position: absolute;
-      top: 11px;
-      right: 11px;
+      top: 12px;
+      right: 12px;
       z-index: 5;
       display: flex;
       flex-direction: column;
@@ -834,7 +816,7 @@
       pointer-events: none;
     }
     .tcg-star-badge {
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 99px;
       background: rgba(12, 12, 18, 0.8);
       backdrop-filter: blur(8px);
@@ -846,7 +828,7 @@
       white-space: nowrap;
     }
     @media(min-width:640px){
-      .tcg-star-badge { padding: 4px 9px; font-size: 10px; letter-spacing: 0.04em; }
+      .tcg-star-badge { padding: 4px 10px; font-size: 10px; letter-spacing: 0.04em; }
     }
     .tcg-card--diamond .tcg-star-badge {
       border-color: #fb7185;
@@ -857,24 +839,24 @@
       color: #fef08a;
     }
 
-    /* Conteúdo inferior da carta */
+    /* Conteúdo inferior da carta com mais espaçamento */
     .tcg-bottom {
       position: relative;
       z-index: 5;
       margin-top: auto;
-      padding: 10px 10px 9px;
+      padding: 12px 11px 11px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 7px;
     }
     @media(min-width:640px){
-      .tcg-bottom { padding: 12px 13px 11px; gap: 6px; }
+      .tcg-bottom { padding: 14px 14px 12px; gap: 8px; }
     }
 
     .tcg-tags-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       flex-wrap: nowrap;
       overflow: hidden;
     }
@@ -883,7 +865,7 @@
       color: #09090b;
       font-size: 8.5px;
       font-weight: 800;
-      padding: 2px 6px;
+      padding: 2.5px 7px;
       border-radius: 4px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
@@ -891,7 +873,7 @@
       white-space: nowrap;
     }
     @media(min-width:640px){
-      .tcg-tag-skew { font-size: 9.5px; padding: 2px 8px; letter-spacing: 0.04em; transform: skewX(-12deg); }
+      .tcg-tag-skew { font-size: 9.5px; padding: 3px 8px; letter-spacing: 0.04em; transform: skewX(-12deg); }
     }
     .tcg-tag-skew--accent {
       background: linear-gradient(135deg, #f43f5e, #9333ea);
@@ -904,13 +886,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 4px 8px;
-      border-radius: 7px;
+      padding: 5px 9px;
+      border-radius: 8px;
       background: linear-gradient(90deg, rgba(225, 29, 72, 0.82) 0%, rgba(147, 51, 234, 0.25) 75%, transparent 100%);
       border-left: 3px solid #fb7185;
     }
     @media(min-width:640px){
-      .tcg-title-bar { padding: 5px 9px; border-radius: 8px; background: linear-gradient(90deg, rgba(225, 29, 72, 0.78) 0%, rgba(147, 51, 234, 0.28) 70%, transparent 100%); }
+      .tcg-title-bar { padding: 6px 10px; border-radius: 9px; background: linear-gradient(90deg, rgba(225, 29, 72, 0.78) 0%, rgba(147, 51, 234, 0.28) 70%, transparent 100%); }
     }
     .tcg-card--vip .tcg-title-bar {
       background: linear-gradient(90deg, rgba(202, 138, 4, 0.85) 0%, rgba(234, 179, 8, 0.22) 75%, transparent 100%);
@@ -938,25 +920,54 @@
     .tcg-bio {
       font-size: 10.5px;
       color: rgba(244, 244, 245, 0.86);
-      line-height: 1.32;
+      line-height: 1.38;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
     @media(min-width:640px){
-      .tcg-bio { font-size: 11px; color: rgba(244, 244, 245, 0.88); line-height: 1.38; }
+      .tcg-bio { font-size: 11px; color: rgba(244, 244, 245, 0.88); line-height: 1.42; }
+    }
+
+    /* Botão de Voz da Modelo direto no Card */
+    .btn-card-voice {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(225, 29, 72, 0.16);
+      backdrop-filter: blur(8px);
+      color: #fda4af;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    @media(min-width:640px){
+      .btn-card-voice { padding: 7px 10px; font-size: 11px; }
+    }
+    .btn-card-voice:hover,
+    .btn-card-voice.playing {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
 
     .tcg-actions {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       margin-top: 2px;
     }
     .btn-outline {
       flex: 1;
       text-align: center;
-      padding: 6px 5px;
+      padding: 7px 6px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.28);
       background: rgba(255, 255, 255, 0.12);
@@ -968,12 +979,12 @@
       white-space: nowrap;
     }
     @media(min-width:640px){
-      .btn-outline { padding: 7px 6px; font-size: 11.5px; }
+      .btn-outline { padding: 8px 6px; font-size: 11.5px; }
     }
     .btn-wa {
       flex: 1.2;
       text-align: center;
-      padding: 6px 5px;
+      padding: 7px 6px;
       border-radius: 8px;
       background: #16a34a;
       color: #fff;
@@ -983,7 +994,7 @@
       white-space: nowrap;
     }
     @media(min-width:640px){
-      .btn-wa { flex: 1.25; padding: 7px 6px; font-size: 11.5px; }
+      .btn-wa { flex: 1.25; padding: 8px 6px; font-size: 11.5px; }
     }
 
     .tcg-footer-meta {
@@ -991,7 +1002,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-top: 4px;
+      padding-top: 5px;
       border-top: 1px solid rgba(255, 255, 255, 0.16);
       font-size: 8.5px;
       font-weight: 700;
@@ -1005,7 +1016,7 @@
     }
     .tcg-footer-brand { display: none; }
     @media(min-width:640px){
-      .tcg-footer-meta { font-size: 9.5px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.18); color: rgba(228, 228, 231, 0.82); }
+      .tcg-footer-meta { font-size: 9.5px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.18); color: rgba(228, 228, 231, 0.82); }
       .tcg-footer-brand { display: inline; flex-shrink: 0; }
     }
 
@@ -1293,6 +1304,57 @@
 
   <script src="/vip-fan-gate.js"></script>
   <script>
+    let activeCardAudio = null;
+    let activeCardVoiceBtn = null;
+
+    function toggleCardVoice(e, btn, audioUrl) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (!audioUrl) return;
+
+      if (activeCardAudio && activeCardVoiceBtn === btn) {
+        activeCardAudio.pause();
+        activeCardAudio = null;
+        btn.classList.remove('playing');
+        btn.textContent = '🎙️ Ouvir voz';
+        activeCardVoiceBtn = null;
+        return;
+      }
+
+      if (activeCardAudio) {
+        activeCardAudio.pause();
+        activeCardAudio = null;
+      }
+      if (activeCardVoiceBtn) {
+        activeCardVoiceBtn.classList.remove('playing');
+        activeCardVoiceBtn.textContent = '🎙️ Ouvir voz';
+      }
+
+      const audio = new Audio(audioUrl);
+      activeCardAudio = audio;
+      activeCardVoiceBtn = btn;
+      btn.classList.add('playing');
+      btn.textContent = '⏹ Parar voz';
+
+      audio.onended = () => {
+        btn.classList.remove('playing');
+        btn.textContent = '🎙️ Ouvir voz';
+        if (activeCardAudio === audio) {
+          activeCardAudio = null;
+          activeCardVoiceBtn = null;
+        }
+      };
+
+      audio.play().catch(() => {
+        btn.classList.remove('playing');
+        btn.textContent = '🎙️ Ouvir voz';
+        activeCardAudio = null;
+        activeCardVoiceBtn = null;
+      });
+    }
+
     function abrirCadastroClienteVitrine(e) {
       if (e) e.preventDefault();
       if (typeof window.ensureFanAuthenticated === 'function') {
@@ -1891,6 +1953,12 @@
         const cardNumber = String(idx + 1).padStart(2, '0') + '/' + String(list.length).padStart(2, '0');
         const ageSuffix = p.age ? ` • ${p.age} anos` : '';
 
+        const voiceUrl = String(p.audio_url || p.voice_url || '').trim();
+        const safeVoiceUrl = voiceUrl.replace(/'/g, '%27');
+        const voiceBtnHtml = voiceUrl
+          ? `<button type="button" class="btn-card-voice" onclick="toggleCardVoice(event, this, '${safeVoiceUrl}')">🎙️ Ouvir voz</button>`
+          : '';
+
         return `
           <article class="${cardClass}">
             <a href="${profileHref}" style="position:absolute;inset:0;z-index:1;">
@@ -1903,11 +1971,6 @@
               <div class="tcg-orb">
                 <strong>${orbTop}</strong>
                 <span>${orbSub}</span>
-              </div>
-              <div class="tcg-side-pill">
-                <span title="Online">🟢</span>
-                ${Number(p.total_videos || 0) > 0 ? '<span>🎬</span>' : ''}
-                <span>✦</span>
               </div>
             </div>
 
@@ -1929,6 +1992,8 @@
               </a>
 
               <p class="tcg-bio">${p.bio ? p.bio : (escort ? 'Atendimento exclusivo e perfil verificado na VelvetVIP.' : 'Conteúdos exclusivos e assinatura privada no Clube VIP.')}</p>
+
+              ${voiceBtnHtml}
 
               <div class="tcg-actions">
                 <a href="${profileHref}" class="btn-outline">${profileBtnLabel}</a>
