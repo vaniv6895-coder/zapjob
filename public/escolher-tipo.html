@@ -285,7 +285,7 @@
       <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
     </a>
     <h1 class="hero-title">Escolha seu modo na VelvetVIP</h1>
-    <p class="hero-sub">Ao escolher um modo, você vai direto para o editor. Quando voltar, mostramos qual está ativo na sua conta.</p>
+    <p class="hero-sub">Ao escolher um modo, você vai direto para a tela correspondente. Quando voltar, mostramos qual está ativo na sua conta.</p>
   </section>
 
   <main class="split-grid">
@@ -361,7 +361,7 @@
         btnEscort.textContent = escortActive ? 'Editar Modo Acompanhante →' : 'Ativar Modo Acompanhante →';
       }
       if (btnCreator) {
-        btnCreator.textContent = creatorActive ? 'Editar Modo Criadora →' : 'Ativar Modo Criadora →';
+        btnCreator.textContent = creatorActive ? 'Abrir Clube VIP →' : 'Ativar Modo Criadora →';
       }
     }
 
@@ -405,10 +405,15 @@
       } catch (_) {}
 
       const hasToken = Boolean(getPortalToken());
-      if (hasToken) {
-        window.location.href = '/minha-conta/editar?tipo=' + encodeURIComponent(normalized);
-      } else {
+      if (!hasToken) {
         window.location.href = '/minha-conta?tipo=' + encodeURIComponent(normalized);
+        return;
+      }
+
+      if (normalized === 'conteudo') {
+        window.location.href = '/vip-studio';
+      } else {
+        window.location.href = '/minha-conta/editar?tipo=acompanhante';
       }
     }
 
