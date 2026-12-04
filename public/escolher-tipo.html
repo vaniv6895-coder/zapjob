@@ -406,7 +406,7 @@
 
       const hasToken = Boolean(getPortalToken());
       if (hasToken) {
-        window.location.href = '/editar-perfil?tipo=' + encodeURIComponent(normalized);
+        window.location.href = '/minha-conta/editar?tipo=' + encodeURIComponent(normalized);
       } else {
         window.location.href = '/minha-conta?tipo=' + encodeURIComponent(normalized);
       }
