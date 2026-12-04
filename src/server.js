@@ -489,6 +489,41 @@ registerPortalRoutes(app);
 registerSeoVitrineRoutes(app, pool);
 registerPortalReelsRoute(app);
 
+const STATIC_MIME_TYPES = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+};
+
+app.setNotFoundHandler(async (req, reply) => {
+  const cleanUrl = decodeURIComponent(String(req.url || '/').split('?')[0]);
+  const publicRoot = path.resolve(process.cwd(), 'public');
+  const resolvedPath = path.resolve(publicRoot, '.' + cleanUrl);
+
+  if (resolvedPath.startsWith(publicRoot) && fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isFile()) {
+    const ext = path.extname(resolvedPath).toLowerCase();
+    const mime = STATIC_MIME_TYPES[ext] || 'application/octet-stream';
+    const fileBuf = fs.readFileSync(resolvedPath);
+    return reply.status(200).type(mime).send(fileBuf);
+  }
+
+  return reply.status(404).send({
+    message: `Route ${req.method}:${req.url} not found`,
+    error: 'Not Found',
+    statusCode: 404,
+  });
+});
+
 // Verificação de Webhook (WhatsApp e Messenger)
 app.get('/webhook', async (req, reply) => {
   const { 'hub.mode': mode, 'hub.verify_token': token, 'hub.challenge': challenge } = req.query;
