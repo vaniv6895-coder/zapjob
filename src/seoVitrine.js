@@ -1,5 +1,3 @@
-import { toGeoSlug as sharedGeoSlug } from './portalRoutes.js';
-
 export function toGeoSlug(text = '') {
   return String(text || '')
     .normalize('NFD')
