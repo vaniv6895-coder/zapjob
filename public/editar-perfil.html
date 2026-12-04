@@ -1071,13 +1071,12 @@
             <label for="whatsapp">WhatsApp (com DDD)</label>
             <input type="text" id="whatsapp" placeholder="Seu número com DDD" />
           </div>
-          <div class="field">
-            <label for="hasLocation">Modalidade / Local de Atendimento</label>
+          <div class="field" id="hasLocationField">
+            <label for="hasLocation">Local de Atendimento</label>
             <select id="hasLocation">
-              <option value="Com local próprio">Acompanhante — Com local próprio</option>
-              <option value="Motel / Hotel">Acompanhante — Motel / Hotel</option>
-              <option value="Com local e Motel">Acompanhante — Com local e Motel</option>
-              <option value="Apenas virtual / VIP">Criadora VIP — Apenas virtual / conteúdo</option>
+              <option value="Com local próprio">Com local próprio</option>
+              <option value="Motel / Hotel">Motel / Hotel</option>
+              <option value="Com local e Motel">Com local e Motel</option>
             </select>
           </div>
         </div>
@@ -1519,6 +1518,9 @@
       const isOnlyVipCreator = modo === 'conteudo';
       const hasEscort = modo === 'acompanhante' || modo === 'ambos';
       const showVipStudio = modo === 'conteudo' || modo === 'ambos';
+
+      const hasLocationField = document.getElementById('hasLocationField');
+      if (hasLocationField) hasLocationField.style.display = hasEscort ? 'block' : 'none';
 
       const btnVipTop = document.getElementById('btnTopVipStudio');
       const modeTitleEl = document.getElementById('activeModeTitle');
@@ -2508,14 +2510,18 @@
       const physicalTags = getSelectedChips('physicalChips');
       const h = document.getElementById('height').value.trim();
       const w = document.getElementById('weight').value.trim();
-      const loc = document.getElementById('hasLocation').value;
+      
       const hideLoc = Boolean(document.getElementById('hidePublicLocation')?.checked);
-      const selectedMode = document.getElementById('profileTypeMode')?.value || (loc === 'Apenas virtual / VIP' ? 'conteudo' : 'acompanhante');
+      const selectedMode = document.getElementById('profileTypeMode')?.value || 'acompanhante';
       const isOnlyVipCreator = selectedMode === 'conteudo';
+      const loc = isOnlyVipCreator
+        ? 'Apenas virtual / VIP'
+        : (document.getElementById('hasLocation')?.value || '');
 
       if (h) physicalTags.unshift(h);
       if (w) physicalTags.unshift(w);
       if (loc) physicalTags.push(loc);
+
 
       const cleanNeighborhood = hideLoc ? '' : document.getElementById('neighborhood').value.trim();
       const cleanCity = hideLoc ? '' : document.getElementById('city').value.trim();
