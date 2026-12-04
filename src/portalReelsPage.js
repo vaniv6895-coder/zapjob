@@ -106,14 +106,14 @@ export function registerPortalReelsRoute(app) {
         <div class="reel-gradient-top"></div>
         <div class="reel-gradient-bottom"></div>
 
-        <!-- Barra Lateral Direita Estilo TikTok -->
+        <!-- Barra Lateral Direita em Vidro Real -->
         <div class="reel-actions">
           <a href="/acompanhante/${r.slug}" class="action-avatar">
             <img src="${r.avatar_url || 'https://placehold.co/100x100'}" alt="${r.stage_name}" />
             <span class="plus-badge">+</span>
           </a>
 
-          <button class="action-btn" onclick="toggleLike(this)">
+          <button type="button" class="action-btn" onclick="toggleLike(this)">
             <span class="icon">❤️</span>
             <span class="label">${120 + index * 37}</span>
           </button>
@@ -128,13 +128,13 @@ export function registerPortalReelsRoute(app) {
             <span class="label">Whats</span>
           </a>
 
-          <button class="action-btn" onclick="shareReel('${r.slug}', '${r.stage_name}')">
+          <button type="button" class="action-btn" onclick="shareReel('${r.slug}', '${r.stage_name}')">
             <span class="icon">↪️</span>
             <span class="label">Enviar</span>
           </button>
         </div>
 
-        <!-- Informações Inferiores da Modelo -->
+        <!-- Informações Inferiores da Modelo em Vidro -->
         <div class="reel-info">
           <div class="reel-author-row">
             <a href="/acompanhante/${r.slug}" class="author-name">
@@ -158,19 +158,51 @@ export function registerPortalReelsRoute(app) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VIP Reels - Portal VIP</title>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <title>VelvetVIP Reels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --glass-bg: rgba(16, 16, 24, 0.56);
+      --glass-strong: rgba(20, 20, 30, 0.72);
+      --border: rgba(255, 255, 255, 0.16);
+      --border-bright: rgba(255, 255, 255, 0.34);
+      --accent: #e11d48;
+      --accent-2: #9333ea;
+      --text-secondary: #e4e4e7;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
-      background: #000;
+      background: transparent;
       color: #fff;
-      font-family: 'Montserrat', sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Topo Flutuante */
+    /* Vídeo de Fundo em Tela Cheia */
+    .bg-video-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.72;
+      filter: saturate(1.15) contrast(1.06);
+    }
+    .bg-video-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 20%, rgba(12, 12, 18, 0.25), rgba(9, 9, 11, 0.84) 80%);
+    }
+
+    /* Topo Flutuante em Vidro Real */
     .reels-topbar {
       position: fixed;
       top: 0;
@@ -180,21 +212,52 @@ export function registerPortalReelsRoute(app) {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 16px;
+      padding: 12px 16px;
       max-width: 520px;
       margin: 0 auto;
+      gap: 8px;
     }
     .top-pill {
-      background: rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(8px);
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
       color: #fff;
       text-decoration: none;
-      font-size: 13px;
+      font-family: inherit;
+      font-size: 12.5px;
       font-weight: 700;
       padding: 8px 14px;
       border-radius: 99px;
-      border: 1px solid rgba(255,255,255,0.15);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-bright);
       cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: background 0.15s, transform 0.15s;
+    }
+    .top-pill:hover {
+      background: var(--glass-strong);
+      transform: translateY(-1px);
+    }
+    .brand-center-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(225, 29, 72, 0.16));
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-bright);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      text-decoration: none;
+    }
+    .brand-logo-img {
+      height: 28px;
+      width: auto;
+      max-width: 135px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.25));
     }
 
     /* Container Scroll Snap Estilo TikTok */
@@ -206,7 +269,10 @@ export function registerPortalReelsRoute(app) {
       overflow-y: scroll;
       scroll-snap-type: y mandatory;
       scrollbar-width: none;
-      background: #090b10;
+      background: rgba(9, 9, 13, 0.72);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.75);
     }
     .reels-feed::-webkit-scrollbar { display: none; }
 
@@ -217,7 +283,7 @@ export function registerPortalReelsRoute(app) {
       scroll-snap-align: start;
       scroll-snap-stop: always;
       overflow: hidden;
-      background: #000;
+      background: #06060a;
     }
 
     .reel-video {
@@ -230,28 +296,28 @@ export function registerPortalReelsRoute(app) {
     .reel-gradient-top {
       position: absolute;
       top: 0; left: 0; right: 0;
-      height: 110px;
-      background: linear-gradient(180deg, rgba(0,0,0,0.65), transparent);
+      height: 120px;
+      background: linear-gradient(180deg, rgba(9, 9, 13, 0.72), transparent);
       pointer-events: none;
     }
     .reel-gradient-bottom {
       position: absolute;
       bottom: 0; left: 0; right: 0;
-      height: 260px;
-      background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.4) 60%, transparent 100%);
+      height: 280px;
+      background: linear-gradient(0deg, rgba(9, 9, 13, 0.92) 0%, rgba(9, 9, 13, 0.48) 62%, transparent 100%);
       pointer-events: none;
     }
 
-    /* Ações Laterais Direita */
+    /* Ações Laterais Direita em Vidro Real */
     .reel-actions {
       position: absolute;
       right: 12px;
-      bottom: 115px;
+      bottom: 118px;
       z-index: 20;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 15px;
     }
     .action-avatar {
       position: relative;
@@ -264,29 +330,32 @@ export function registerPortalReelsRoute(app) {
       height: 100%;
       border-radius: 50%;
       object-fit: cover;
-      border: 2px solid #fff;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     }
     .plus-badge {
       position: absolute;
       bottom: -6px;
       left: 50%;
       transform: translateX(-50%);
-      background: #e25352;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
-      width: 18px;
-      height: 18px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       font-size: 13px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
+      border: 1.5px solid #09090d;
     }
 
     .action-btn {
       background: transparent;
       border: none;
       color: #fff;
+      font-family: inherit;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -298,31 +367,52 @@ export function registerPortalReelsRoute(app) {
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(6px);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-bright);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
-      transition: transform 0.15s;
+      font-size: 19px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s, background 0.15s;
     }
-    .action-btn:active .icon { transform: scale(0.9); }
-    .action-btn.liked .icon { background: rgba(226, 83, 82, 0.85); }
-    .action-btn.vip-glow .icon { background: linear-gradient(135deg, #e25352, #b73347); }
-    .action-btn.wa-glow .icon { background: #25d366; }
+    .action-btn:active .icon { transform: scale(0.92); }
+    .action-btn.liked .icon {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+    .action-btn.vip-glow .icon {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.72), rgba(147, 51, 234, 0.72));
+      border-color: rgba(251, 113, 133, 0.6);
+    }
+    .action-btn.wa-glow .icon {
+      background: rgba(22, 163, 74, 0.78);
+      border-color: rgba(134, 239, 172, 0.5);
+    }
     .action-btn .label {
       font-size: 11px;
       font-weight: 700;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
     }
 
-    /* Info Inferior Esquerda */
+    /* Info Inferior Esquerda em Vidro */
     .reel-info {
       position: absolute;
       left: 14px;
       right: 76px;
-      bottom: 22px;
+      bottom: 20px;
       z-index: 20;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(14, 14, 20, 0.52);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      border: 1px solid var(--border);
+      border-top-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
     .reel-author-row {
       display: flex;
@@ -334,34 +424,37 @@ export function registerPortalReelsRoute(app) {
     .author-name {
       color: #fff;
       text-decoration: none;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
     .verified-dot {
-      background: #1284ed;
-      color: #fff;
+      background: #38bdf8;
+      color: #09090b;
       font-size: 10px;
-      width: 15px;
-      height: 15px;
+      font-weight: 900;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
     .city-pill {
-      font-size: 11px;
-      background: rgba(255,255,255,0.16);
-      padding: 3px 8px;
+      font-size: 10.5px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 3px 9px;
       border-radius: 99px;
-      font-weight: 600;
+      font-weight: 700;
+      color: var(--text-secondary);
     }
     .reel-caption {
-      font-size: 13px;
-      color: #e2e8f0;
-      line-height: 1.4;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.42;
       margin-bottom: 12px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -373,34 +466,48 @@ export function registerPortalReelsRoute(app) {
       gap: 8px;
     }
     .btn-reel-profile {
-      background: rgba(255,255,255,0.2);
-      backdrop-filter: blur(6px);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
       color: #fff;
       text-decoration: none;
       font-size: 12px;
       font-weight: 700;
       padding: 9px 14px;
-      border-radius: 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+      transition: background 0.15s;
     }
+    .btn-reel-profile:hover { background: rgba(255, 255, 255, 0.18); }
     .btn-reel-vip {
-      background: #e25352;
+      background: linear-gradient(135deg, #f43f5e, #e11d48, #9333ea);
       color: #fff;
       text-decoration: none;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       padding: 9px 14px;
-      border-radius: 8px;
+      border-radius: 12px;
       flex: 1;
       text-align: center;
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.35);
+      transition: filter 0.15s;
     }
+    .btn-reel-vip:hover { filter: brightness(1.07); }
   </style>
 </head>
 <body>
 
+  <!-- Vídeo de Fundo em Tela Cheia -->
+  <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
+    <source src="/video%20de%20fundo.mp4" type="video/mp4" />
+  </video>
+  <div class="bg-video-scrim"></div>
+
   <div class="reels-topbar">
     <a href="/vitrine" class="top-pill">← Vitrine</a>
-    <span style="font-weight:800;font-size:15px;letter-spacing:0.5px;">VIP <span style="color:#e25352;">REELS</span></span>
-    <button id="mute-toggle-btn" class="top-pill" onclick="toggleGlobalMute()">🔇 Som</button>
+    <a href="/vitrine" class="brand-center-badge" aria-label="VelvetVIP">
+      <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+    </a>
+    <button type="button" id="mute-toggle-btn" class="top-pill" onclick="toggleGlobalMute()">🔇 Som</button>
   </div>
 
   <main class="reels-feed" id="reels-feed">
@@ -432,7 +539,7 @@ export function registerPortalReelsRoute(app) {
     function shareReel(slug, name) {
       const url = location.origin + '/reels?modelo=' + encodeURIComponent(slug);
       if (navigator.share) {
-        navigator.share({ title: 'VIP Reels - ' + name, url }).catch(() => {});
+        navigator.share({ title: 'VelvetVIP Reels - ' + name, url }).catch(() => {});
       } else {
         navigator.clipboard.writeText(url);
         alert('Link do Reel de ' + name + ' copiado!');
