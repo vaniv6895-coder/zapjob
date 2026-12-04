@@ -3,19 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Garota VIP — Modelos e Acompanhantes</title>
+  <title>VelvetVIP — Modelos e Acompanhantes</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    /* Vídeo de fundo em tela cheia sem pesar os cliques */
+    .bg-video-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.48;
+      filter: saturate(1.12) contrast(1.06);
+    }
+
+    .bg-video-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 15%, rgba(12, 12, 18, 0.42), rgba(9, 9, 11, 0.88) 76%);
+    }
+
+    /* Efeito vidro transparente (glassmorphism) */
+    .glass-surface {
+      background: rgba(18, 18, 24, 0.56) !important;
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      border-color: rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.08) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      color: #f4f4f6 !important;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.15) !important;
+      border-color: rgba(255, 255, 255, 0.32) !important;
+      transform: translateY(-1px);
+    }
+
+    /* Estilo para a pílula de preço/tempo no card */
+    .modelo-card-valor {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 99px;
+      z-index: 10;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .modelo-card-valor.vip-conteudo {
+      background: rgba(168, 85, 247, 0.88);
+      font-size: 11.5px;
+    }
+
     :root {
       --bg-page: #09090b;
-      --bg-surface: #121216;
-      --bg-elevated: #18181f;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-hover: rgba(255, 255, 255, 0.18);
+      --bg-surface: rgba(18, 18, 22, 0.72);
+      --bg-elevated: rgba(24, 24, 31, 0.82);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-hover: rgba(255, 255, 255, 0.22);
       --accent: #e11d48;
       --accent-2: #9333ea;
-      --accent-soft: rgba(225, 29, 72, 0.14);
+      --accent-soft: rgba(225, 29, 72, 0.16);
       --gold: #eab308;
       --text-primary: #fafafa;
       --text-secondary: #a1a1aa;
@@ -28,7 +94,7 @@
       max-width: 100%;
       overflow-x: hidden;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-page);
+      background-color: transparent;
       color: var(--text-primary);
       -webkit-font-smoothing: antialiased;
     }
@@ -45,7 +111,7 @@
       padding: 18px;
     }
     .age-card {
-      background: var(--bg-surface);
+      background: #121216;
       border: 1px solid var(--border);
       border-radius: 22px;
       max-width: 390px;
@@ -127,9 +193,9 @@
       text-align: center; z-index: 20;
     }
 
-    /* Menu Lateral estilo X (limpo e enxuto) */
+    /* Menu Lateral estilo X */
     .hamburger-btn {
-      background: transparent;
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
       color: var(--text-primary);
       width: 38px;
@@ -142,7 +208,7 @@
       flex-shrink: 0;
       transition: background 0.15s ease;
     }
-    .hamburger-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .hamburger-btn:hover { background: rgba(255, 255, 255, 0.12); }
 
     .drawer-backdrop {
       position: fixed; inset: 0;
@@ -156,7 +222,8 @@
     .side-drawer {
       position: fixed; top: 0; left: -270px;
       width: min(255px, 82vw); height: 100dvh;
-      background: #000000;
+      background: rgba(10, 10, 14, 0.92);
+      backdrop-filter: blur(18px);
       border-right: 1px solid rgba(255, 255, 255, 0.12);
       z-index: 9995;
       padding: 18px 14px;
@@ -230,7 +297,8 @@
 
     /* Header */
     .topbar {
-      background: #101014;
+      background: rgba(16, 16, 22, 0.75);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       color: var(--text-secondary);
       text-align: center;
@@ -242,8 +310,9 @@
     .topbar span { color: #fda4af; font-weight: 700; }
 
     .header {
-      background: rgba(9, 9, 11, 0.88);
-      backdrop-filter: blur(16px);
+      background: rgba(12, 12, 16, 0.68);
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
@@ -268,17 +337,21 @@
       text-decoration: none;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       white-space: nowrap;
     }
-    .brand-accent {
-      background: linear-gradient(135deg, #fb7185, #c084fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .brand-logo-img {
+      height: 36px;
+      width: auto;
+      max-width: 165px;
+      object-fit: contain;
+      display: block;
+      border-radius: 6px;
     }
     .nav-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
     .nav-reels {
-      background: var(--bg-elevated);
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       color: var(--text-primary);
       padding: 7px 12px;
@@ -291,7 +364,8 @@
     }
     .nav-reels:hover { border-color: var(--border-hover); }
     .nav-client {
-      background: rgba(147, 51, 234, 0.16);
+      background: rgba(147, 51, 234, 0.22);
+      backdrop-filter: blur(10px);
       border: 1px solid rgba(192, 132, 252, 0.35);
       color: #e9d5ff;
       padding: 7px 12px;
@@ -302,7 +376,7 @@
       white-space: nowrap;
       transition: background 0.15s;
     }
-    .nav-client:hover { background: rgba(147, 51, 234, 0.28); }
+    .nav-client:hover { background: rgba(147, 51, 234, 0.34); }
     .cta-announce {
       background: var(--accent);
       color: #fff;
@@ -312,7 +386,7 @@
       font-weight: 700;
       text-decoration: none;
       white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.3);
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.32);
       transition: background 0.15s;
     }
 
@@ -330,13 +404,15 @@
       transition: transform 0.15s;
     }
     .story-item:hover .story-ring { transform: scale(1.04); }
-    .story-ring img { width: 63px; height: 63px; border-radius: 50%; object-fit: cover; border: 2.5px solid var(--bg-page); display: block; }
+    .story-ring img { width: 63px; height: 63px; border-radius: 50%; object-fit: cover; border: 2.5px solid #09090b; display: block; }
     .story-item span { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72px; }
 
     /* Banner Luxo */
     .lux-banner {
-      background: linear-gradient(120deg, #161412 0%, #262018 55%, #141418 100%);
-      border: 1px solid rgba(212, 175, 55, 0.35);
+      background: linear-gradient(120deg, rgba(22, 20, 18, 0.72) 0%, rgba(38, 32, 24, 0.72) 55%, rgba(20, 20, 24, 0.75) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.38);
       border-radius: 18px;
       padding: 18px 20px;
       margin: 4px 0 20px;
@@ -355,7 +431,7 @@
       border-radius: 99px;
       font-size: 12px;
       font-weight: 700;
-      background: rgba(212, 175, 55, 0.1);
+      background: rgba(212, 175, 55, 0.14);
       cursor: pointer;
       font-family: inherit;
     }
@@ -455,7 +531,7 @@
       transform: scale(0.98);
     }
 
-    /* Faixa de Filtros Ativos (vinda de /filtros) */
+    /* Faixa de Filtros Ativos */
     .active-filters-bar {
       display: none;
       align-items: center;
@@ -463,6 +539,7 @@
       flex-wrap: wrap;
       gap: 10px;
       background: var(--bg-surface);
+      backdrop-filter: blur(12px);
       border: 1px solid rgba(225, 29, 72, 0.35);
       border-radius: 14px;
       padding: 10px 14px;
@@ -491,6 +568,7 @@
       font-weight: 600;
       color: var(--text-secondary);
       background: var(--bg-surface);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       padding: 5px 11px;
       border-radius: 99px;
@@ -502,7 +580,7 @@
       background: var(--accent-soft);
     }
 
-    /* Barra de filtros rápidos ampliada */
+    /* Barra de filtros rápidos */
     .pills-bar {
       display: flex;
       align-items: center;
@@ -529,6 +607,7 @@
       font-weight: 600;
       white-space: nowrap;
       background: var(--bg-surface);
+      backdrop-filter: blur(10px);
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
@@ -542,14 +621,14 @@
       background: var(--bg-elevated);
     }
     .pill.active {
-      background: linear-gradient(135deg, var(--accent), #be123c);
-      border-color: transparent;
-      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #be123c) !important;
+      border-color: transparent !important;
+      color: #fff !important;
       box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28);
     }
     .pill--gold.active {
-      background: linear-gradient(135deg, #eab308, #ca8a04);
-      color: #18181b;
+      background: linear-gradient(135deg, #eab308, #ca8a04) !important;
+      color: #18181b !important;
       box-shadow: 0 4px 14px rgba(234, 179, 8, 0.25);
     }
 
@@ -563,6 +642,8 @@
 
     .card {
       background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border);
@@ -596,7 +677,7 @@
     .card-actions { display: flex; gap: 6px; margin-top: auto; }
     .btn-outline {
       flex: 1; text-align: center; padding: 9px 6px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--bg-elevated);
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06);
       color: var(--text-primary); font-size: 12px; font-weight: 600; text-decoration: none;
     }
     .btn-wa {
@@ -604,7 +685,7 @@
       background: #16a34a; color: #fff; font-size: 12px; font-weight: 700; text-decoration: none;
     }
 
-    .empty-box { grid-column: 1/-1; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 44px 20px; text-align: center; color: var(--text-secondary); }
+    .empty-box { grid-column: 1/-1; background: var(--bg-surface); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 16px; padding: 44px 20px; text-align: center; color: var(--text-secondary); }
 
     /* Reels Carrossel */
     .hot-reels-section { margin: 32px 0 12px; padding-top: 24px; border-top: 1px solid var(--border); }
@@ -623,7 +704,8 @@
     /* Banner de Anúncio no Final da Vitrine */
     .vitrine-ad-footer {
       margin-top: 32px;
-      background: linear-gradient(145deg, rgba(24, 24, 31, 0.96), rgba(18, 18, 22, 0.98));
+      background: linear-gradient(145deg, rgba(24, 24, 31, 0.82), rgba(18, 18, 22, 0.88));
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 14px 16px 16px;
@@ -680,6 +762,12 @@
 </head>
 <body>
 
+  <!-- Vídeo de Fundo + Camada de Contraste -->
+  <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
+    <source src="/video%20de%20fundo.mp4" type="video/mp4" />
+  </video>
+  <div class="bg-video-scrim"></div>
+
   <!-- Modal +18 -->
   <div id="age-gate" class="age-modal">
     <div class="age-card">
@@ -725,11 +813,13 @@
     </div>
   </div>
 
-  <!-- Menu Lateral estilo X (limpo e enxuto) -->
+  <!-- Menu Lateral estilo X -->
   <div id="drawer-backdrop" class="drawer-backdrop" onclick="toggleDrawer()"></div>
   <aside id="side-drawer" class="side-drawer">
     <div class="drawer-header">
-      <span class="brand">GAROTA <span class="brand-accent">VIP</span></span>
+      <span class="brand">
+        <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+      </span>
       <button onclick="toggleDrawer()" style="background:none;border:none;color:#71767b;font-size:20px;cursor:pointer;padding:4px 8px;">✕</button>
     </div>
 
@@ -763,7 +853,7 @@
     <a href="/minha-conta" class="x-primary-btn">Anunciar / Entrar</a>
 
     <div style="margin-top:auto;font-size:11px;color:#71767b;padding:12px 14px 4px;">
-      +18 • Atendimento direto
+      +18 • VelvetVIP
     </div>
   </aside>
 
@@ -775,7 +865,9 @@
         <button type="button" class="hamburger-btn" onclick="toggleDrawer()" aria-label="Menu">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
-        <a href="/vitrine" class="brand">GAROTA <span class="brand-accent">VIP</span></a>
+        <a href="/vitrine" class="brand">
+          <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+        </a>
       </div>
       <div class="nav-actions">
         <a href="/cliente" class="nav-client">👤 Área do Cliente</a>
@@ -797,7 +889,7 @@
       <button type="button" onclick="event.stopPropagation(); setFilter('diamond')" class="lux-btn">Ver Perfis Diamante</button>
     </div>
 
-    <form class="search-shell" onsubmit="buscarCidade(event)">
+    <form class="search-shell glass-surface" onsubmit="buscarCidade(event)">
       <div class="search-input-wrap">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
@@ -806,7 +898,7 @@
         <input type="text" id="city-input" placeholder="Buscar por bairro ou cidade para acompanhantes..." />
       </div>
       <div class="search-actions-group">
-        <a href="/filtros" id="btnFiltersPage" class="btn-filters-pill">🎛️ Filtros</a>
+        <a href="/filtros" id="btnFiltersPage" class="btn-filters-pill glass-pill">🎛️ Filtros</a>
         <button type="submit" class="btn-search-submit">Buscar</button>
       </div>
     </form>
@@ -821,21 +913,21 @@
     <div class="neighborhoods-bar" id="neighborhoodsBar"></div>
 
     <div class="pills-bar" role="tablist" aria-label="Filtros rápidos">
-      <button type="button" class="pill active" id="pill-all" onclick="setFilter('all')">Todos</button>
-      <button type="button" class="pill" id="pill-conteudo" onclick="setFilter('conteudo')">🔥 Criadoras de Conteúdo</button>
-      <button type="button" class="pill" id="pill-acompanhante" onclick="setFilter('acompanhante')">📍 Acompanhantes</button>
+      <button type="button" class="pill glass-pill active" id="pill-all" onclick="setFilter('all')">Todos</button>
+      <button type="button" class="pill glass-pill" id="pill-conteudo" onclick="setFilter('conteudo')">🔥 Criadoras de Conteúdo</button>
+      <button type="button" class="pill glass-pill" id="pill-acompanhante" onclick="setFilter('acompanhante')">📍 Acompanhantes</button>
       <span class="pills-divider" aria-hidden="true"></span>
-      <button type="button" class="pill" id="pill-diamond" onclick="setFilter('diamond')">💎 Topo Diamante</button>
-      <button type="button" class="pill pill--gold" id="pill-vip" onclick="setFilter('vip')">⭐ Destaques VIP</button>
-      <button type="button" class="pill" id="pill-video" onclick="setFilter('video')">🎬 Com Vídeos</button>
-      <button type="button" class="pill" id="pill-online" onclick="setFilter('online')">🟢 Online Agora</button>
+      <button type="button" class="pill glass-pill" id="pill-diamond" onclick="setFilter('diamond')">💎 Topo Diamante</button>
+      <button type="button" class="pill glass-pill pill--gold" id="pill-vip" onclick="setFilter('vip')">⭐ Destaques VIP</button>
+      <button type="button" class="pill glass-pill" id="pill-video" onclick="setFilter('video')">🎬 Com Vídeos</button>
+      <button type="button" class="pill glass-pill" id="pill-online" onclick="setFilter('online')">🟢 Online Agora</button>
       <span class="pills-divider" aria-hidden="true"></span>
-      <button type="button" class="pill" id="pill-novinha" onclick="setFilter('novinha')">18–23 anos</button>
-      <button type="button" class="pill" id="pill-jovem" onclick="setFilter('jovem')">24–34 anos</button>
-      <button type="button" class="pill" id="pill-coroa" onclick="setFilter('coroa')">35+ anos</button>
-      <button type="button" class="pill" id="pill-ate200" onclick="setFilter('ate200')">Até R$ 200/h</button>
-      <button type="button" class="pill" id="pill-comlocal" onclick="setFilter('comlocal')">📍 Com Local</button>
-      <a href="/filtros" class="pill">🎛️ Mais Filtros</a>
+      <button type="button" class="pill glass-pill" id="pill-novinha" onclick="setFilter('novinha')">18–23 anos</button>
+      <button type="button" class="pill glass-pill" id="pill-jovem" onclick="setFilter('jovem')">24–34 anos</button>
+      <button type="button" class="pill glass-pill" id="pill-coroa" onclick="setFilter('coroa')">35+ anos</button>
+      <button type="button" class="pill glass-pill" id="pill-ate200" onclick="setFilter('ate200')">Até R$ 200/h</button>
+      <button type="button" class="pill glass-pill" id="pill-comlocal" onclick="setFilter('comlocal')">📍 Com Local</button>
+      <a href="/filtros" class="pill glass-pill">🎛️ Mais Filtros</a>
     </div>
 
     <h1 class="section-h1" id="vitrine-heading">Criadoras de Conteúdo e Acompanhantes <span id="city-title"></span></h1>
@@ -865,7 +957,6 @@
         <span class="vitrine-ad-hint">Publicidade</span>
       </div>
       <div class="vitrine-ad-slot" id="vitrineFooterAdSlot">
-        <!-- Cole aqui o script do anúncio, iframe ou banner <a href="..." target="_blank" rel="sponsored noopener"><img src="..." alt="Anúncio"></a> -->
         <span style="font-size:12px;color:var(--text-muted);">Espaço reservado para banner de anúncio</span>
       </div>
     </section>
@@ -1071,6 +1162,22 @@
       const cityState = city && state ? `${city} - ${state}` : (city || state);
       if (hood && cityState) return `${hood} • ${cityState}`;
       return hood || cityState;
+    }
+
+    function formatarPrecoVitrine(p, escort) {
+      if (!escort) {
+        return '<span class="modelo-card-valor vip-conteudo">💎 Clube VIP</span>';
+      }
+      if (Number(p.fifteen_min_rate) > 0) {
+        return `<span class="modelo-card-valor">R$ ${Number(p.fifteen_min_rate)} | 15 min</span>`;
+      }
+      if (Number(p.half_hour_rate) > 0) {
+        return `<span class="modelo-card-valor">R$ ${Number(p.half_hour_rate)} | 30 min</span>`;
+      }
+      if (Number(p.hourly_rate) > 0) {
+        return `<span class="modelo-card-valor">R$ ${Number(p.hourly_rate)} | 1h</span>`;
+      }
+      return '';
     }
 
     function atualizarTituloVitrine() {
@@ -1457,7 +1564,8 @@
           : '<span class="badge badge--online">● ONLINE</span>';
 
         const escort = isEscortProfile(p);
-        const cover = p.cover_url || p.avatar_url || 'https://placehold.co/400x520/121216/71717a?text=VIP';
+        const cover = p.cover_url || p.avatar_url || 'https://placehold.co/400x520/121216/71717a?text=VelvetVIP';
+        const pricePillHtml = formatarPrecoVitrine(p, escort);
         const rateTag = escort && p.hourly_rate ? `<span style="font-weight:700;color:#e4e4e7">R$ ${Number(p.hourly_rate).toFixed(0)}/h</span>` : '';
         const ageTag = p.age ? ` • ${p.age} anos` : '';
         const locLabel = formatEscortLocation(p);
@@ -1474,6 +1582,7 @@
                 ${p.total_videos > 0 ? `<span>🎬 ${p.total_videos}</span>` : ''}
               </div>
               <img src="${cover}" alt="${p.stage_name}" loading="lazy" />
+              ${pricePillHtml}
               <div class="card-gradient">
                 <div class="card-name"><span>${p.stage_name}${ageTag}</span></div>
                 ${locLabel ? `<div class="card-loc">${locLabel}</div>` : `<div class="card-loc">${categorySub}</div>`}
