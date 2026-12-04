@@ -1037,22 +1037,26 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
 
   app.post('/api/portal/register', async (req, reply) => {
     try {
-      const { email, password, stageName, city, state, country, whatsapp, bio, profileType, isEscort } = req.body || {};
+      const { email, password, stageName, neighborhood, city, state, country, whatsapp, bio, profileType, isEscort } = req.body || {};
       const resolvedType = profileType === 'acompanhante' || isEscort === true ? 'acompanhante' : 'conteudo';
+      const cleanNeighborhood = sanitizeText(neighborhood || '', 80) || '';
       const cleanCity = sanitizeText(city || '', 80) || '';
       const cleanState = sanitizeText(state || '', 10)?.toUpperCase() || '';
 
       if (!email || !password || !stageName) {
         return reply.status(400).send({ error: 'Preencha e-mail, senha e nome artístico.' });
       }
-      if (resolvedType === 'acompanhante' && (!cleanCity || !cleanState)) {
-        return reply.status(400).send({ error: 'Cidade e estado são obrigatórios para perfis de acompanhante.' });
+      if (resolvedType === 'acompanhante' && (!cleanNeighborhood || !cleanCity || !cleanState)) {
+        return reply.status(400).send({
+          error: 'Bairro, cidade e estado são obrigatórios para perfis de acompanhante.',
+        });
       }
 
       const creator = await registerCreator({
         email,
         password,
         stageName: sanitizeText(stageName, 60),
+        neighborhood: cleanNeighborhood,
         city: cleanCity,
         state: cleanState,
         country: sanitizeText(country || 'Brasil', 60),
@@ -1254,6 +1258,32 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     const updated = await updateCreatorProfile(req.creator.id, body);
     return reply.send({ ok: true, creator: updated });
   });
+  
+ app.delete('/api/portal/me/voice', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    try {
+      await pool.query(
+        `ALTER TABLE creator_accounts
+         ADD COLUMN IF NOT EXISTS voice_url TEXT,
+         ADD COLUMN IF NOT EXISTS voice_audio_url TEXT,
+         ADD COLUMN IF NOT EXISTS audio_url TEXT`
+      ).catch(() => {});
+
+      await pool.query(
+        `UPDATE creator_accounts
+         SET voice_url = NULL,
+             voice_audio_url = NULL,
+             audio_url = NULL
+         WHERE id = $1`,
+        [req.creator.id]
+      );
+
+      return reply.send({ ok: true, voiceRemoved: true });
+    } catch (err) {
+      app.log.error(err, '[Portal] Erro ao excluir voz do perfil');
+      return reply.status(500).send({ ok: false, error: 'Erro ao excluir a voz do perfil.' });
+    }
+  });
+  
 
   app.post('/api/portal/highlight-pix', { preHandler: requireCreatorAuth }, async (req, reply) => {
     const { planCode } = req.body || {};

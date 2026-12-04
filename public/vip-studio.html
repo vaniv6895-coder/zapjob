@@ -31,93 +31,11 @@
         var(--bg);
       color: var(--text);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      padding-bottom: 92px;
+      padding-bottom: 96px;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Menu Hambúrguer & Drawer Lateral */
-    .hamburger-btn {
-      background: var(--elevated);
-      border: 1px solid var(--border);
-      color: var(--text);
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: 0.15s;
-    }
-    .hamburger-btn:hover { border-color: var(--border-hover); background: #22222b; }
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 5, 7, 0.8);
-      backdrop-filter: blur(6px);
-      z-index: 9990;
-      display: none;
-    }
-    .drawer-backdrop.open { display: block; }
-    .side-drawer {
-      position: fixed;
-      top: 0;
-      left: -310px;
-      width: min(290px, 84vw);
-      height: 100dvh;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      z-index: 9995;
-      padding: 20px 16px;
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      transition: left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 16px 0 40px rgba(0, 0, 0, 0.7);
-    }
-    .side-drawer.open { left: 0; }
-    .drawer-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-    .drawer-label {
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin: 12px 0 8px;
-    }
-    .drawer-link {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      color: var(--text);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      background: var(--elevated);
-      border: 1px solid var(--border);
-      transition: 0.15s;
-    }
-    .drawer-link:hover { border-color: var(--border-hover); }
-    .drawer-link.primary-cta {
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      border: none;
-      color: #fff;
-      justify-content: center;
-      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.28);
-    }
-
-    /* Navbar */
+    /* Navbar limpa na frente */
     .navbar {
       position: sticky;
       top: 0;
@@ -134,9 +52,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .nav-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .nav-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .nav-back {
       display: inline-flex;
       align-items: center;
@@ -151,7 +70,9 @@
       border-radius: 11px;
       white-space: nowrap;
       cursor: pointer;
+      transition: 0.15s;
     }
+    .nav-back:hover { border-color: var(--border-hover); background: #22222b; }
     .brand-pill {
       font-size: 13.5px;
       font-weight: 800;
@@ -296,7 +217,7 @@
       cursor: pointer;
     }
 
-    /* Grade de Cartões Rápidos (estilo painel mobile de criadora) */
+    /* Grade de Cartões Rápidos */
     .quick-cards-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -526,6 +447,57 @@
     .photo-tile img { width: 100%; height: 100%; object-fit: cover; }
     .photo-del { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.2); color: #fda4af; font-weight: 800; cursor: pointer; }
 
+    /* Destaque da Foto da Modelo lá embaixo no Studio */
+    .studio-bottom-showcase {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .bottom-model-profile {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .bottom-model-photo {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      object-fit: cover;
+      border: 2px solid rgba(244, 63, 94, 0.55);
+      background: #0d0d11;
+      flex-shrink: 0;
+    }
+    .bottom-model-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .bottom-model-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .btn-bottom-photo {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .btn-bottom-photo:hover { border-color: var(--border-hover); background: #22222b; }
+
     .btn-save {
       width: 100%;
       padding: 13px;
@@ -604,48 +576,15 @@
 </head>
 <body>
 
-  <!-- Menu Lateral Hambúrguer -->
-  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer()"></div>
-  <aside id="sideDrawer" class="side-drawer">
-    <div class="drawer-header">
-      <div class="brand-pill">💎 CLUBE <span>VIP STUDIO</span></div>
-      <button type="button" onclick="toggleDrawer()" style="background:none;border:none;color:#a1a1aa;font-size:20px;cursor:pointer;">✕</button>
-    </div>
-
-    <a href="/vip-mensagens" class="drawer-link primary-cta">💬 Página de Mensagens VIP</a>
-
-    <div class="drawer-label">Fluxo do Painel</div>
-    <button type="button" onclick="switchTab('tab-config', document.querySelectorAll('.stab')[0]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">⚙️ Planos, Bio & Prévia</button>
-    <button type="button" onclick="switchTab('tab-videos', document.querySelectorAll('.stab')[1]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">🎬 Vídeos & Retenção</button>
-    <button type="button" onclick="switchTab('tab-fotos', document.querySelectorAll('.stab')[2]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">📸 Fotos VIP & Galeria</button>
-    <button type="button" onclick="switchTab('tab-mensagens', document.querySelectorAll('.stab')[3]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">💬 Mensagens VIP</button>
-
-    <div class="drawer-label">Visualizar & Métricas</div>
-    <a href="/financeiro" class="drawer-link">💸 Meu Saldo & Saques</a>
-    <a href="/minha-conta" class="drawer-link">👤 Minha Conta</a>
-    <a href="/minha-conta/editar" class="drawer-link">✏️ Voltar para Editar Perfil</a>
-    <a id="drawerVerVipLink" href="/vitrine" onclick="abrirPaginaVipModelo(event)" class="drawer-link">👁️ Ver Página VIP ao Vivo</a>
-    <a href="/dasbormodelo" class="drawer-link">📊 Desempenho & Retenção</a>
-    <a href="/vitrine" class="drawer-link">🌐 Ir para Vitrine</a>
-    <a href="/galeria-assinantes" class="drawer-link">🖼️ Galeria Assinantes</a>
-    <a href="/reels" class="drawer-link">▶ VIP Reels</a>
-
-    <div style="margin-top:auto;font-size:11px;color:var(--muted);text-align:center;padding-top:12px;border-top:1px solid var(--border);">
-      Estúdio exclusivo da criadora VIP
-    </div>
-  </aside>
-
   <header class="navbar">
     <div class="nav-inner">
       <div class="nav-left">
-        <button type="button" class="hamburger-btn" onclick="toggleDrawer()" aria-label="Abrir menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        </button>
         <div class="brand-pill">💎 CLUBE <span>VIP STUDIO</span></div>
       </div>
       <div class="nav-actions">
         <a href="/galeria-assinantes" class="nav-back">🖼️ Acervo</a>
         <a href="/vip-mensagens" class="nav-back">💬 Chat</a>
+        <a href="/financeiro" class="nav-back">💸 Saldo</a>
         <a id="navVerVipBtn" href="/vitrine" onclick="abrirPaginaVipModelo(event)" class="nav-back">👁️ Ver VIP</a>
       </div>
     </div>
@@ -735,7 +674,7 @@
       </button>
     </div>
 
-    <!-- ABA 1: PLANOS (1 MÊS, 2 MESES, TRIMESTRAL, ANUAL) + MOEDA + ANCORAGEM + BIO + PRÉVIA -->
+    <!-- ABA 1: PLANOS + MOEDA + ANCORAGEM + BIO + PRÉVIA -->
     <div id="tab-config" class="tab-pane active">
       <div class="config-split">
         <div class="upload-box" style="margin-bottom:0;">
@@ -904,6 +843,21 @@
         </div>
       </div>
     </div>
+
+    <!-- Foto da Modelo lá embaixo no Studio -->
+    <section class="studio-bottom-showcase" aria-label="Foto da modelo no estúdio">
+      <div class="bottom-model-profile">
+        <img id="bottomModelPhoto" class="bottom-model-photo" src="https://placehold.co/200x200/17171e/fff?text=VIP" alt="Foto da modelo" />
+        <div style="min-width:0;">
+          <div class="bottom-model-name" id="bottomModelName">Modelo VIP</div>
+          <div class="bottom-model-sub">Foto vinculada ao seu perfil e Clube VIP</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-bottom-photo" onclick="document.getElementById('avatarInput').click()">📷 Alterar Foto</button>
+        <a href="/minha-conta/editar" class="btn-bottom-photo" style="text-decoration:none;">✏️ Editar Perfil</a>
+      </div>
+    </section>
   </main>
 
   <nav class="bottom-nav" aria-label="Navegação inferior do estúdio">
@@ -949,6 +903,19 @@
     let cachedCoverVideoUrl = '';
     let cachedAvatarUrl = '';
     window.__studioMediaList = [];
+
+    function aplicarFotoModelo(url, nome) {
+      const cleanName = String(nome || document.getElementById('vipNameInput')?.value || 'Modelo VIP').trim() || 'Modelo VIP';
+      document.getElementById('bottomModelName').innerText = cleanName;
+      if (!url) return;
+      const busted = withCacheBust(url);
+      const heroAv = document.getElementById('heroAvatarImg');
+      const lpAv = document.getElementById('lpAvatarImg');
+      const botPhoto = document.getElementById('bottomModelPhoto');
+      if (heroAv) heroAv.src = busted;
+      if (lpAv) lpAv.src = busted;
+      if (botPhoto) botPhoto.src = busted;
+    }
 
     function getSelectedCurrency() {
       const val = document.getElementById('vipCurrency')?.value || 'BRL';
@@ -1070,7 +1037,7 @@
         sessionStorage.setItem('vip_creator_slug', cleanSlug);
       } catch {}
       const url = montarUrlVip(cleanSlug);
-      ['btnVerClubePublico', 'navVerVipBtn', 'drawerVerVipLink'].forEach((id) => {
+      ['btnVerClubePublico', 'navVerVipBtn'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
           el.href = url;
@@ -1120,11 +1087,6 @@
       window.location.href = '/vitrine';
     }
 
-    function toggleDrawer() {
-      document.getElementById('sideDrawer').classList.toggle('open');
-      document.getElementById('drawerBackdrop').classList.toggle('open');
-    }
-
     function parseBRL(val) {
       if (val === null || val === undefined || String(val).trim() === '') return NaN;
       return parseFloat(String(val).replace(/[^\d.,]/g, '').replace(',', '.'));
@@ -1166,6 +1128,7 @@
       const plans = readPlansForm();
 
       document.getElementById('heroStageName').innerText = name;
+      document.getElementById('bottomModelName').innerText = name;
       document.getElementById('heroBioPreview').innerText = bio ? bio.slice(0, 80) : 'Clube VIP Exclusivo';
       document.getElementById('lpNameText').innerText = name;
       document.getElementById('lpBioText').innerText = bio;
@@ -1236,16 +1199,16 @@
       if (!creator) return;
       window.__studioMediaList = media;
 
-      document.getElementById('heroStageName').innerText = creator.stage_name || 'Modelo VIP';
+      const stageName = creator.stage_name || 'Modelo VIP';
+      document.getElementById('heroStageName').innerText = stageName;
+      document.getElementById('bottomModelName').innerText = stageName;
       document.getElementById('heroBioPreview').innerText = creator.bio ? creator.bio.slice(0, 80) : 'Clube VIP Exclusivo';
       document.getElementById('vipNameInput').value = creator.stage_name || '';
       document.getElementById('vipBioInput').value = creator.bio || '';
 
       const avatarFinal = cachedAvatarUrl || creator.avatar_url || '';
       if (avatarFinal) {
-        const bustedAvatar = withCacheBust(avatarFinal);
-        document.getElementById('heroAvatarImg').src = bustedAvatar;
-        document.getElementById('lpAvatarImg').src = bustedAvatar;
+        aplicarFotoModelo(avatarFinal, stageName);
       }
 
       const coverVideoFinal = creator.cover_video_url !== undefined ? (creator.cover_video_url || '') : cachedCoverVideoUrl;
@@ -1443,9 +1406,7 @@
           notificarUpload('✅ Capa / fundo atualizado e guardado!', 'ok');
         } else {
           cachedAvatarUrl = up.publicUrl;
-          const bustedUrl = withCacheBust(up.publicUrl);
-          document.getElementById('heroAvatarImg').src = bustedUrl;
-          document.getElementById('lpAvatarImg').src = bustedUrl;
+          aplicarFotoModelo(up.publicUrl);
           notificarUpload('✅ Foto de perfil atualizada e guardada!', 'ok');
         }
         await carregarStudioVip();

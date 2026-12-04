@@ -1084,14 +1084,18 @@
           <span>Ocultar cidade e bairro no perfil público (não mostrar onde moro ou atendo)</span>
         </label>
 
-        <div class="grid-2" id="locationFieldsGrid">
+        <div class="grid-3" id="locationFieldsGrid">
           <div class="field">
-            <label for="neighborhood">Bairro / Região (opcional)</label>
-            <input type="text" id="neighborhood" placeholder="Digite seu bairro ou região" />
+            <label for="neighborhood">Bairro / Região (obrigatório p/ acompanhante)</label>
+            <input type="text" id="neighborhood" placeholder="Ex: Centro / Jardim Cuiabá" />
           </div>
           <div class="field">
-            <label for="city">Cidade onde mora ou atende (opcional)</label>
-            <input type="text" id="city" placeholder="Digite sua cidade" />
+            <label for="city">Cidade (obrigatório p/ acompanhante)</label>
+            <input type="text" id="city" placeholder="Ex: Várzea Grande" />
+          </div>
+          <div class="field">
+            <label for="stateUf">Estado / UF (obrigatório p/ acompanhante)</label>
+            <input type="text" id="stateUf" maxlength="10" placeholder="Ex: MT" />
           </div>
         </div>
 
@@ -1199,7 +1203,9 @@
             <button type="button" class="btn-secondary" onclick="document.getElementById('inputAudioFile').click()">
               Arquivo
             </button>
-          </div>
+                <button type="button" class="btn-remove-video" id="btnDeleteVoice" onclick="excluirVozPerfil()">
+              🗑️ Excluir voz
+            </button> </div>
           <input type="file" id="inputAudioFile" accept="audio/*" style="display:none" onchange="uploadArquivoUnico('audio', this.files[0])" />
         </div>
       </div>
@@ -2147,6 +2153,75 @@
     let audioRecordInterval = null;
     let audioRecordSeconds = 0;
 
+
+    async function excluirVozPerfil() {
+      if (!confirm('Deseja excluir o áudio de apresentação do seu perfil?')) return;
+      const btn = document.getElementById('btnDeleteVoice');
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/portal/me/voice', {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          alert(data.error || 'Não foi possível excluir a voz.');
+          return;
+        }
+
+        document.getElementById('audioUrl').value = '';
+        document.getElementById('audioLabel').innerText = 'Nenhum áudio cadastrado';
+        document.getElementById('recTimer').innerText = 'Toque em Gravar e fale sua apresentação';
+        const player = document.getElementById('audioPlayerPreview');
+        if (player) {
+          player.pause();
+          player.removeAttribute('src');
+          player.style.display = 'none';
+        }
+        document.getElementById('photo-status').innerText = 'Voz excluída do perfil';
+      } catch {
+        alert('Erro de ligação ao excluir a voz.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+   
+    async function excluirVozPerfil() {
+      if (!confirm('Deseja excluir o áudio de apresentação do seu perfil?')) return;
+      const btn = document.getElementById('btnDeleteVoice');
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/portal/me/voice', {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          alert(data.error || 'Não foi possível excluir a voz.');
+          return;
+        }
+
+        document.getElementById('audioUrl').value = '';
+        document.getElementById('audioLabel').innerText = 'Nenhum áudio cadastrado';
+        document.getElementById('recTimer').innerText = 'Toque em Gravar e fale sua apresentação';
+        const player = document.getElementById('audioPlayerPreview');
+        if (player) {
+          player.pause();
+          player.removeAttribute('src');
+          player.style.display = 'none';
+        }
+        document.getElementById('photo-status').innerText = 'Voz excluída do perfil';
+      } catch {
+        alert('Erro de ligação ao excluir a voz.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+
     async function toggleGravacaoAudio() {
       const btn = document.getElementById('btnRecordAudio');
       const timerEl = document.getElementById('recTimer');
@@ -2272,6 +2347,7 @@
           document.getElementById('specialtyTag').value = c.specialty_tag || '';
           document.getElementById('neighborhood').value = c.neighborhood || '';
           document.getElementById('city').value = c.city || '';
+          document.getElementById('stateUf').value = c.state || '';
           document.getElementById('fifteenMinPrice').value = c.fifteen_min_rate || '';
           document.getElementById('halfHourPrice').value = c.half_hour_rate || '';
           document.getElementById('hourlyPrice').value = c.hourly_rate || '';
@@ -2399,7 +2475,9 @@
         alert('Falha no envio: ' + (err.message || 'Erro de rede'));
       }
     }
+    
 
+    
     async function salvarAlteracoes(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-save');
@@ -2418,18 +2496,28 @@
       if (w) physicalTags.unshift(w);
       if (loc) physicalTags.push(loc);
 
-      const servicesTags = getSelectedChips('servicesChips');
-      const paymentMethods = getSelectedChips('paymentChips');
+      const cleanNeighborhood = hideLoc ? '' : document.getElementById('neighborhood').value.trim();
+      const cleanCity = hideLoc ? '' : document.getElementById('city').value.trim();
+      const cleanState = hideLoc ? '' : (document.getElementById('stateUf')?.value || '').trim().toUpperCase();
+
+      if (!isOnlyVipCreator && (!cleanNeighborhood || !cleanCity || !cleanState)) {
+        alert('Para perfil de Acompanhante, preencha Bairro, Cidade e Estado (UF) para aparecer nas buscas.');
+        btn.innerText = 'Guardar Alterações';
+        btn.disabled = false;
+        return;
+      }
 
       const payload = {
         stage_name: document.getElementById('stageName').value.trim(),
         age: document.getElementById('age').value ? Number(document.getElementById('age').value) : null,
         whatsapp: document.getElementById('whatsapp').value.replace(/\D/g, ''),
         specialty_tag: document.getElementById('specialtyTag').value.trim(),
-        neighborhood: hideLoc ? '' : document.getElementById('neighborhood').value.trim(),
-        city: hideLoc ? '' : document.getElementById('city').value.trim(),
+        neighborhood: cleanNeighborhood,
+        city: cleanCity,
+        state: cleanState,
         has_location: loc,
         profile_type: isOnlyVipCreator ? 'conteudo' : 'acompanhante',
+        profileType: isOnlyVipCreator ? 'conteudo' : 'acompanhante',
         fifteen_min_rate: document.getElementById('fifteenMinPrice').value ? Number(document.getElementById('fifteenMinPrice').value) : null,
         half_hour_rate: document.getElementById('halfHourPrice').value ? Number(document.getElementById('halfHourPrice').value) : null,
         hourly_rate: document.getElementById('hourlyPrice').value ? Number(document.getElementById('hourlyPrice').value) : null,
