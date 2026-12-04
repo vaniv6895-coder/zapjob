@@ -5,171 +5,897 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meu Saldo & Saques — Garota VIP Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #121216;
-      --elevated: #18181f;
+      --bg-outer: #050811;
+      --bg-panel: rgba(17, 23, 38, 0.88);
+      --bg-card: rgba(25, 34, 54, 0.78);
+      --bg-soft: rgba(12, 17, 29, 0.82);
       --border: rgba(255, 255, 255, 0.08);
-      --pink: #e11d48;
-      --purple: #9333ea;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --text: #fafafa;
-      --muted: #a1a1aa;
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --accent: #4f7cff;
+      --accent-soft: rgba(79, 124, 255, 0.16);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --text: #f3f6fc;
+      --muted: #8b96ad;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      background: var(--bg);
+      min-height: 100vh;
+      background-color: var(--bg-outer);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(79, 124, 255, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 20%, rgba(124, 58, 237, 0.13), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(37, 99, 235, 0.12), transparent 50%);
       color: var(--text);
       font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
-      padding-bottom: 48px;
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
     }
-    .topbar {
-      position: sticky; top: 0; z-index: 30;
-      background: rgba(9,9,11,0.9); backdrop-filter: blur(12px);
+
+    @media (max-width: 640px) {
+      body { padding: 0; }
+    }
+
+    /* Moldura estilo app desktop/mobile */
+    .app-window {
+      width: 100%;
+      max-width: 1160px;
+      min-height: calc(100vh - 36px);
+      background: var(--bg-panel);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+      display: grid;
+      grid-template-columns: 215px 1fr;
+      overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .app-window {
+        grid-template-columns: 1fr;
+        border-radius: 22px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-window {
+        min-height: 100vh;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+      }
+    }
+
+    /* Sidebar esquerda */
+    .sidebar {
+      background: rgba(11, 16, 28, 0.72);
+      border-right: 1px solid var(--border);
+      padding: 22px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #60a5fa, #4f7cff);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(79, 124, 255, 0.35);
+    }
+
+    .brand-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 22px;
+    }
+
+    .side-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .side-link:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .side-link.active {
+      color: var(--text);
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 124, 255, 0.28);
+      font-weight: 700;
+    }
+
+    .side-footer-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      text-decoration: none;
+      font-size: 14px;
+      margin-left: 6px;
+    }
+
+    /* Barra mobile no topo apenas em telas menores */
+    .mobile-topbar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(11, 16, 28, 0.9);
+      backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 11px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .nav-btn {
-      background: var(--elevated); border: 1px solid var(--border);
-      color: var(--text); text-decoration: none;
-      padding: 7px 12px; border-radius: 10px;
-      font-size: 12px; font-weight: 700; cursor: pointer;
+
+    .mobile-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
-    .container { max-width: 720px; margin: 0 auto; padding: 18px 14px; display: flex; flex-direction: column; gap: 16px; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    @media(min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
-    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
-    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; }
-    .form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    input {
-      background: #0a0a0d; border: 1px solid var(--border);
-      border-radius: 11px; padding: 11px 13px;
-      color: #fff; font-family: inherit; font-size: 13px; outline: none;
+    .mobile-pills::-webkit-scrollbar { display: none; }
+
+    .m-pill {
+      text-decoration: none;
+      color: var(--muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
     }
-    input:focus { border-color: var(--pink); }
-    .btn-saque {
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      color: #fff; border: none; border-radius: 11px;
-      padding: 11px 18px; font-family: inherit; font-size: 13px; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
+    .m-pill.active {
+      color: #fff;
+      background: var(--accent-soft);
+      border-color: rgba(79, 124, 255, 0.4);
     }
-    .btn-saque:disabled { opacity: 0.5; cursor: not-allowed; }
-    .row-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: var(--elevated); border: 1px solid var(--border);
-      border-radius: 12px; padding: 10px 13px; font-size: 12.5px;
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .mobile-topbar { display: flex; }
+    }
+
+    /* Área principal */
+    .main-area {
+      padding: 22px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (max-width: 640px) {
+      .main-area { padding: 14px 12px 28px; gap: 14px; }
+    }
+
+    .top-bar-search {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-pill {
+      flex: 1;
+      max-width: 340px;
+      min-width: 190px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .search-pill input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      width: 100%;
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px 5px 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .page-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-h1 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .btn-ghost-sm {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Grade estilo print: esquerda (saldo + cartões + ações) / direita (transações) */
+    .content-split {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .content-split { grid-template-columns: 1fr; }
+    }
+
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .balance-cards-row {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 680px) {
+      .balance-cards-row { grid-template-columns: 1fr; }
+    }
+
+    .mini-lbl {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .big-amount {
+      font-size: clamp(26px, 3.6vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .delta-txt {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green);
+      margin-top: 4px;
+    }
+
+    /* Gráfico curvo estilo print */
+    .chart-box {
+      margin-top: 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px 8px;
+    }
+
+    .chart-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .chart-meta strong {
+      color: var(--green);
+      font-size: 11.5px;
+    }
+
+    /* Cartões metálicos escuros estilo print */
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .metal-card {
+      position: relative;
+      border-radius: 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--border-hi);
+      background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.11) 0%, rgba(30, 41, 68, 0.72) 45%, rgba(11, 16, 28, 0.95) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 24px rgba(0, 0, 0, 0.35);
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .metal-card::after {
+      content: "";
+      position: absolute;
+      right: -24px;
+      top: -24px;
+      width: 95px;
+      height: 95px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.24), transparent 70%);
+      pointer-events: none;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .dots-pair {
+      display: inline-flex;
+      align-items: center;
+    }
+    .dots-pair span {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .dots-pair .d1 { background: rgba(239, 68, 68, 0.75); }
+    .dots-pair .d2 { background: rgba(251, 191, 36, 0.75); margin-left: -5px; }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .card-num {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #e2e8f0;
+    }
+
+    .card-brand {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #93c5fd;
+    }
+
+    /* Ações rápidas estilo print */
+    .quick-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .quick-title-row h2 {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .quick-title-row span {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .quick-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    @media (max-width: 520px) {
+      .quick-actions-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .qa-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .qa-btn:hover {
+      background: rgba(35, 48, 76, 0.9);
+      border-color: var(--border-hi);
+    }
+
+    .qa-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(79, 124, 255, 0.32);
+    }
+
+    /* Formulário de saque Pix */
+    .glass-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    input.field-inp {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    input.field-inp:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-submit-pix {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-submit-pix:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Coluna direita estilo Recent Transactions */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .tx-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tx-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .tx-title {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .tx-right {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .empty-msg {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 0;
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <a href="/vip-studio" class="nav-btn">← VIP Studio</a>
-    <strong style="font-size:14px;">💸 Meu Saldo & Saques</strong>
-    <a href="/galeria-assinantes" class="nav-btn">🔒 Galeria</a>
-  </header>
-
-  <main class="container">
-    <section class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-lbl">Disponível p/ Saque</div>
-        <div class="kpi-val" id="valDisponivel" style="color:var(--green);">R$ 0,00</div>
+  <div class="app-window">
+    <!-- Barra superior apenas no mobile -->
+    <header class="mobile-topbar">
+      <strong style="font-size:13px;">💎 Garota VIP</strong>
+      <div class="mobile-pills">
+        <a href="/vip-studio" class="m-pill">Studio</a>
+        <a href="/minha-conta" class="m-pill">Conta</a>
+        <a href="/financeiro" class="m-pill active">Saldo</a>
+        <a href="/galeria-assinantes" class="m-pill">Galeria</a>
       </div>
-      <div class="kpi">
-        <div class="kpi-lbl">Total Ganho</div>
-        <div class="kpi-val" id="valBruto">R$ 0,00</div>
+    </header>
+
+    <!-- Sidebar esquerda (desktop) -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-row">
+          <div class="brand-mark">G</div>
+          <span class="brand-name">Garota VIP</span>
+        </div>
+        <nav class="side-nav">
+          <a href="/vip-studio" class="side-link">⊞ VIP Studio</a>
+          <a href="/financeiro" class="side-link active">💳 Saldo & Saques</a>
+          <a href="/minha-conta" class="side-link">👤 Minha Conta</a>
+          <a href="/publicar-story" class="side-link">📸 Publicar Story</a>
+          <a href="/galeria-assinantes" class="side-link">🔒 Galeria VIP</a>
+          <a href="/vitrine" class="side-link">🌐 Vitrine</a>
+        </nav>
       </div>
-      <div class="kpi">
-        <div class="kpi-lbl">Assinaturas</div>
-        <div class="kpi-val" id="valSubs">R$ 0,00</div>
+      <div>
+        <a href="/minha-conta/editar" class="side-footer-btn" title="Editar perfil">⚙</a>
       </div>
-      <div class="kpi">
-        <div class="kpi-lbl">Avulsos (1x)</div>
-        <div class="kpi-val" id="valPpv">R$ 0,00</div>
+    </aside>
+
+    <!-- Conteúdo principal -->
+    <main class="main-area">
+      <div class="top-bar-search">
+        <div class="search-pill">
+          <span>🔍</span>
+          <input type="text" id="filterSearch" placeholder="Filtrar vendas ou saques..." oninput="aplicarFiltroLocal()" />
+        </div>
+        <div class="user-chip">
+          <span class="user-avatar" id="avatarInitial">M</span>
+          <span id="creatorLabel">Modelo</span>
+        </div>
       </div>
-    </section>
 
-    <section class="card">
-      <h2 style="font-size:16px;font-weight:800;">Solicitar Recebimento via Pix</h2>
-      <p style="font-size:12px;color:var(--muted);margin-top:3px;">
-        O saldo exibido é exclusivo da sua conta (<strong id="creatorLabel">Modelo</strong>).
-      </p>
+      <div class="page-header-row">
+        <h1 class="page-h1">Meu Saldo</h1>
+        <button type="button" class="btn-ghost-sm" onclick="carregarFinanceiro()">↻ Atualizar</button>
+      </div>
 
-      <form class="form-row" onsubmit="pedirSaque(event)">
-        <input type="number" step="0.01" min="1" id="inpAmount" placeholder="Valor R$ (ex: 25.00)" required style="flex:1;min-width:130px;" />
-        <input type="text" id="inpPix" placeholder="Sua chave Pix (CPF, e-mail, celular ou aleatória)" required style="flex:2;min-width:210px;" />
-        <button type="submit" id="btnSubmitSaque" class="btn-saque">Solicitar Saque</button>
-      </form>
-      <p id="msgFeedback" style="font-size:12px;font-weight:700;margin-top:10px;"></p>
-    </section>
+      <div class="content-split">
+        <div class="left-col">
+          <div class="balance-cards-row">
+            <!-- Saldo disponível + gráfico -->
+            <div>
+              <div class="mini-lbl">Disponível p/ Saque</div>
+              <div class="big-amount" id="valDisponivel">R$ 0,00</div>
+              <div class="delta-txt" id="valBrutoResumo">Total ganho: R$ 0,00</div>
 
-    <section class="card">
-      <h3 style="font-size:14.5px;font-weight:800;margin-bottom:10px;">📋 Histórico de Saques</h3>
-      <div id="withdrawalsList" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </section>
+              <div class="chart-box">
+                <div class="chart-meta">
+                  <span>Resumo de Ganhos</span>
+                  <strong id="valSubsMini">Assin: R$ 0,00</strong>
+                </div>
+                <svg viewBox="0 0 220 56" width="100%" height="56" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#4f7cff" stop-opacity="0.38" />
+                      <stop offset="100%" stop-color="#4f7cff" stop-opacity="0.0" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M 4 44 C 42 42, 58 20, 92 26 C 126 32, 152 12, 216 14 L 216 54 L 4 54 Z" fill="url(#areaGrad)" />
+                  <path d="M 4 44 C 42 42, 58 20, 92 26 C 126 32, 152 12, 216 14" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round" />
+                </svg>
+              </div>
+            </div>
 
-    <section class="card">
-      <h3 style="font-size:14.5px;font-weight:800;margin-bottom:10px;">💎 Últimas Vendas da Sua Conta</h3>
-      <div id="salesList" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </section>
-  </main>
+            <!-- Dois cartões metálicos escuros estilo print -->
+            <div class="cards-stack">
+              <div class="metal-card">
+                <div class="card-top">
+                  <span>CLUBE VIP • ASSINATURAS</span>
+                  <span class="dots-pair"><span class="d1"></span><span class="d2"></span></span>
+                </div>
+                <div class="card-bottom">
+                  <span class="card-num" id="cardSubsVal">R$ 0,00</span>
+                  <span class="card-brand">VIP PASS</span>
+                </div>
+              </div>
+
+              <div class="metal-card">
+                <div class="card-top">
+                  <span>CONTEÚDOS AVULSOS (1X)</span>
+                  <span class="dots-pair"><span class="d1"></span><span class="d2"></span></span>
+                </div>
+                <div class="card-bottom">
+                  <span class="card-num" id="cardPpvVal">R$ 0,00</span>
+                  <span class="card-brand">PIX DIRETO</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ações rápidas estilo print -->
+          <div>
+            <div class="quick-title-row">
+              <h2>Ações Rápidas</h2>
+              <a href="/galeria-assinantes" style="font-size:11.5px;color:var(--muted);text-decoration:none;">Ver Galeria</a>
+            </div>
+            <div class="quick-actions-grid">
+              <button type="button" class="qa-btn primary" onclick="focarSaque()">Sacar Pix</button>
+              <a href="/publicar-story" class="qa-btn">Publicar</a>
+              <a href="/vip-studio" class="qa-btn">VIP Studio</a>
+              <a href="/minha-conta" class="qa-btn">Impulsionar</a>
+            </div>
+          </div>
+
+          <!-- Formulário de saque Pix -->
+          <section class="glass-box" id="blocoSaque">
+            <h2 style="font-size:14.5px;font-weight:800;">Solicitar Recebimento via Pix</h2>
+            <p style="font-size:11.5px;color:var(--muted);margin-top:3px;">
+              O saldo exibido é exclusivo da sua conta.
+            </p>
+            <form class="form-row" onsubmit="pedirSaque(event)">
+              <input
+                type="number"
+                step="0.01"
+                min="1"
+                id="inpAmount"
+                class="field-inp"
+                placeholder="Valor R$ (ex: 25.00)"
+                required
+                style="flex:1;min-width:130px;"
+              />
+              <input
+                type="text"
+                id="inpPix"
+                class="field-inp"
+                placeholder="Sua chave Pix (CPF, e-mail, celular ou aleatória)"
+                required
+                style="flex:2;min-width:200px;"
+              />
+              <button type="submit" id="btnSubmitSaque" class="btn-submit-pix">Solicitar Saque</button>
+            </form>
+            <p id="msgFeedback" style="font-size:12px;font-weight:700;margin-top:9px;"></p>
+          </section>
+
+          <!-- Histórico de saques -->
+          <section class="glass-box">
+            <div class="quick-title-row" style="margin-bottom:4px;">
+              <h2>Histórico de Saques</h2>
+              <span>Pix</span>
+            </div>
+            <div id="withdrawalsList" class="tx-list"></div>
+          </section>
+        </div>
+
+        <!-- Coluna direita: Últimas Vendas (estilo Recent Transactions) -->
+        <div class="right-col">
+          <section class="glass-box">
+            <div class="quick-title-row" style="margin-bottom:4px;">
+              <h2>Últimas Vendas</h2>
+              <span>Sua Conta</span>
+            </div>
+            <div id="salesList" class="tx-list"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
 
   <script>
     const token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
     if (!token) window.location.replace('/minha-conta');
 
+    let ultimoPayload = { withdrawals: [], sales: [] };
+
     function brl(n) {
       return 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
     }
 
-    function renderizarFinanceiro(data) {
-      if (data.creatorName) document.getElementById('creatorLabel').innerText = data.creatorName;
-      document.getElementById('valDisponivel').innerText = brl(data.balance);
-      document.getElementById('valBruto').innerText = brl(data.grossEarned);
-      document.getElementById('valSubs').innerText = brl(data.totalSubs);
-      document.getElementById('valPpv').innerText = brl(data.totalPpv);
+    function focarSaque() {
+      const el = document.getElementById('inpAmount');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+      }
+    }
 
+    function renderizarListas(withdrawals, sales) {
       const wList = document.getElementById('withdrawalsList');
-      const withdrawals = data.withdrawals || [];
       wList.innerHTML = withdrawals.length
         ? withdrawals.map(w => {
             const isPaid = w.status === 'paid';
             const dt = w.created_at ? new Date(w.created_at).toLocaleDateString('pt-BR') : '';
             return `
-              <div class="row-item">
-                <div>
-                  <strong>${brl(w.amount)}</strong> • <span style="color:var(--muted);">${w.pix_key}</span>
-                  <div style="font-size:11px;color:var(--muted);">${dt}</div>
+              <div class="tx-row">
+                <div class="tx-left">
+                  <div class="tx-badge">${isPaid ? '✓' : '⏳'}</div>
+                  <div style="min-width:0;">
+                    <div class="tx-title">${w.pix_key}</div>
+                    <div class="tx-sub">${dt}</div>
+                  </div>
                 </div>
-                <span style="font-weight:800;color:${isPaid ? 'var(--green)' : 'var(--amber)'};">
-                  ${isPaid ? '✅ Pago' : '⏳ Pendente'}
-                </span>
+                <div class="tx-right">
+                  <div>${brl(w.amount)}</div>
+                  <div class="tx-sub" style="color:${isPaid ? 'var(--green)' : 'var(--amber)'};font-weight:700;">
+                    ${isPaid ? 'Pago' : 'Pendente'}
+                  </div>
+                </div>
               </div>
             `;
           }).join('')
-        : '<p style="font-size:12px;color:var(--muted);">Nenhum saque solicitado ainda.</p>';
+        : '<p class="empty-msg">Nenhum saque solicitado ainda.</p>';
 
       const sList = document.getElementById('salesList');
-      const sales = data.sales || [];
       sList.innerHTML = sales.length
         ? sales.map(s => {
             const dt = s.created_at ? new Date(s.created_at).toLocaleDateString('pt-BR') : '';
+            const inicial = String(s.buyer_identifier || 'V').trim().charAt(0).toUpperCase() || 'V';
             return `
-              <div class="row-item">
-                <div>
-                  <strong>${s.buyer_identifier}</strong>
-                  <div style="font-size:11px;color:var(--muted);">${s.item_title} (${s.sale_type}) • ${dt}</div>
+              <div class="tx-row">
+                <div class="tx-left">
+                  <div class="tx-badge">${inicial}</div>
+                  <div style="min-width:0;">
+                    <div class="tx-title">${s.buyer_identifier}</div>
+                    <div class="tx-sub">${s.item_title} • ${dt}</div>
+                  </div>
                 </div>
-                <strong style="color:var(--green);">${brl(s.price)}</strong>
+                <div class="tx-right" style="color:var(--green);">
+                  +${brl(s.price)}
+                </div>
               </div>
             `;
           }).join('')
-        : '<p style="font-size:12px;color:var(--muted);">Nenhuma venda confirmada ainda.</p>';
+        : '<p class="empty-msg">Nenhuma venda confirmada ainda.</p>';
+    }
+
+    function aplicarFiltroLocal() {
+      const q = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
+      if (!q) {
+        renderizarListas(ultimoPayload.withdrawals || [], ultimoPayload.sales || []);
+        return;
+      }
+      const wFiltered = (ultimoPayload.withdrawals || []).filter(w =>
+        String(w.pix_key || '').toLowerCase().includes(q) || String(w.status || '').toLowerCase().includes(q)
+      );
+      const sFiltered = (ultimoPayload.sales || []).filter(s =>
+        String(s.buyer_identifier || '').toLowerCase().includes(q) ||
+        String(s.item_title || '').toLowerCase().includes(q) ||
+        String(s.sale_type || '').toLowerCase().includes(q)
+      );
+      renderizarListas(wFiltered, sFiltered);
+    }
+
+    function renderizarFinanceiro(data) {
+      ultimoPayload = {
+        withdrawals: data.withdrawals || [],
+        sales: data.sales || []
+      };
+
+      if (data.creatorName) {
+        document.getElementById('creatorLabel').innerText = data.creatorName;
+        document.getElementById('avatarInitial').innerText = data.creatorName.trim().charAt(0).toUpperCase() || 'M';
+      }
+
+      document.getElementById('valDisponivel').innerText = brl(data.balance);
+      document.getElementById('valBrutoResumo').innerText = 'Total ganho: ' + brl(data.grossEarned);
+      document.getElementById('valSubsMini').innerText = 'Assin: ' + brl(data.totalSubs);
+      document.getElementById('cardSubsVal').innerText = brl(data.totalSubs);
+      document.getElementById('cardPpvVal').innerText = brl(data.totalPpv);
+
+      aplicarFiltroLocal();
     }
 
     async function carregarFinanceiro() {
@@ -206,7 +932,7 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          fb.style.color = '#f87171';
+          fb.style.color = 'var(--rose)';
           fb.innerText = data.error || 'Erro ao solicitar saque.';
         } else {
           fb.style.color = 'var(--green)';
@@ -215,7 +941,7 @@
           renderizarFinanceiro(data);
         }
       } catch {
-        fb.style.color = '#f87171';
+        fb.style.color = 'var(--rose)';
         fb.innerText = 'Erro de conexão.';
       } finally {
         btn.disabled = false;
