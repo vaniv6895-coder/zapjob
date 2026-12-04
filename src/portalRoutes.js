@@ -34,6 +34,7 @@ const HIGHLIGHT_PLANS = [
 ];
 
 const BRAND_NAME = process.env.SITE_BRAND_NAME || 'Garota VIP';
+const FACE_MATCH_THRESHOLD = 0.50;
 
 const COUNTRY_CONFIG = {
   br: { name: 'Brasil', lang: 'pt-BR', localeGroup: 'pt' },
@@ -93,6 +94,38 @@ function parseVipPlansSafe(raw) {
     }
   }
   return {};
+}
+
+function normalizeFaceDescriptor(raw) {
+  if (!Array.isArray(raw) || raw.length !== 128) return null;
+  const nums = raw.map((n) => Number(n));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  return nums;
+}
+
+function parseStoredFaceDescriptor(raw) {
+  if (!raw) return null;
+  if (Array.isArray(raw)) return normalizeFaceDescriptor(raw);
+  if (typeof raw === 'string') {
+    try {
+      return normalizeFaceDescriptor(JSON.parse(raw));
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function faceEuclideanDistance(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) {
+    return Infinity;
+  }
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) {
+    const diff = a[i] - b[i];
+    sum += diff * diff;
+  }
+  return Math.sqrt(sum);
 }
 
 function buildMultilingualSeo({ countryCode, cityLabel, hoodLabel, count }) {
@@ -215,41 +248,50 @@ function isAdminAuthorized(req) {
   return false;
 }
 
-function signSessionToken(creatorId) {
+function signSessionToken(creatorId, bioVerified = false) {
   const secret = process.env.PANEL_PASSWORD || 'portal_secret_2026';
-  const payload = `creator.${creatorId}.${Date.now()}`;
+  const bioFlag = bioVerified ? 'bio1' : 'bio0';
+  const payload = `creator.${creatorId}.${Date.now()}.${bioFlag}`;
   const sig = crypto.createHmac('sha256', secret).update(payload).digest('hex');
   return `${payload}.${sig}`;
 }
 
-function verifySessionToken(token) {
+function parseSessionToken(token) {
   if (!token) return null;
   const parts = String(token).split('.');
-  if (parts.length !== 4 || parts[0] !== 'creator') return null;
+  if (parts.length !== 5 || parts[0] !== 'creator') return null;
 
-  const [, creatorId, ts, sig] = parts;
+  const [, creatorId, ts, bioFlag, sig] = parts;
   const idNum = Number(creatorId);
   const tsNum = Number(ts);
   const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
 
   if (!Number.isInteger(idNum) || idNum <= 0) return null;
   if (!Number.isFinite(tsNum) || Date.now() - tsNum > maxAgeMs) return null;
+  if (bioFlag !== 'bio0' && bioFlag !== 'bio1') return null;
 
   const secret = process.env.PANEL_PASSWORD || 'portal_secret_2026';
-  const expected = crypto.createHmac('sha256', secret).update(`creator.${creatorId}.${ts}`).digest('hex');
+  const expected = crypto.createHmac('sha256', secret).update(`creator.${creatorId}.${ts}.${bioFlag}`).digest('hex');
   if (!safeEqual(sig, expected)) return null;
-  return idNum;
+
+  return { creatorId: idNum, bioVerified: bioFlag === 'bio1' };
+}
+
+function verifySessionToken(token) {
+  const parsed = parseSessionToken(token);
+  return parsed ? parsed.creatorId : null;
 }
 
 async function requireCreatorAuth(req, reply) {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  const creatorId = verifySessionToken(token);
-  if (!creatorId) return reply.status(401).send({ error: 'Acesso restrito a contas de modelo autenticadas.' });
+  const parsed = parseSessionToken(token);
+  if (!parsed) return reply.status(401).send({ error: 'Acesso restrito a contas de modelo autenticadas.' });
 
-  const creator = await getCreatorById(creatorId);
+  const creator = await getCreatorById(parsed.creatorId);
   if (!creator) return reply.status(401).send({ error: 'Conta de modelo não encontrada.' });
   req.creator = creator;
+  req.bioVerifiedInToken = parsed.bioVerified;
 }
 
 async function createPortalHighlightPix({ orderId, planName, amount, creatorEmail }) {
@@ -440,7 +482,10 @@ export function registerPortalRoutes(app) {
       ADD COLUMN IF NOT EXISTS profile_type VARCHAR(30) DEFAULT 'conteudo',
       ADD COLUMN IF NOT EXISTS vip_plans JSONB,
       ADD COLUMN IF NOT EXISTS subscription_price NUMERIC(10, 2) DEFAULT 25.99,
-      ADD COLUMN IF NOT EXISTS cover_video_url TEXT;
+      ADD COLUMN IF NOT EXISTS cover_video_url TEXT,
+      ADD COLUMN IF NOT EXISTS face_descriptor_json TEXT,
+      ADD COLUMN IF NOT EXISTS face_enrolled_at TIMESTAMP,
+      ADD COLUMN IF NOT EXISTS face_rebind_required BOOLEAN NOT NULL DEFAULT FALSE;
   `).catch(() => {});
 
   pool.query(`
@@ -630,8 +675,6 @@ export function registerPortalRoutes(app) {
 
     return reply.type('text/plain; charset=utf-8').send(txt);
   });
-
-  // /sitemap.xml é servido pelo seoVitrine.js para evitar rotas duplicadas.
 
   app.get('/admin-dashboard', async (req, reply) => {
     const filePath = path.join(process.cwd(), 'public', 'admin-dashboard.html');
@@ -1067,8 +1110,13 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
         `UPDATE creator_accounts SET profile_type = $1 WHERE id = $2`,
         [resolvedType, creator.id]
       ).catch(() => {});
-      const token = signSessionToken(creator.id);
-      return reply.send({ ok: true, token, creator: { ...creator, profile_type: resolvedType } });
+      const token = signSessionToken(creator.id, false);
+      return reply.send({
+        ok: true,
+        token,
+        hasFaceBiometrics: false,
+        creator: { ...creator, profile_type: resolvedType, has_face_biometrics: false },
+      });
     } catch (err) {
       if (String(err.message).includes('unique')) {
         return reply.status(409).send({ error: 'Este e-mail já está cadastrado.' });
@@ -1081,7 +1129,21 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     const { email, password } = req.body || {};
     const creator = await authenticateCreator(email, password);
     if (!creator) return reply.status(401).send({ error: 'E-mail ou senha incorretos.' });
-    return reply.send({ ok: true, token: signSessionToken(creator.id), creator });
+
+    const bioRow = await pool.query(
+      `SELECT face_descriptor_json, face_rebind_required FROM creator_accounts WHERE id = $1`,
+      [creator.id]
+    ).catch(() => ({ rows: [] }));
+    const savedFace = parseStoredFaceDescriptor(bioRow.rows[0]?.face_descriptor_json);
+    const rebindRequired = Boolean(bioRow.rows[0]?.face_rebind_required);
+    const hasFaceBiometrics = Boolean(savedFace && !rebindRequired);
+
+    return reply.send({
+      ok: true,
+      token: signSessionToken(creator.id, false),
+      hasFaceBiometrics,
+      creator: { ...creator, has_face_biometrics: hasFaceBiometrics },
+    });
   });
 
   app.post('/api/portal/google-auth', async (req, reply) => {
@@ -1104,28 +1166,263 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
         picture: payload.picture,
       });
 
-      const token = signSessionToken(creator.id);
-      return reply.send({ ok: true, token, creator });
+      const bioRow = await pool.query(
+        `SELECT face_descriptor_json, face_rebind_required FROM creator_accounts WHERE id = $1`,
+        [creator.id]
+      ).catch(() => ({ rows: [] }));
+      const savedFace = parseStoredFaceDescriptor(bioRow.rows[0]?.face_descriptor_json);
+      const rebindRequired = Boolean(bioRow.rows[0]?.face_rebind_required);
+      const hasFaceBiometrics = Boolean(savedFace && !rebindRequired);
+
+      const token = signSessionToken(creator.id, false);
+      return reply.send({
+        ok: true,
+        token,
+        hasFaceBiometrics,
+        creator: { ...creator, has_face_biometrics: hasFaceBiometrics },
+      });
     } catch (err) {
       app.log.error(err, '[Portal] Erro no login com Google');
       return reply.status(401).send({ error: 'Falha ao autenticar com a conta Google.' });
     }
   });
 
+  app.post('/api/portal/me/face-biometrics', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    try {
+      const descriptor = normalizeFaceDescriptor(req.body?.descriptor);
+      if (!descriptor) {
+        return reply.status(400).send({ error: 'Vetor biométrico facial inválido.' });
+      }
+
+      const currentRow = await pool.query(
+        `SELECT face_descriptor_json, face_rebind_required FROM creator_accounts WHERE id = $1`,
+        [req.creator.id]
+      );
+      const existingDescriptor = parseStoredFaceDescriptor(currentRow.rows[0]?.face_descriptor_json);
+      const rebindRequired = Boolean(currentRow.rows[0]?.face_rebind_required);
+
+      if (existingDescriptor && !rebindRequired) {
+        return reply.status(409).send({
+          error: 'Esta conta já possui biometria facial cadastrada no servidor e não pode ser sobrescrita diretamente em outro dispositivo.',
+        });
+      }
+
+      await pool.query(
+        `UPDATE creator_accounts
+         SET face_descriptor_json = $1,
+             face_enrolled_at = NOW(),
+             face_rebind_required = FALSE
+         WHERE id = $2`,
+        [JSON.stringify(descriptor), req.creator.id]
+      );
+
+      const verifiedToken = signSessionToken(req.creator.id, true);
+      return reply.send({
+        ok: true,
+        token: verifiedToken,
+        hasFaceBiometrics: true,
+      });
+    } catch (err) {
+      app.log.error(err, '[Portal] Erro ao salvar biometria facial');
+      return reply.status(500).send({ error: 'Erro ao salvar biometria facial no servidor.' });
+    }
+  });
+
+  app.post('/api/portal/me/face-biometrics/verify', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    try {
+      const incomingDescriptor = normalizeFaceDescriptor(req.body?.descriptor);
+      if (!incomingDescriptor) {
+        return reply.status(400).send({ error: 'Leitura facial inválida.' });
+      }
+
+      const rowRes = await pool.query(
+        `SELECT face_descriptor_json, face_rebind_required FROM creator_accounts WHERE id = $1`,
+        [req.creator.id]
+      );
+      const savedDescriptor = parseStoredFaceDescriptor(rowRes.rows[0]?.face_descriptor_json);
+      const rebindRequired = Boolean(rowRes.rows[0]?.face_rebind_required);
+
+      if (!savedDescriptor || rebindRequired) {
+        return reply.status(404).send({
+          error: 'Nenhuma biometria facial ativa vinculada a esta conta.',
+          requiresRegister: true,
+        });
+      }
+
+      const distance = faceEuclideanDistance(incomingDescriptor, savedDescriptor);
+      if (distance > FACE_MATCH_THRESHOLD) {
+        return reply.status(401).send({
+          ok: false,
+          error: 'Rosto não compatível com a biometria cadastrada nesta conta.',
+        });
+      }
+
+      const verifiedToken = signSessionToken(req.creator.id, true);
+      return reply.send({
+        ok: true,
+        token: verifiedToken,
+        bioVerified: true,
+      });
+    } catch (err) {
+      app.log.error(err, '[Portal] Erro ao validar biometria facial');
+      return reply.status(500).send({ error: 'Erro ao validar biometria facial.' });
+    }
+  });
+
+  app.post('/api/portal/me/face-biometrics/request-reset', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    try {
+      await ensureFaceResetColumns();
+      const email = String(req.creator.email || '').trim();
+      if (!email || email.endsWith('@demo.com')) {
+        return reply.status(400).send({ error: 'Conta sem e-mail válido para envio do código.' });
+      }
+
+      const code = String(crypto.randomInt(100000, 999999));
+      const codeHash = hashResetCode(req.creator.id, code);
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+      await pool.query(
+        `UPDATE creator_accounts
+         SET face_reset_code_hash = $1,
+             face_reset_expires_at = $2,
+             face_reset_attempts = 0
+         WHERE id = $3`,
+        [codeHash, expiresAt, req.creator.id]
+      );
+
+      const transporter = createResetMailTransporter();
+      if (!transporter) {
+        return reply.status(503).send({
+          error: 'Envio de e-mail não configurado no servidor (GMAIL_USER / GMAIL_APP_PASSWORD).',
+        });
+      }
+
+      const name = req.creator.stage_name || 'Modelo';
+      await transporter.sendMail({
+        from: `"${BRAND_NAME}" <${process.env.GMAIL_USER}>`,
+        to: email,
+        subject: `Código para trocar sua biometria facial — ${BRAND_NAME}`,
+        text: [
+          `Olá, ${name}!`,
+          ``,
+          `Recebemos uma solicitação para trocar a biometria facial da sua conta no ${BRAND_NAME}.`,
+          `Seu código de verificação de 6 dígitos é: ${code}`,
+          ``,
+          `Esse código expira em 10 minutos.`,
+          `Se você não solicitou essa troca, ignore este e-mail e altere sua senha imediatamente.`,
+        ].join('\n'),
+      });
+
+      return reply.send({
+        ok: true,
+        message: 'Enviamos um código de 6 dígitos para o seu e-mail.',
+      });
+    } catch (err) {
+      app.log.error(err, '[Portal] Erro ao enviar código de troca de biometria');
+      return reply.status(500).send({ error: 'Erro ao enviar o código por e-mail.' });
+    }
+  });
+
+  app.post('/api/portal/me/face-biometrics/confirm-reset', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    try {
+      await ensureFaceResetColumns();
+      const code = String(req.body?.code || '').trim();
+      const password = String(req.body?.password || '');
+
+      if (!/^\d{6}$/.test(code)) {
+        return reply.status(400).send({ error: 'Informe o código de 6 dígitos enviado ao seu e-mail.' });
+      }
+
+      const rowRes = await pool.query(
+        `SELECT password_hash, face_reset_code_hash, face_reset_expires_at, face_reset_attempts
+         FROM creator_accounts
+         WHERE id = $1`,
+        [req.creator.id]
+      );
+      const acc = rowRes.rows[0];
+      if (!acc) {
+        return reply.status(404).send({ error: 'Conta não encontrada.' });
+      }
+
+      const currentHash = String(acc.password_hash || '');
+      const hasLocalPassword = currentHash.includes(':') && !currentHash.startsWith('google:');
+      if (hasLocalPassword) {
+        if (!password) {
+          return reply.status(400).send({ error: 'Informe a senha da sua conta para confirmar a troca.' });
+        }
+        const [salt, keyHex] = currentHash.split(':');
+        const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+        if (!safeEqual(derived, keyHex)) {
+          return reply.status(401).send({ error: 'Senha da conta incorreta.' });
+        }
+      }
+
+      const attempts = Number(acc.face_reset_attempts || 0);
+      if (attempts >= 5) {
+        return reply.status(429).send({
+          error: 'Muitas tentativas inválidas. Solicite um novo código por e-mail.',
+        });
+      }
+
+      const expMs = acc.face_reset_expires_at ? new Date(acc.face_reset_expires_at).getTime() : 0;
+      if (!acc.face_reset_code_hash || !expMs || Date.now() > expMs) {
+        return reply.status(400).send({ error: 'Código expirado ou inexistente. Solicite um novo código.' });
+      }
+
+      const expectedHash = hashResetCode(req.creator.id, code);
+      if (!safeEqual(expectedHash, acc.face_reset_code_hash)) {
+        await pool.query(
+          `UPDATE creator_accounts SET face_reset_attempts = face_reset_attempts + 1 WHERE id = $1`,
+          [req.creator.id]
+        );
+        return reply.status(401).send({ error: 'Código de verificação inválido.' });
+      }
+
+      await pool.query(
+        `UPDATE creator_accounts
+         SET face_rebind_required = TRUE,
+             face_reset_code_hash = NULL,
+             face_reset_expires_at = NULL,
+             face_reset_attempts = 0
+         WHERE id = $1`,
+        [req.creator.id]
+      );
+
+      return reply.send({
+        ok: true,
+        rebindAllowed: true,
+      });
+    } catch (err) {
+      app.log.error(err, '[Portal] Erro ao confirmar código de troca de biometria');
+      return reply.status(500).send({ error: 'Erro ao validar o código de troca.' });
+    }
+  });
+
   app.get('/api/portal/me', { preHandler: requireCreatorAuth }, async (req, reply) => {
-    const [stats, vipSummary] = await Promise.all([
+    const [stats, vipSummary, bioRow] = await Promise.all([
       getCreatorStats30d(req.creator.id),
       getCreatorVipBalanceAndSales(req.creator.id),
+      pool.query(
+        `SELECT face_descriptor_json, face_rebind_required FROM creator_accounts WHERE id = $1`,
+        [req.creator.id]
+      ).catch(() => ({ rows: [] })),
     ]);
     const savedPlans = parseVipPlansSafe(req.creator.vip_plans);
     const monthlyPor = Number(savedPlans?.m1?.por ?? req.creator.subscription_price ?? 25.99);
     const monthlyDe = Number(savedPlans?.m1?.de ?? 48.99);
+    const hasFaceBiometrics = Boolean(
+      parseStoredFaceDescriptor(bioRow.rows[0]?.face_descriptor_json) &&
+      !bioRow.rows[0]?.face_rebind_required
+    );
 
     return reply.send({
       ok: true,
+      hasFaceBiometrics,
+      bioVerified: Boolean(req.bioVerifiedInToken),
       creator: {
         ...req.creator,
         profile_type: req.creator.profile_type || 'conteudo',
+        has_face_biometrics: hasFaceBiometrics,
         vip_plans: savedPlans,
         vip_monthly_price: monthlyPor,
         vip_anchor_price: monthlyDe,
@@ -1182,6 +1479,9 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     delete body.featured_until;
     delete body.email;
     delete body.password_hash;
+    delete body.face_descriptor_json;
+    delete body.face_enrolled_at;
+    delete body.face_rebind_required;
 
     if (body.stage_name !== undefined) {
       const cleanName = sanitizeText(body.stage_name, 60);
@@ -1258,8 +1558,8 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     const updated = await updateCreatorProfile(req.creator.id, body);
     return reply.send({ ok: true, creator: updated });
   });
-  
- app.delete('/api/portal/me/voice', { preHandler: requireCreatorAuth }, async (req, reply) => {
+
+  app.delete('/api/portal/me/voice', { preHandler: requireCreatorAuth }, async (req, reply) => {
     try {
       await pool.query(
         `ALTER TABLE creator_accounts
@@ -1283,7 +1583,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       return reply.status(500).send({ ok: false, error: 'Erro ao excluir a voz do perfil.' });
     }
   });
-  
 
   app.post('/api/portal/highlight-pix', { preHandler: requireCreatorAuth }, async (req, reply) => {
     const { planCode } = req.body || {};

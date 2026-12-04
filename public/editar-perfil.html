@@ -1073,7 +1073,7 @@
           </div>
           <div class="field">
             <label for="hasLocation">Modalidade / Local de Atendimento</label>
-            <select id="hasLocation" onchange="atualizarModoPerfilPorLocal()">
+            <select id="hasLocation">
               <option value="Com local próprio">Acompanhante — Com local próprio</option>
               <option value="Motel / Hotel">Acompanhante — Motel / Hotel</option>
               <option value="Com local e Motel">Acompanhante — Com local e Motel</option>
@@ -1511,17 +1511,9 @@
       if (hint) hint.innerText = 'Alterações pendentes';
     }
 
-    function atualizarModoPerfilPorLocal() {
-      const sel = document.getElementById('hasLocation');
+     function atualizarModoPerfilPorLocal() {
       const modeInput = document.getElementById('profileTypeMode');
-      const locVal = sel?.value || '';
-
-      let modo = modeInput?.value || 'acompanhante';
-      if (locVal === 'Apenas virtual / VIP') {
-        modo = 'conteudo';
-      } else if (modo === 'conteudo') {
-        modo = 'acompanhante';
-      }
+      const modo = modeInput?.value || 'acompanhante';
       if (modeInput) modeInput.value = modo;
 
       const isOnlyVipCreator = modo === 'conteudo';

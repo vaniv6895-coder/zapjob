@@ -6,7 +6,6 @@
   <title>Biometria Facial — VelvetVIP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <!-- Carrega face-api.js para reconhecimento facial real no navegador -->
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -221,15 +220,15 @@
 
   <script>
     const params = new URLSearchParams(window.location.search);
-    const mode = params.get('mode') || 'register'; // 'register' | 'unlock'
-    const token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
+    let mode = params.get('mode') || 'register'; // 'register' | 'unlock'
+    let token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
     const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
-    const MATCH_THRESHOLD = 0.50;
 
     let stream = null;
     let scanInterval = null;
     let latestDescriptor = null;
     let isUnlocked = false;
+    let isSubmitting = false;
 
     if (!token) {
       window.location.href = '/minha-conta';
@@ -246,33 +245,55 @@
     const mainBtn = document.getElementById('main-btn');
     const videoEl = document.getElementById('cam-video');
 
-    if (mode === 'unlock') {
-      titleEl.innerText = 'Verificação Facial (2FA)';
-      subEl.innerText = 'Olhe para a câmera para comparar sua biometria e liberar a escolha do perfil.';
-      mainBtn.style.display = 'none';
-    } else {
-      titleEl.innerText = 'Cadastrar Biometria Facial';
-      subEl.innerText = 'Posicione seu rosto bem iluminado dentro da moldura oval.';
-      mainBtn.innerText = '● Cadastrar Rosto';
+    function applyModeUI(currentMode) {
+      mode = currentMode;
+      if (mode === 'unlock') {
+        titleEl.innerText = 'Verificação Facial (2FA)';
+        subEl.innerText = 'Olhe para a câmera para comparar sua biometria salva e liberar o acesso.';
+        mainBtn.style.display = 'none';
+      } else {
+        titleEl.innerText = 'Cadastrar Biometria Facial';
+        subEl.innerText = 'Posicione seu rosto bem iluminado dentro da moldura oval.';
+        mainBtn.style.display = 'block';
+        mainBtn.innerText = '● Cadastrar Rosto';
+      }
     }
 
-    function markBioSessionVerified() {
+    applyModeUI(mode);
+
+    function markBioSessionVerified(newToken) {
+      if (newToken) {
+        token = newToken;
+        sessionStorage.setItem('portal_token', newToken);
+        localStorage.setItem('portal_token', newToken);
+      }
       sessionStorage.setItem('bio_verified', '1');
       localStorage.setItem('bio_verified_ok', '1');
+      localStorage.setItem('bio_enabled', '1');
       localStorage.setItem('bio_last_active_at', String(Date.now()));
     }
 
-    function euclideanDistance(arr1, arr2) {
-      let sum = 0;
-      for (let i = 0; i < arr1.length; i++) {
-        const diff = arr1[i] - arr2[i];
-        sum += diff * diff;
-      }
-      return Math.sqrt(sum);
+    async function syncAccountBiometricState() {
+      if (!token) return;
+      try {
+        const res = await fetch('/api/portal/me', {
+          headers: { Authorization: 'Bearer ' + token },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.hasFaceBiometrics) {
+          localStorage.setItem('bio_enabled', '1');
+          applyModeUI('unlock');
+        } else if (mode === 'unlock') {
+          applyModeUI('register');
+        }
+      } catch (_) {}
     }
 
     async function initFaceEngine() {
       try {
+        await syncAccountBiometricState();
+
         while (!window.faceapi) {
           await new Promise(r => setTimeout(r, 100));
         }
@@ -300,17 +321,54 @@
       }
     }
 
-    function startRealDetectionLoop() {
-      const savedRaw = localStorage.getItem('face_descriptor');
-      const savedDescriptor = savedRaw ? JSON.parse(savedRaw) : null;
+    async function verifyFaceAgainstServer(descriptor) {
+      if (isSubmitting || isUnlocked) return;
+      isSubmitting = true;
+      try {
+        const res = await fetch('/api/portal/me/face-biometrics/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+          },
+          body: JSON.stringify({ descriptor }),
+        });
+        const data = await res.json().catch(() => ({}));
 
-      if (mode === 'unlock' && !savedDescriptor) {
-        window.location.href = '/biometria-facial?mode=register';
-        return;
+        if (res.ok && data.ok) {
+          isUnlocked = true;
+          clearInterval(scanInterval);
+          ovalEl.style.borderColor = '#10b981';
+          pillEl.style.borderColor = '#10b981';
+          scanEl.style.display = 'none';
+          pillEl.innerText = '✅ Identidade confirmada!';
+
+          setTimeout(() => {
+            stopCamera();
+            markBioSessionVerified(data.token);
+            window.location.href = '/escolher';
+          }, 800);
+          return;
+        }
+
+        if (data.requiresRegister) {
+          applyModeUI('register');
+          return;
+        }
+
+        ovalEl.style.borderColor = '#ef4444';
+        pillEl.style.borderColor = '#ef4444';
+        pillEl.innerText = '❌ Rosto não compatível com a conta';
+      } catch (_) {
+        pillEl.innerText = '⚠️ Falha ao verificar biometria...';
+      } finally {
+        isSubmitting = false;
       }
+    }
 
+    function startRealDetectionLoop() {
       scanInterval = setInterval(async () => {
-        if (isUnlocked || videoEl.paused || videoEl.ended) return;
+        if (isUnlocked || isSubmitting || videoEl.paused || videoEl.ended) return;
 
         const detection = await faceapi
           .detectSingleFace(videoEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.6 }))
@@ -340,27 +398,8 @@
           return;
         }
 
-        const dist = euclideanDistance(latestDescriptor, savedDescriptor);
-
-        if (dist < MATCH_THRESHOLD) {
-          isUnlocked = true;
-          clearInterval(scanInterval);
-          ovalEl.style.borderColor = '#10b981';
-          pillEl.style.borderColor = '#10b981';
-          scanEl.style.display = 'none';
-          pillEl.innerText = '✅ Identidade confirmada!';
-
-          setTimeout(() => {
-            stopCamera();
-            markBioSessionVerified();
-            window.location.href = '/escolher-tipo.html';
-          }, 800);
-        } else {
-          ovalEl.style.borderColor = '#ef4444';
-          pillEl.style.borderColor = '#ef4444';
-          pillEl.innerText = '❌ Rosto não compatível com o titular';
-        }
-      }, 650);
+        await verifyFaceAgainstServer(latestDescriptor);
+      }, 750);
     }
 
     function stopCamera() {
@@ -375,32 +414,67 @@
       stopCamera();
       if (mode === 'unlock') {
         sessionStorage.removeItem('portal_token');
+        localStorage.removeItem('portal_token');
         sessionStorage.removeItem('bio_verified');
         localStorage.removeItem('bio_verified_ok');
       }
       window.location.href = '/minha-conta';
     }
 
-    function confirmarRosto() {
+    async function confirmarRosto() {
       if (!latestDescriptor || latestDescriptor.length !== 128) {
         return alert('Mantenha seu rosto centralizado na moldura até ficar verde.');
       }
 
+      isSubmitting = true;
       mainBtn.disabled = true;
       mainBtn.innerText = 'Salvando biometria...';
 
-      localStorage.setItem('face_descriptor', JSON.stringify(latestDescriptor));
-      localStorage.setItem('bio_enabled', '1');
-      markBioSessionVerified();
+      try {
+        const res = await fetch('/api/portal/me/face-biometrics', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+          },
+          body: JSON.stringify({ descriptor: latestDescriptor }),
+        });
+        const data = await res.json().catch(() => ({}));
 
-      ovalEl.style.borderColor = '#10b981';
-      scanEl.style.display = 'none';
-      pillEl.innerText = '✅ Biometria facial salva com sucesso!';
+        if (!res.ok || !data.ok) {
+          if (res.status === 409) {
+            applyModeUI('unlock');
+            pillEl.innerText = '🔒 Biometria já cadastrada nesta conta';
+            alert(data.error || 'Esta conta já possui biometria facial cadastrada.');
+            isSubmitting = false;
+            return;
+          }
+          alert(data.error || 'Erro ao salvar biometria facial.');
+          mainBtn.disabled = false;
+          mainBtn.innerText = '● Salvar Biometria Facial';
+          isSubmitting = false;
+          return;
+        }
 
-      setTimeout(() => {
-        stopCamera();
-        window.location.href = '/escolher-tipo.html';
-      }, 800);
+        isUnlocked = true;
+        clearInterval(scanInterval);
+        localStorage.setItem('face_descriptor', JSON.stringify(latestDescriptor));
+        markBioSessionVerified(data.token);
+
+        ovalEl.style.borderColor = '#10b981';
+        scanEl.style.display = 'none';
+        pillEl.innerText = '✅ Biometria facial salva com sucesso!';
+
+        setTimeout(() => {
+          stopCamera();
+          window.location.href = '/escolher';
+        }, 800);
+      } catch (_) {
+        alert('Falha de conexão ao salvar biometria.');
+        mainBtn.disabled = false;
+        mainBtn.innerText = '● Salvar Biometria Facial';
+        isSubmitting = false;
+      }
     }
 
     window.addEventListener('load', initFaceEngine);
