@@ -1,9 +1,6 @@
 import { toGeoSlug as sharedGeoSlug } from './portalRoutes.js';
 
 export function toGeoSlug(text = '') {
-  if (typeof sharedGeoSlug === 'function') {
-    return sharedGeoSlug(text);
-  }
   return String(text || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -47,7 +44,6 @@ export async function ensureGeoSeoColumns(pool) {
 }
 
 export function registerSeoVitrineRoutes(app, pool) {
-  // 1. API de busca geográfica com prioridade para perfis IMPULSIONADOS no bairro e fallback na cidade
   app.get('/api/vitrine/geo', async (req, reply) => {
     try {
       const country = toGeoSlug(req.query.country || 'br') || 'br';
@@ -116,7 +112,6 @@ export function registerSeoVitrineRoutes(app, pool) {
     }
   });
 
-  // 2. Sitemap.xml dinâmico para indexar cidades, bairros e perfis no Google
   app.get('/sitemap.xml', async (req, reply) => {
     try {
       const publicBase = (process.env.PUBLIC_URL || `${req.protocol}://${req.hostname}`).replace(/\/$/, '');
