@@ -1,163 +1,701 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Galeria Exclusiva de Assinantes — Estúdio VIP</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Acervo & Galeria de Assinantes — Estúdio VIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg: #0b0b0e;
+      --surface: #141418;
+      --elevated: #1c1c22;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.18);
+      --pink: #e15b64;
+      --pink-vibrant: #f43f5e;
+      --purple: #9333ea;
+      --green: #10b981;
+      --text: #f5f5f7;
+      --muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
-      background-color: #09090b;
-      color: #f4f4f5;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      padding-bottom: 92px;
+      -webkit-font-smoothing: antialiased;
     }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(11, 11, 14, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .topbar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .header-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .top-btns {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .top-btn {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .top-btn:hover { border-color: var(--border-hi); }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Blocos de resumo do acervo (estilo Todos / Publicações / Chat) */
+    .section-heading {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .acervo-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .acervo-tile {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .acervo-tile:hover {
+      background: var(--elevated);
+      border-color: var(--border-hi);
+    }
+    .acervo-tile.active {
+      border-color: rgba(225, 91, 100, 0.55);
+      background: rgba(225, 91, 100, 0.08);
+    }
+    .acervo-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .mosaic-2x2 {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1b1b22;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 1px;
+      flex-shrink: 0;
+    }
+    .mosaic-cell {
+      background: #23232c;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mosaic-cell img,
+    .mosaic-cell video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .acervo-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .acervo-counts {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .acervo-chevron {
+      color: var(--muted);
+      font-size: 16px;
+      padding-right: 4px;
+    }
+
+    /* Barra de busca e criação de coleções */
+    .search-col-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .search-col-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .search-col-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px 10px 36px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-col-input:focus { border-color: rgba(225, 91, 100, 0.5); }
+
+    .new-col-btn {
+      width: 100%;
+      background: var(--surface);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .new-col-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 9px;
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      color: var(--pink);
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .collections-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .col-chip {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .col-chip.active {
+      background: var(--pink);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    /* Cards gerais e envio */
     .glass-card {
-      background: rgba(24, 24, 27, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(12px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
     }
+    .banner-vip {
+      background: linear-gradient(135deg, rgba(225, 91, 100, 0.16), rgba(147, 51, 234, 0.14));
+      border: 1px solid rgba(225, 91, 100, 0.35);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .price-pill {
+      background: rgba(11, 11, 14, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: right;
+    }
+
+    .form-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 640px) {
+      .form-3col { grid-template-columns: 1fr; }
+    }
+    label.lbl {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input.inp, select.inp {
+      width: 100%;
+      background: #0d0d11;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    input.inp:focus, select.inp:focus { border-color: var(--pink); }
+
+    .drop-area {
+      margin-top: 12px;
+      border: 2px dashed rgba(225, 91, 100, 0.42);
+      background: rgba(13, 13, 17, 0.72);
+      border-radius: 16px;
+      padding: 20px 14px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .drop-area:hover { border-color: var(--pink); }
+
+    .progress-wrap {
+      margin-top: 12px;
+      background: #0d0d11;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pink), var(--green));
+      transition: width 0.15s ease;
+    }
+
+    /* Resumo financeiro & tabela */
+    .kpi-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .kpi-3 { grid-template-columns: 1fr; }
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12px;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #101014;
+      color: var(--muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    /* Grade de mídias */
+    .filter-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .f-btn {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 11px;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .f-btn.active {
+      background: var(--pink);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .media-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    }
+    .media-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .media-thumb-box {
+      position: relative;
+      aspect-ratio: 4/5;
+      background: #0d0d11;
+      overflow: hidden;
+    }
+    .media-thumb-box img,
+    .media-thumb-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .media-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(11, 11, 14, 0.85);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+    .media-body {
+      padding: 10px;
+    }
+    .media-caption {
+      font-size: 12px;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .media-foot {
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    /* Barra inferior fixa mobile */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: rgba(14, 14, 18, 0.96);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 7px 4px 10px;
+    }
+    .bnav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .bnav-item .b-icon { font-size: 15px; line-height: 1; }
+    .bnav-item.active { color: var(--text); }
+    .bnav-item.active .b-icon { color: var(--pink); }
+
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="min-h-screen pb-16">
-  <!-- Topbar -->
-  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
-    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3 flex-wrap">
-      <div class="flex items-center gap-2.5">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-pink-600/20 text-pink-400 border border-pink-500/30 text-lg">🔒</span>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Galeria Exclusiva de Assinantes</h1>
-          <p class="text-xs text-zinc-400" id="creatorHeaderInfo">Carregando perfil...</p>
-        </div>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <a href="/vip-studio" class="back-link">
+          <span>←</span>
+          <span>Acervo</span>
+        </a>
+        <p class="header-sub" id="creatorHeaderInfo">A carregar perfil...</p>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <a id="btnPreviewStudio" href="/vip-studio?studio=1" class="px-3 py-1.5 rounded-lg bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/40 text-xs font-semibold text-pink-200 transition">
-          👁️ Prévia & Studio
-        </a>
-        <a id="btnPublicProfile" href="/vitrine" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition">
-          Perfil Público
-        </a>
-        <a href="/minha-conta?studio=1" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-300 transition">
-          Minha Conta
-        </a>
+      <div class="top-btns">
+        <a id="btnPreviewStudio" href="/vip-studio?studio=1" class="top-btn">💎 VIP Studio</a>
+        <a id="btnPublicProfile" href="/vitrine" class="top-btn">Perfil Público</a>
+        <a href="/minha-conta?studio=1" class="top-btn">Minha Conta</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
-    <!-- Banner de Aviso para a Modelo -->
-    <section class="rounded-2xl bg-gradient-to-r from-pink-600/20 via-fuchsia-600/15 to-purple-600/20 border border-pink-500/35 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div class="flex items-start gap-3.5">
-        <div class="w-11 h-11 rounded-2xl bg-pink-500/20 border border-pink-400/30 flex items-center justify-center text-2xl shrink-0">
-          👑
-        </div>
-        <div>
-          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 mb-1">
-            Vitrine Protegida VIP
-          </span>
-          <h2 class="text-base sm:text-lg font-bold text-white">
-            Estas fotos e vídeos vão aparecer exclusivamente para seus assinantes
-          </h2>
-          <p class="text-xs sm:text-sm text-zinc-300 mt-1">
-            Envie seus vídeos e fotos direto para a nuvem sem travar o servidor. Assim que o cliente assinar seu plano mensal via Pix, todo o conteúdo marcado como <strong>Incluso na Assinatura</strong> é liberado automaticamente para ele.
-          </p>
-        </div>
-      </div>
-      <div class="shrink-0 bg-zinc-950/70 border border-zinc-800 rounded-xl px-4 py-2.5 text-left sm:text-right w-full sm:w-auto">
-        <div class="text-[11px] text-zinc-400">Valor da sua assinatura</div>
-        <div class="text-lg font-extrabold text-emerald-400" id="monthlyPriceLabel">R$ 25,99/mês</div>
+  <main class="container">
+    <!-- Conteúdo (estilo Todos / Publicações / Chat com grelha 2x2 e contadores) -->
+    <section>
+      <h2 class="section-heading">Conteúdo</h2>
+      <div class="acervo-stack">
+        <button type="button" id="tileAll" class="acervo-tile active" onclick="selecionarSecaoAcervo('all')">
+          <div class="acervo-left">
+            <div class="mosaic-2x2" id="mosaicAll"></div>
+            <div>
+              <div class="acervo-title">Todos</div>
+              <div class="acervo-counts">
+                <span>🖼 <strong id="countAllPhotos">0</strong></span>
+                <span>🎬 <strong id="countAllVideos">0</strong></span>
+              </div>
+            </div>
+          </div>
+          <span class="acervo-chevron">›</span>
+        </button>
+
+        <button type="button" id="tileSubs" class="acervo-tile" onclick="selecionarSecaoAcervo('subs')">
+          <div class="acervo-left">
+            <div class="mosaic-2x2" id="mosaicSubs"></div>
+            <div>
+              <div class="acervo-title">Publicações VIP</div>
+              <div class="acervo-counts">
+                <span>🖼 <strong id="countSubsPhotos">0</strong></span>
+                <span>🎬 <strong id="countSubsVideos">0</strong></span>
+              </div>
+            </div>
+          </div>
+          <span class="acervo-chevron">›</span>
+        </button>
+
+        <button type="button" id="tilePpv" class="acervo-tile" onclick="selecionarSecaoAcervo('ppv')">
+          <div class="acervo-left">
+            <div class="mosaic-2x2" id="mosaicPpv"></div>
+            <div>
+              <div class="acervo-title">Avulsos (1x)</div>
+              <div class="acervo-counts">
+                <span>🖼 <strong id="countPpvPhotos">0</strong></span>
+                <span>🎬 <strong id="countPpvVideos">0</strong></span>
+              </div>
+            </div>
+          </div>
+          <span class="acervo-chevron">›</span>
+        </button>
       </div>
     </section>
 
-    <!-- Box de Envio Direto de Vídeo ou Foto (R2 Presigned PUT com fallback Direct) -->
-    <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h3 class="text-sm sm:text-base font-bold text-white">📤 Enviar Novo Vídeo ou Foto para a Galeria</h3>
-          <p class="text-xs text-zinc-400">Envio direto para o storage com barra de progresso real (MP4, MOV, JPG, PNG).</p>
-        </div>
+    <!-- Coleções -->
+    <section>
+      <h2 class="section-heading">Coleções</h2>
+      <div class="search-col-wrap">
+        <span class="search-col-icon">🔍</span>
+        <input type="text" id="searchCollectionInput" class="search-col-input" placeholder="Buscar por coleção" oninput="renderizarColecoes()" />
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <button type="button" class="new-col-btn" onclick="criarNovaColecao()">
+        <div class="new-col-box">+</div>
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Tipo de Acesso</label>
-          <select id="uploadAccessType" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-white focus:border-pink-500 outline-none">
+          <div style="font-size:14px;font-weight:700;">Nova coleção</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Toque para criar</div>
+        </div>
+      </button>
+      <div id="collectionsChips" class="collections-chips"></div>
+    </section>
+
+    <!-- Banner de Aviso -->
+    <section class="banner-vip">
+      <div style="max-width:620px;">
+        <span style="display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;background:rgba(225,91,100,0.2);color:#fda4af;padding:2px 8px;border-radius:6px;margin-bottom:6px;">
+          Vitrine Protegida VIP
+        </span>
+        <h2 style="font-size:16px;font-weight:800;">Estas fotos e vídeos vão aparecer exclusivamente para os seus assinantes</h2>
+        <p style="font-size:12px;color:#d1d5db;margin-top:4px;line-height:1.45;">
+          Envie vídeos e fotos direto para a nuvem sem travar o servidor. Assim que o cliente assinar o plano mensal via Pix, o conteúdo marcado como <strong>Exclusivo Assinantes</strong> é liberado automaticamente.
+        </p>
+      </div>
+      <div class="price-pill">
+        <div style="font-size:11px;color:var(--muted);">Valor da sua assinatura</div>
+        <div style="font-size:18px;font-weight:800;color:var(--green);margin-top:2px;" id="monthlyPriceLabel">R$ 25,99/mês</div>
+      </div>
+    </section>
+
+    <!-- Box de Envio Direto -->
+    <section class="glass-card">
+      <h3 style="font-size:15px;font-weight:800;">📤 Enviar Novo Vídeo ou Foto para a Galeria</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:2px;">Envio direto para o storage com barra de progresso real (MP4, MOV, JPG, PNG).</p>
+
+      <div class="form-3col">
+        <div>
+          <label class="lbl" for="uploadAccessType">Tipo de Acesso</label>
+          <select id="uploadAccessType" class="inp">
             <option value="subscriber">🔒 Exclusivo Assinantes (Incluso)</option>
             <option value="ppv">💎 Conteúdo Avulso (Compra 1x)</option>
           </select>
         </div>
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Legenda / Título</label>
-          <input id="uploadCaption" type="text" placeholder="Ex: Ensaio exclusivo no quarto 🔥" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-white focus:border-pink-500 outline-none" />
+          <label class="lbl" for="uploadCaption">Legenda / Título</label>
+          <input id="uploadCaption" type="text" class="inp" placeholder="Ex: Ensaio exclusivo no quarto 🔥" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Valor Avulso (R$ opcional)</label>
-          <input id="uploadPrice" type="text" inputmode="decimal" placeholder="Ex: 19,90 (ou 0,00)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-white focus:border-pink-500 outline-none" />
+          <label class="lbl" for="uploadPrice">Valor Avulso (R$ opcional)</label>
+          <input id="uploadPrice" type="text" inputmode="decimal" class="inp" placeholder="Ex: 19,90 (ou 0,00)" />
         </div>
       </div>
 
-      <div id="dropZone" onclick="document.getElementById('galleryMediaInput').click()" class="border-2 border-dashed border-pink-500/40 hover:border-pink-400 bg-zinc-950/60 rounded-2xl p-6 text-center cursor-pointer transition">
-        <div class="text-2xl mb-1">🎬📷</div>
-        <div class="text-sm font-bold text-white">Toque aqui para escolher um Vídeo ou Foto</div>
-        <div class="text-xs text-zinc-400 mt-0.5">Formatos aceitos: MP4, MOV, WEBM, JPG, PNG</div>
+      <div id="dropZone" onclick="document.getElementById('galleryMediaInput').click()" class="drop-area">
+        <div style="font-size:22px;margin-bottom:4px;">🎬📷</div>
+        <div style="font-size:13.5px;font-weight:800;">Toque aqui para escolher um Vídeo ou Foto</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Formatos aceites: MP4, MOV, WEBM, JPG, PNG</div>
         <input id="galleryMediaInput" type="file" accept="image/*,video/*" class="hidden" onchange="handleMediaFileSelected(this.files[0]); this.value='';" />
       </div>
 
-      <!-- Barra de Progresso do Upload -->
-      <div id="uploadProgressBox" class="hidden bg-zinc-950/90 border border-zinc-800 rounded-xl p-3.5 space-y-2">
-        <div class="flex items-center justify-between text-xs font-semibold">
-          <span id="uploadProgressText" class="text-pink-300">Preparando envio...</span>
-          <span id="uploadProgressPercent" class="text-emerald-400">0%</span>
+      <div id="uploadProgressBox" class="progress-wrap hidden">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+          <span id="uploadProgressText" style="color:#fda4af;">A preparar envio...</span>
+          <span id="uploadProgressPercent" style="color:var(--green);">0%</span>
         </div>
-        <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
-          <div id="uploadProgressBar" class="h-full bg-gradient-to-r from-pink-500 via-fuchsia-500 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+        <div class="progress-track">
+          <div id="uploadProgressBar" class="progress-fill"></div>
         </div>
       </div>
     </section>
 
     <!-- Resumo Financeiro -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs text-zinc-400">Saldo na Conta</div>
-        <div class="text-2xl font-extrabold text-emerald-400 mt-1" id="totalAll">R$ 0,00</div>
-        <div class="text-[11px] text-zinc-500 mt-1">Assinaturas + Vendas Avulsas (PPV)</div>
+    <section class="kpi-3">
+      <div class="glass-card">
+        <div style="font-size:11.5px;color:var(--muted);">Saldo na Conta</div>
+        <div style="font-size:22px;font-weight:800;color:var(--green);margin-top:4px;" id="totalAll">R$ 0,00</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">Assinaturas + Vendas Avulsas (PPV)</div>
       </div>
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs text-zinc-400">Assinaturas Mensais</div>
-        <div class="text-2xl font-extrabold text-pink-400 mt-1" id="totalSubs">R$ 0,00</div>
-        <div class="text-[11px] text-zinc-400 mt-1"><span id="countSubs">0</span> assinantes pagos</div>
+      <div class="glass-card">
+        <div style="font-size:11.5px;color:var(--muted);">Assinaturas Mensais</div>
+        <div style="font-size:22px;font-weight:800;color:#fda4af;margin-top:4px;" id="totalSubs">R$ 0,00</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;"><span id="countSubs">0</span> assinantes pagos</div>
       </div>
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs text-zinc-400">Conteúdos Avulsos (1x)</div>
-        <div class="text-2xl font-extrabold text-purple-400 mt-1" id="totalPpv">R$ 0,00</div>
-        <div class="text-[11px] text-zinc-400 mt-1"><span id="countPpv">0</span> desbloqueios pagos</div>
+      <div class="glass-card">
+        <div style="font-size:11.5px;color:var(--muted);">Conteúdos Avulsos (1x)</div>
+        <div style="font-size:22px;font-weight:800;color:#c084fc;margin-top:4px;" id="totalPpv">R$ 0,00</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;"><span id="countPpv">0</span> desbloqueios pagos</div>
       </div>
     </section>
 
-    <!-- Lista de Clientes que Compraram (Logo no topo, antes das mídias) -->
-    <section class="glass-card rounded-2xl p-4 sm:p-5">
-      <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+    <!-- Clientes que Compraram -->
+    <section class="glass-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <h3 class="text-sm sm:text-base font-bold text-white">🧾 Clientes que Compraram (Assinaturas & Avulsos)</h3>
-          <p class="text-xs text-zinc-400">Nome do cliente, ID do fã, o que foi comprado e o valor aprovado via Pix.</p>
+          <h3 style="font-size:15px;font-weight:800;">🧾 Clientes que Compraram (Assinaturas & Avulsos)</h3>
+          <p style="font-size:12px;color:var(--muted);">Nome do cliente, ID do fã, o que foi comprado e o valor aprovado via Pix.</p>
         </div>
-        <button onclick="loadAllData()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 transition">
-          ↻ Atualizar
-        </button>
+        <button type="button" onclick="loadAllData()" class="top-btn">↻ Atualizar</button>
       </div>
-      <div class="overflow-x-auto max-h-[380px] overflow-y-auto rounded-xl border border-zinc-800/70">
-        <table class="w-full text-left border-collapse">
-          <thead class="sticky top-0 bg-zinc-950/95 z-10">
-            <tr class="border-b border-zinc-800 text-[11px] uppercase text-zinc-400">
-              <th class="py-2.5 px-3">Cliente & ID</th>
-              <th class="py-2.5 px-3">O que Comprou</th>
-              <th class="py-2.5 px-3">Tipo</th>
-              <th class="py-2.5 px-3">Valor</th>
-              <th class="py-2.5 px-3 text-right">Data</th>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente & ID</th>
+              <th>O que Comprou</th>
+              <th>Tipo</th>
+              <th>Valor</th>
+              <th style="text-align:right;">Data</th>
             </tr>
           </thead>
-          <tbody id="buyersTableBody" class="divide-y divide-zinc-800/70 text-xs">
+          <tbody id="buyersTableBody">
             <tr>
-              <td colspan="5" class="py-6 text-center text-zinc-500">Nenhuma compra registrada ainda.</td>
+              <td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">Nenhuma compra registrada ainda.</td>
             </tr>
           </tbody>
         </table>
@@ -165,25 +703,48 @@
     </section>
 
     <!-- Filtros rápidos da Galeria -->
-    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-      <div class="flex items-center gap-2">
-        <button onclick="setFilter('subs')" id="btnFilterSubs" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-600 text-white transition">
+    <div class="filter-toolbar">
+      <div class="filter-btns">
+        <button type="button" onclick="setFilter('subs')" id="btnFilterSubs" class="f-btn active">
           🔒 Exclusivos Assinantes (<span id="countOnlySubs">0</span>)
         </button>
-        <button onclick="setFilter('all')" id="btnFilterAll" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
+        <button type="button" onclick="setFilter('all')" id="btnFilterAll" class="f-btn">
           Todos os Posts (<span id="countAllPosts">0</span>)
         </button>
       </div>
-      <div class="text-xs text-zinc-400" id="publicLinkBox"></div>
+      <div style="font-size:12px;color:var(--muted);" id="publicLinkBox"></div>
     </div>
 
-    <!-- Grid da Galeria -->
-    <section id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div class="col-span-full text-center py-12 text-zinc-500 text-sm">
-        Carregando suas fotos e vídeos exclusivos...
+    <!-- Grade da Galeria -->
+    <section id="galleryGrid" class="media-grid">
+      <div style="grid-column:1/-1;text-align:center;padding:36px 12px;color:var(--muted);font-size:13px;">
+        A carregar as suas fotos e vídeos exclusivos...
       </div>
     </section>
   </main>
+
+  <nav class="bottom-nav" aria-label="Navegação inferior">
+    <a href="/vitrine" class="bnav-item">
+      <span class="b-icon">⌂</span>
+      <span>Home</span>
+    </a>
+    <a href="/financeiro" class="bnav-item">
+      <span class="b-icon">$</span>
+      <span>Vendas</span>
+    </a>
+    <button type="button" onclick="document.getElementById('galleryMediaInput').click()" class="bnav-item" style="background:none;border:none;font-family:inherit;cursor:pointer;">
+      <span class="b-icon">+</span>
+      <span>Criar</span>
+    </button>
+    <a href="/vip-mensagens" class="bnav-item">
+      <span class="b-icon">💬</span>
+      <span>Chat</span>
+    </a>
+    <a href="/vip-studio" class="bnav-item active">
+      <span class="b-icon">◉</span>
+      <span>Painel</span>
+    </a>
+  </nav>
 
   <script>
     const token =
@@ -196,6 +757,8 @@
 
     let allPosts = [];
     let currentFilter = 'subs';
+    let activeCollection = '';
+    let customCollections = [];
     let isUploading = false;
 
     function escapeHtml(str) {
@@ -225,6 +788,95 @@
       };
     }
 
+    function renderMosaic(containerId, items) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      const cells = [0, 1, 2, 3].map(idx => {
+        const item = items[idx];
+        if (!item) return `<div class="mosaic-cell"></div>`;
+        if (item.media_type === 'video') {
+          return `<div class="mosaic-cell"><video src="${escapeHtml(item.media_url)}#t=0.5" muted playsinline preload="metadata"></video></div>`;
+        }
+        return `<div class="mosaic-cell"><img src="${escapeHtml(item.media_url)}" alt="" loading="lazy" /></div>`;
+      });
+      box.innerHTML = cells.join('');
+    }
+
+    function atualizarContadoresAcervo() {
+      const subPosts = allPosts.filter(p => p.allow_subscription !== false);
+      const ppvPosts = allPosts.filter(p => p.allow_subscription === false);
+
+      const allPhotos = allPosts.filter(p => p.media_type !== 'video').length;
+      const allVideos = allPosts.filter(p => p.media_type === 'video').length;
+      const subPhotos = subPosts.filter(p => p.media_type !== 'video').length;
+      const subVideos = subPosts.filter(p => p.media_type === 'video').length;
+      const ppvPhotos = ppvPosts.filter(p => p.media_type !== 'video').length;
+      const ppvVideos = ppvPosts.filter(p => p.media_type === 'video').length;
+
+      document.getElementById('countAllPhotos').textContent = allPhotos;
+      document.getElementById('countAllVideos').textContent = allVideos;
+      document.getElementById('countSubsPhotos').textContent = subPhotos;
+      document.getElementById('countSubsVideos').textContent = subVideos;
+      document.getElementById('countPpvPhotos').textContent = ppvPhotos;
+      document.getElementById('countPpvVideos').textContent = ppvVideos;
+
+      renderMosaic('mosaicAll', allPosts);
+      renderMosaic('mosaicSubs', subPosts);
+      renderMosaic('mosaicPpv', ppvPosts);
+
+      const derivados = Array.from(
+        new Set(
+          allPosts
+            .map(p => String(p.caption || '').trim().split(/\s+/)[0])
+            .filter(w => w && w.length > 2)
+        )
+      ).slice(0, 6);
+      customCollections = Array.from(new Set([...customCollections, ...derivados]));
+      renderizarColecoes();
+    }
+
+    function selecionarSecaoAcervo(mode) {
+      document.getElementById('tileAll').classList.toggle('active', mode === 'all');
+      document.getElementById('tileSubs').classList.toggle('active', mode === 'subs');
+      document.getElementById('tilePpv').classList.toggle('active', mode === 'ppv');
+      setFilter(mode);
+    }
+
+    function criarNovaColecao() {
+      const nome = prompt('Nome da nova coleção:');
+      if (!nome) return;
+      const clean = nome.trim();
+      if (!clean) return;
+      if (!customCollections.includes(clean)) {
+        customCollections.unshift(clean);
+      }
+      activeCollection = clean;
+      renderizarColecoes();
+      renderGallery();
+    }
+
+    function alternarColecao(nome) {
+      activeCollection = activeCollection === nome ? '' : nome;
+      renderizarColecoes();
+      renderGallery();
+    }
+
+    function renderizarColecoes() {
+      const box = document.getElementById('collectionsChips');
+      if (!box) return;
+      const q = (document.getElementById('searchCollectionInput')?.value || '').trim().toLowerCase();
+      const lista = customCollections.filter(c => !q || c.toLowerCase().includes(q));
+      if (!lista.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = lista.map(c => `
+        <button type="button" class="col-chip ${activeCollection === c ? 'active' : ''}" onclick="alternarColecao('${escapeHtml(c).replace(/'/g, "\\'")}')">
+          ${escapeHtml(c)}
+        </button>
+      `).join('');
+    }
+
     function setProgress(visible, text, pct, isError = false) {
       const box = document.getElementById('uploadProgressBox');
       const txtEl = document.getElementById('uploadProgressText');
@@ -235,8 +887,8 @@
       box.classList.toggle('hidden', !visible);
       if (!visible) return;
 
-      txtEl.textContent = text || 'Enviando...';
-      txtEl.className = isError ? 'text-red-400' : 'text-pink-300';
+      txtEl.textContent = text || 'A enviar...';
+      txtEl.style.color = isError ? '#f87171' : '#fda4af';
       const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
       pctEl.textContent = `${safePct}%`;
       barEl.style.width = `${safePct}%`;
@@ -410,14 +1062,14 @@
         const origMb = (rawFile.size / (1024 * 1024)).toFixed(1);
 
         if (isVideo && rawFile.size > 25 * 1024 * 1024) {
-          setProgress(true, `🔒 Otimizando vídeo localmente (${origMb} MB → 1080p HD)...`, 5, false);
+          setProgress(true, `🔒 A otimizar vídeo localmente (${origMb} MB → 1080p HD)...`, 5, false);
           fileToUpload = await otimizarVideoLocalmente(rawFile, (pct) => {
-            setProgress(true, `🔒 Otimizando qualidade no aparelho (${pct}%)...`, pct, false);
+            setProgress(true, `🔒 A otimizar qualidade no aparelho (${pct}%)...`, pct, false);
           });
         }
 
         const finalMb = (fileToUpload.size / (1024 * 1024)).toFixed(1);
-        setProgress(true, `Preparando envio seguro (${finalMb} MB)...`, 5, false);
+        setProgress(true, `A preparar envio seguro (${finalMb} MB)...`, 5, false);
 
         let mediaUrlFinal = '';
         let r2KeyFinal = '';
@@ -435,7 +1087,7 @@
         });
 
         if (signRes.status === 404) {
-          setProgress(true, `⬆️ Enviando ${isVideo ? 'vídeo' : 'foto'} via servidor...`, 40, false);
+          setProgress(true, `⬆️ A enviar ${isVideo ? 'vídeo' : 'foto'} via servidor...`, 40, false);
           const base64Data = await fileToBase64(fileToUpload);
           const directRes = await fetch('/api/creator/upload-direct', {
             method: 'POST',
@@ -463,7 +1115,7 @@
           const putRes = await uploadFileToPresignedUrl(signData.uploadUrl, fileToUpload, (pct) => {
             setProgress(
               true,
-              `Enviando ${isVideo ? 'vídeo' : 'foto'} (${finalMb} MB) para nuvem privada...`,
+              `A enviar ${isVideo ? 'vídeo' : 'foto'} (${finalMb} MB) para a nuvem privada...`,
               pct,
               false
             );
@@ -477,7 +1129,7 @@
           mediaTypeFinal = signData.mediaType || mediaTypeFinal;
         }
 
-        setProgress(true, 'Salvando na galeria exclusiva...', 99, false);
+        setProgress(true, 'A guardar na galeria exclusiva...', 99, false);
 
         const postPayload = {
           mediaType: mediaTypeFinal,
@@ -502,7 +1154,7 @@
 
         if (!postRes.ok) {
           const errPost = await postRes.json().catch(() => ({}));
-          throw new Error(errPost.error || 'Erro ao salvar post na galeria');
+          throw new Error(errPost.error || 'Erro ao guardar post na galeria');
         }
 
         document.getElementById('uploadCaption').value = '';
@@ -523,12 +1175,12 @@
       currentFilter = mode;
       const btnSubs = document.getElementById('btnFilterSubs');
       const btnAll = document.getElementById('btnFilterAll');
-      if (mode === 'subs') {
-        btnSubs.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-600 text-white transition';
-        btnAll.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition';
+      if (mode === 'all') {
+        btnAll.className = 'f-btn active';
+        btnSubs.className = 'f-btn';
       } else {
-        btnAll.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-600 text-white transition';
-        btnSubs.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition';
+        btnSubs.className = 'f-btn active';
+        btnAll.className = 'f-btn';
       }
       renderGallery();
     }
@@ -536,18 +1188,24 @@
     function renderGallery() {
       const grid = document.getElementById('galleryGrid');
       const subPosts = allPosts.filter(p => p.allow_subscription !== false);
+      const ppvPosts = allPosts.filter(p => p.allow_subscription === false);
+
       document.getElementById('countOnlySubs').textContent = subPosts.length;
       document.getElementById('countAllPosts').textContent = allPosts.length;
 
-      const list = currentFilter === 'subs' ? subPosts : allPosts;
+      let list = currentFilter === 'all' ? allPosts : (currentFilter === 'ppv' ? ppvPosts : subPosts);
+      if (activeCollection) {
+        const colLower = activeCollection.toLowerCase();
+        list = list.filter(p => String(p.caption || '').toLowerCase().includes(colLower));
+      }
 
       if (!list.length) {
         grid.innerHTML = `
-          <div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-3">
-            <div class="text-3xl">📸</div>
-            <div class="text-sm font-semibold text-white">Nenhuma mídia encontrada nesta aba</div>
-            <p class="text-xs text-zinc-400 max-w-md mx-auto">
-              Use a área de envio acima para subir suas fotos e vídeos direto para a galeria de assinantes.
+          <div class="glass-card" style="grid-column:1/-1;text-align:center;padding:28px 16px;">
+            <div style="font-size:28px;margin-bottom:6px;">📸</div>
+            <div style="font-size:14px;font-weight:800;">Nenhuma mídia encontrada neste filtro</div>
+            <p style="font-size:12px;color:var(--muted);margin-top:4px;">
+              Use a área de envio acima para subir fotos e vídeos direto para o acervo.
             </p>
           </div>
         `;
@@ -560,39 +1218,30 @@
         const created = post.created_at ? new Date(post.created_at).toLocaleDateString('pt-BR') : '';
 
         return `
-          <article class="glass-card rounded-2xl overflow-hidden flex flex-col justify-between group">
+          <article class="media-card">
             <div>
-              <div class="relative aspect-[4/5] bg-zinc-900 overflow-hidden">
+              <div class="media-thumb-box">
                 ${
                   isVideo
-                    ? `<video src="${post.media_url}" poster="${post.preview_url || ''}" controls controlsList="nodownload" oncontextmenu="return false;" playsinline preload="metadata" class="w-full h-full object-cover"></video>`
-                    : `<img src="${post.media_url}" oncontextmenu="return false;" alt="Mídia VIP" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300" />`
+                    ? `<video src="${escapeHtml(post.media_url)}" poster="${escapeHtml(post.preview_url || '')}" controls controlsList="nodownload" oncontextmenu="return false;" playsinline preload="metadata"></video>`
+                    : `<img src="${escapeHtml(post.media_url)}" oncontextmenu="return false;" alt="Mídia VIP" loading="lazy" />`
                 }
-                <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isSub ? 'bg-pink-600/95 text-white' : 'bg-zinc-900/90 text-zinc-200 border border-zinc-700'}">
-                    ${isSub ? '🔒 Exclusivo Assinantes' : '💎 Somente Avulso'}
-                  </span>
-                  <span class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-black/75 text-zinc-200">
-                    ${isVideo ? '🎬 Vídeo' : '📷 Foto'}
-                  </span>
-                </div>
+                <span class="media-tag">${isSub ? '🔒 VIP' : '💎 1x'} • ${isVideo ? '🎬' : '📷'}</span>
               </div>
-              <div class="p-3.5 space-y-1.5">
-                <p class="text-xs text-zinc-200 line-clamp-2">${escapeHtml(post.caption) || '<span class="text-zinc-500 italic">Sem legenda</span>'}</p>
-                <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
-                  <span>Avulso: <strong class="text-emerald-400">${formatBRL(post.price)}</strong></span>
+              <div class="media-body">
+                <p class="media-caption">${escapeHtml(post.caption) || '<span style="color:var(--muted);font-style:italic;">Sem legenda</span>'}</p>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px;">
+                  <span>Avulso: <strong style="color:var(--green);">${formatBRL(post.price)}</strong></span>
                   <span>${created}</span>
                 </div>
               </div>
             </div>
-            <div class="px-3.5 pb-3.5 pt-2 border-t border-zinc-800/80 flex items-center justify-between">
-              <span class="text-[11px] text-pink-300 font-medium">
-                ${isSub ? 'Visível apenas para assinantes' : 'Compra única (1x)'}
-              </span>
+            <div class="media-foot">
+              <span style="color:#fda4af;font-weight:700;">${isSub ? 'Assinantes' : 'Avulso (1x)'}</span>
               ${
                 post.can_delete === false
-                  ? `<span class="text-[11px] text-zinc-500 font-medium" title="Disponível apenas nas primeiras 24h">Prazo de 24h encerrado</span>`
-                  : `<button onclick="deletePost(${post.id})" class="text-[11px] text-red-400 hover:text-red-300 font-semibold">Excluir</button>`
+                  ? `<span style="color:var(--muted);">24h encerrado</span>`
+                  : `<button type="button" onclick="deletePost(${post.id})" style="background:none;border:none;color:#f87171;font-weight:700;cursor:pointer;">Excluir</button>`
               }
             </div>
           </article>
@@ -610,6 +1259,7 @@
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
           allPosts = allPosts.filter(p => p.id !== id);
+          atualizarContadoresAcervo();
           renderGallery();
         } else {
           alert(data.error || `Não foi possível excluir a publicação (${res.status}).`);
@@ -648,7 +1298,7 @@
           document.getElementById('monthlyPriceLabel').textContent =
             formatBRL(meData.creator.vip_monthly_price || 25.99) + '/mês';
           document.getElementById('publicLinkBox').innerHTML =
-            `Página pública: <a href="/vip/${encodeURIComponent(meData.creator.slug)}" target="_blank" class="text-pink-400 underline">/vip/${escapeHtml(meData.creator.slug)}</a>`;
+            `Página pública: <a href="/vip/${encodeURIComponent(meData.creator.slug)}" target="_blank" style="color:#fda4af;text-decoration:underline;">/vip/${escapeHtml(meData.creator.slug)}</a>`;
           const pubBtn = document.getElementById('btnPublicProfile');
           if (pubBtn && meData.creator.slug) {
             pubBtn.href = '/acompanhante/' + encodeURIComponent(meData.creator.slug);
@@ -656,6 +1306,7 @@
         }
 
         allPosts = postsData.posts || [];
+        atualizarContadoresAcervo();
         renderGallery();
 
         const totals = earnData?.totals || meData.vipTotals || {};
@@ -673,30 +1324,27 @@
         const tbody = document.getElementById('buyersTableBody');
         const buyers = (earnData && (earnData.sales || earnData.recentBuyers)) || meData.vipSales || [];
         if (!buyers.length) {
-          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-zinc-500">Nenhuma compra registrada ainda.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">Nenhuma compra registrada ainda.</td></tr>`;
         } else {
           tbody.innerHTML = buyers.map(b => {
             const nick = b.fan_nickname || b.buyer_identifier || 'Cliente VIP';
             const resolvedCode = b.fan_code || ('ID-' + String(b.id || '').padStart(6, '0'));
-            const fanId = `<span class="block text-[11px] font-mono text-pink-300 mt-0.5">ID: ${escapeHtml(resolvedCode)}</span>`;
             const itemTitle = b.item_title || b.caption || b.sale_type || 'Conteúdo VIP';
             const isSub = b.sale_type === 'Assinatura';
             return `
               <tr>
-                <td class="py-2.5 px-3 font-semibold text-white">
+                <td style="font-weight:700;">
                   ${escapeHtml(nick)}
-                  ${fanId}
+                  <span style="display:block;font-size:10.5px;color:#fda4af;margin-top:2px;">ID: ${escapeHtml(resolvedCode)}</span>
                 </td>
-                <td class="py-2.5 px-3 text-zinc-200 max-w-[220px]">
-                  <span class="line-clamp-2">${escapeHtml(itemTitle)}</span>
-                </td>
-                <td class="py-2.5 px-3">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isSub ? 'bg-pink-500/20 text-pink-300' : 'bg-purple-500/20 text-purple-300'}">
+                <td>${escapeHtml(itemTitle)}</td>
+                <td>
+                  <span style="padding:2px 8px;border-radius:6px;font-size:10px;font-weight:800;background:${isSub ? 'rgba(225,91,100,0.2)' : 'rgba(147,51,234,0.2)'};color:${isSub ? '#fda4af' : '#d8b4fe'};">
                     ${escapeHtml(b.sale_type || (isSub ? 'Assinatura' : 'Avulso (PPV)'))}
                   </span>
                 </td>
-                <td class="py-2.5 px-3 text-emerald-400 font-semibold whitespace-nowrap">${formatBRL(b.price)}</td>
-                <td class="py-2.5 px-3 text-right text-zinc-400 whitespace-nowrap">${b.created_at ? new Date(b.created_at).toLocaleString('pt-BR') : '-'}</td>
+                <td style="color:var(--green);font-weight:700;white-space:nowrap;">${formatBRL(b.price)}</td>
+                <td style="text-align:right;color:var(--muted);white-space:nowrap;">${b.created_at ? new Date(b.created_at).toLocaleString('pt-BR') : '-'}</td>
               </tr>
             `;
           }).join('');

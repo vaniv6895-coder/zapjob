@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,28 +8,30 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #070709;
-      --surface: #101014;
-      --elevated: #17171e;
+      --bg: #0b0b0e;
+      --surface: #141418;
+      --elevated: #1b1b22;
       --border: rgba(255, 255, 255, 0.08);
       --border-hover: rgba(255, 255, 255, 0.18);
-      --pink: #e11d48;
+      --pink: #f43f5e;
+      --pink-soft: rgba(244, 63, 94, 0.15);
       --purple: #9333ea;
       --orange: #f97316;
       --green: #10b981;
-      --text: #fafafa;
-      --muted: #a1a1aa;
+      --text: #f5f5f7;
+      --muted: #9ca3af;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { max-width: 100%; overflow-x: hidden; }
     body {
-      background: radial-gradient(circle at top right, rgba(225, 29, 72, 0.13), transparent 35%),
-                  radial-gradient(circle at top left, rgba(147, 51, 234, 0.13), transparent 35%),
-                  var(--bg);
+      background:
+        radial-gradient(circle at top right, rgba(244, 63, 94, 0.12), transparent 36%),
+        radial-gradient(circle at top left, rgba(147, 51, 234, 0.11), transparent 36%),
+        var(--bg);
       color: var(--text);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      padding-bottom: 84px;
+      padding-bottom: 92px;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -112,7 +114,7 @@
       border: none;
       color: #fff;
       justify-content: center;
-      box-shadow: 0 6px 20px rgba(225, 29, 72, 0.3);
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.28);
     }
 
     /* Navbar */
@@ -120,7 +122,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(7, 7, 9, 0.88);
+      background: rgba(11, 11, 14, 0.9);
       backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       padding: 10px 12px;
@@ -178,20 +180,20 @@
       overflow: hidden;
       background: var(--surface);
       border: 1px solid var(--border);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-      margin-bottom: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      margin-bottom: 14px;
     }
-    .vip-cover { height: 140px; width: 100%; position: relative; background: linear-gradient(135deg, #2b0918, #190d2e); }
-    @media(min-width: 640px) { .vip-cover { height: 160px; } }
+    .vip-cover { height: 136px; width: 100%; position: relative; background: linear-gradient(135deg, #2b0918, #190d2e); }
+    @media(min-width: 640px) { .vip-cover { height: 158px; } }
     .vip-cover img,
     .vip-cover video { width: 100%; height: 100%; object-fit: cover; opacity: 0.88; display: block; }
-    .vip-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,7,9,0.15) 0%, rgba(16,16,20,0.98) 100%); pointer-events: none; }
+    .vip-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,11,14,0.15) 0%, rgba(20,20,24,0.98) 100%); pointer-events: none; }
     .btn-change-cover {
       position: absolute;
       top: 10px;
       right: 10px;
       z-index: 5;
-      background: rgba(9, 9, 11, 0.8);
+      background: rgba(11, 11, 14, 0.82);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255,255,255,0.2);
       color: #fff;
@@ -206,7 +208,7 @@
       top: 10px;
       right: 148px;
       z-index: 5;
-      background: rgba(225, 29, 72, 0.85);
+      background: rgba(244, 63, 94, 0.88);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255,255,255,0.25);
       color: #fff;
@@ -218,7 +220,7 @@
     }
     .vip-hero-body {
       padding: 0 14px 16px;
-      margin-top: -40px;
+      margin-top: -38px;
       position: relative;
       z-index: 5;
       display: flex;
@@ -240,8 +242,8 @@
     .vip-identity { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
     .vip-avatar-box {
       position: relative;
-      width: 78px;
-      height: 78px;
+      width: 76px;
+      height: 76px;
       border-radius: 50%;
       padding: 3px;
       background: linear-gradient(135deg, var(--pink), var(--purple), var(--orange));
@@ -269,8 +271,8 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      background: rgba(225, 29, 72, 0.16);
-      border: 1px solid rgba(225, 29, 72, 0.35);
+      background: var(--pink-soft);
+      border: 1px solid rgba(244, 63, 94, 0.35);
       color: #fda4af;
       font-size: 10px;
       font-weight: 800;
@@ -292,6 +294,65 @@
       text-decoration: none;
       text-align: center;
       cursor: pointer;
+    }
+
+    /* Grade de Cartões Rápidos (estilo painel mobile de criadora) */
+    .quick-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media(min-width: 720px) {
+      .quick-cards-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    }
+    .qc-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .qc-card:hover {
+      background: var(--elevated);
+      border-color: var(--border-hover);
+    }
+    .qc-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .qc-icon {
+      color: var(--pink);
+      font-size: 15px;
+      line-height: 1;
+    }
+    .qc-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .qc-badge {
+      position: absolute;
+      top: -6px;
+      right: 10px;
+      background: var(--pink);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
     }
 
     /* KPIs */
@@ -332,7 +393,7 @@
     .stab.active {
       background: linear-gradient(135deg, var(--pink), var(--purple));
       color: #fff;
-      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.32);
+      box-shadow: 0 6px 18px rgba(244, 63, 94, 0.28);
     }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
@@ -372,7 +433,7 @@
     label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
     input, select, textarea {
       width: 100%;
-      background: #0a0a0d;
+      background: #0c0c10;
       border: 1px solid var(--border);
       border-radius: 11px;
       padding: 10px 12px;
@@ -385,11 +446,11 @@
 
     /* Prévia ao Vivo */
     .live-preview-shell {
-      background: #09090c;
+      background: #0c0c10;
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 20px;
       overflow: hidden;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
     }
     .lp-topbar {
       background: rgba(255,255,255,0.03);
@@ -408,14 +469,14 @@
     .lp-cover { height: 105px; position: relative; background: #1a1025; }
     .lp-cover img,
     .lp-cover video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .lp-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, #09090c 100%); pointer-events: none; }
+    .lp-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, #0c0c10 100%); pointer-events: none; }
     .lp-body { padding: 0 14px 16px; margin-top: -32px; position: relative; z-index: 2; }
     .lp-avatar {
       width: 60px;
       height: 60px;
       border-radius: 50%;
       object-fit: cover;
-      border: 3px solid #09090c;
+      border: 3px solid #0c0c10;
       flex-shrink: 0;
     }
     .lp-bio { font-size: 12px; color: #d4d4d8; line-height: 1.5; margin: 10px 0 12px; white-space: pre-line; word-break: break-word; }
@@ -432,8 +493,8 @@
       font-size: 12px;
     }
     .lp-plan-option.featured {
-      border-color: rgba(225, 29, 72, 0.55);
-      background: linear-gradient(135deg, rgba(225,29,72,0.14), rgba(147,51,234,0.14));
+      border-color: rgba(244, 63, 94, 0.55);
+      background: linear-gradient(135deg, rgba(244,63,94,0.14), rgba(147,51,234,0.14));
     }
 
     /* Vídeos & Retenção */
@@ -477,20 +538,53 @@
       font-weight: 800;
       cursor: pointer;
       margin-top: 12px;
-      box-shadow: 0 10px 25px rgba(225, 29, 72, 0.3);
+      box-shadow: 0 10px 25px rgba(244, 63, 94, 0.28);
     }
-    .btn-del-mini { background: rgba(225, 29, 72, 0.14); border: 1px solid rgba(225, 29, 72, 0.3); color: #fda4af; border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .btn-del-mini { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.3); color: #fda4af; border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+
+    /* Barra Inferior Fixa */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: rgba(14, 14, 18, 0.96);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 7px 4px 10px;
+    }
+    .bnav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .bnav-item .b-icon { font-size: 15px; line-height: 1; }
+    .bnav-item.active { color: var(--text); }
+    .bnav-item.active .b-icon { color: var(--pink); }
 
     /* Toast de Notificação */
     .toast-upload {
       position: fixed;
-      bottom: 18px;
+      bottom: 76px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 99999;
       background: rgba(16, 16, 20, 0.96);
       backdrop-filter: blur(14px);
-      border: 1px solid rgba(225, 29, 72, 0.45);
+      border: 1px solid rgba(244, 63, 94, 0.45);
       color: #fafafa;
       padding: 11px 16px;
       border-radius: 99px;
@@ -524,9 +618,11 @@
     <button type="button" onclick="switchTab('tab-config', document.querySelectorAll('.stab')[0]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">⚙️ Planos, Bio & Prévia</button>
     <button type="button" onclick="switchTab('tab-videos', document.querySelectorAll('.stab')[1]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">🎬 Vídeos & Retenção</button>
     <button type="button" onclick="switchTab('tab-fotos', document.querySelectorAll('.stab')[2]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">📸 Fotos VIP & Galeria</button>
+    <button type="button" onclick="switchTab('tab-mensagens', document.querySelectorAll('.stab')[3]); toggleDrawer();" class="drawer-link" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;">💬 Mensagens VIP</button>
 
     <div class="drawer-label">Visualizar & Métricas</div>
     <a href="/financeiro" class="drawer-link">💸 Meu Saldo & Saques</a>
+    <a href="/minha-conta" class="drawer-link">👤 Minha Conta</a>
     <a href="/minha-conta/editar" class="drawer-link">✏️ Voltar para Editar Perfil</a>
     <a id="drawerVerVipLink" href="/vitrine" onclick="abrirPaginaVipModelo(event)" class="drawer-link">👁️ Ver Página VIP ao Vivo</a>
     <a href="/dasbormodelo" class="drawer-link">📊 Desempenho & Retenção</a>
@@ -548,8 +644,8 @@
         <div class="brand-pill">💎 CLUBE <span>VIP STUDIO</span></div>
       </div>
       <div class="nav-actions">
-        <a href="/galeria-assinantes" class="nav-back">🖼️ Galeria</a>
-        <a href="/vip-mensagens" class="nav-back">💬 Mensagens</a>
+        <a href="/galeria-assinantes" class="nav-back">🖼️ Acervo</a>
+        <a href="/vip-mensagens" class="nav-back">💬 Chat</a>
         <a id="navVerVipBtn" href="/vitrine" onclick="abrirPaginaVipModelo(event)" class="nav-back">👁️ Ver VIP</a>
       </div>
     </div>
@@ -573,12 +669,36 @@
           </div>
           <div style="min-width:0;">
             <span class="vip-badge-tag">✨ CRIADORA CLUBE VIP</span>
-            <h1 class="vip-name" id="heroStageName">Carregando...</h1>
+            <h1 class="vip-name" id="heroStageName">A carregar...</h1>
             <p class="vip-sub" id="heroBioPreview">Gerencie planos, bio, mídias e retenção</p>
           </div>
         </div>
         <a id="btnVerClubePublico" href="/vitrine" onclick="abrirPaginaVipModelo(event)" class="btn-view-vip-page">👁️ Ver Página VIP</a>
       </div>
+    </section>
+
+    <!-- Grade de Cartões Rápidos -->
+    <section class="quick-cards-grid" aria-label="Atalhos rápidos do estúdio">
+      <a href="/financeiro" class="qc-card">
+        <div class="qc-head"><span class="qc-icon">$</span><span>Sacar saldo</span></div>
+        <p class="qc-desc">Gerencie saques e saldo disponível via Pix</p>
+      </a>
+
+      <button type="button" class="qc-card" onclick="switchTab('tab-config', document.querySelectorAll('.stab')[0])">
+        <span class="qc-badge">VIP</span>
+        <div class="qc-head"><span class="qc-icon">✦</span><span>Planos & Bio</span></div>
+        <p class="qc-desc">Ajuste preços, moeda e prévia do assinante</p>
+      </button>
+
+      <a href="/galeria-assinantes" class="qc-card">
+        <div class="qc-head"><span class="qc-icon">🗂</span><span>Acervo</span></div>
+        <p class="qc-desc">Envie e gerencie fotos e vídeos exclusivos</p>
+      </a>
+
+      <button type="button" class="qc-card" onclick="switchTab('tab-mensagens', document.querySelectorAll('.stab')[3])">
+        <div class="qc-head"><span class="qc-icon">💬</span><span>Mensagens</span></div>
+        <p class="qc-desc">Veja quem falou com você e responda</p>
+      </button>
     </section>
 
     <!-- KPIs -->
@@ -720,7 +840,7 @@
             <div class="lp-body">
               <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <img id="lpAvatarImg" class="lp-avatar" src="https://placehold.co/200x200/17171e/fff?text=VIP" alt="" />
-                <span style="font-size:11px;color:#fda4af;font-weight:700;background:rgba(225,29,72,0.15);padding:4px 10px;border-radius:99px;" id="lpMediaCount">0 vídeos • 0 fotos</span>
+                <span style="font-size:11px;color:#fda4af;font-weight:700;background:rgba(244,63,94,0.15);padding:4px 10px;border-radius:99px;" id="lpMediaCount">0 vídeos • 0 fotos</span>
               </div>
               <div style="margin-top:8px;">
                 <strong id="lpNameText" style="font-size:16px;display:block;">Modelo VIP</strong>
@@ -780,11 +900,34 @@
           </div>
         </div>
         <div id="vipMessagesList" style="display:flex;flex-direction:column;gap:12px;">
-          <p style="font-size:13px;color:var(--muted);">Carregando mensagens...</p>
+          <p style="font-size:13px;color:var(--muted);">A carregar mensagens...</p>
         </div>
       </div>
     </div>
   </main>
+
+  <nav class="bottom-nav" aria-label="Navegação inferior do estúdio">
+    <a href="/vitrine" class="bnav-item">
+      <span class="b-icon">⌂</span>
+      <span>Vitrine</span>
+    </a>
+    <a href="/financeiro" class="bnav-item">
+      <span class="b-icon">$</span>
+      <span>Vendas</span>
+    </a>
+    <a href="/galeria-assinantes" class="bnav-item">
+      <span class="b-icon">+</span>
+      <span>Acervo</span>
+    </a>
+    <button type="button" class="bnav-item" onclick="switchTab('tab-mensagens', document.querySelectorAll('.stab')[3])">
+      <span class="b-icon">💬</span>
+      <span>Chat</span>
+    </button>
+    <a href="/minha-conta" class="bnav-item active">
+      <span class="b-icon">◉</span>
+      <span>Studio</span>
+    </a>
+  </nav>
 
   <div id="uploadToast" class="toast-upload" role="status" aria-live="polite"></div>
 
@@ -902,7 +1045,7 @@
           ? 'rgba(16, 185, 129, 0.55)'
           : tipo === 'err'
           ? 'rgba(239, 68, 68, 0.6)'
-          : 'rgba(225, 29, 72, 0.5)';
+          : 'rgba(244, 63, 94, 0.5)';
       toast.classList.add('show');
 
       clearTimeout(toastTimer);
@@ -996,6 +1139,8 @@
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       if (btn) btn.classList.add('active');
       document.getElementById(tabId).classList.add('active');
+      const targetPane = document.getElementById(tabId);
+      if (targetPane) targetPane.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function readPlansForm() {
@@ -1168,7 +1313,7 @@
                   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                     <div style="min-width:0;">
                       <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.caption || 'Vídeo VIP'}</div>
-                      <span style="display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;margin-top:3px;background:${isVip ? 'rgba(225,29,72,0.18);color:#fda4af' : 'rgba(16,185,129,0.16);color:#6ee7b7'};">${isVip ? '💎 VIP' : '🌐 Público'}</span>
+                      <span style="display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;margin-top:3px;background:${isVip ? 'rgba(244,63,94,0.18);color:#fda4af' : 'rgba(16,185,129,0.16);color:#6ee7b7'};">${isVip ? '💎 VIP' : '🌐 Público'}</span>
                     </div>
                     <button type="button" class="btn-del-mini" onclick="removerMidia(${v.id})">Excluir</button>
                   </div>
@@ -1219,12 +1364,12 @@
       box.innerHTML = msgs.map(m => {
         const dt = m.created_at ? new Date(m.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
         return `
-          <div style="background:var(--elevated);border:1px solid ${m.is_read ? 'var(--border)' : 'rgba(225,29,72,0.45)'};border-radius:14px;padding:14px;">
+          <div style="background:var(--elevated);border:1px solid ${m.is_read ? 'var(--border)' : 'rgba(244,63,94,0.45)'};border-radius:14px;padding:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
               <div>
                 <strong style="font-size:13.5px;color:#fff;">${m.subscriber_name || 'Assinante VIP'}</strong>
                 <span style="font-size:11px;color:var(--muted);margin-left:6px;">${m.subscriber_contact || ''}</span>
-                ${!m.is_read ? '<span style="background:rgba(225,29,72,0.2);color:#fda4af;font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;margin-left:6px;">NOVA</span>' : ''}
+                ${!m.is_read ? '<span style="background:rgba(244,63,94,0.2);color:#fda4af;font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;margin-left:6px;">NOVA</span>' : ''}
               </div>
               <span style="font-size:11px;color:var(--muted);">${dt}</span>
             </div>
