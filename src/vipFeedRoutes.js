@@ -457,6 +457,8 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       return reply.status(400).send({ ok: false, error: 'ID de publicação inválido.' });
     }
 
+
+
     try {
       const checkRes = await pool.query(
         `SELECT id,
@@ -490,6 +492,53 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       return reply.status(500).send({ ok: false, error: 'Erro ao excluir publicação.' });
     }
   });
+
+  app.put('/api/portal/vip/posts/:id', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    const postId = Number(req.params.id);
+    if (!Number.isInteger(postId) || postId <= 0) {
+      return reply.status(400).send({ ok: false, error: 'ID de publicação inválido.' });
+    }
+
+    const rawCaption = req.body?.caption;
+    const cleanCaption = sanitizePlainText(rawCaption, 400);
+
+    try {
+      const checkRes = await pool.query(
+        `SELECT id,
+                (COALESCE(created_at, NOW()) >= NOW() - INTERVAL '24 hours') AS can_edit
+         FROM vip_posts
+         WHERE id = $1 AND creator_id = $2
+         LIMIT 1`,
+        [postId, req.creator.id]
+      );
+
+      const post = checkRes.rows[0];
+      if (!post) {
+        return reply.status(404).send({ ok: false, error: 'Publicação não encontrada na sua conta.' });
+      }
+
+      if (!post.can_edit) {
+        return reply.status(403).send({
+          ok: false,
+          error: 'O prazo de 24 horas para editar/comentar esta publicação já encerrou.',
+        });
+      }
+
+      const updated = await pool.query(
+        `UPDATE vip_posts
+         SET caption = $1
+         WHERE id = $2 AND creator_id = $3
+         RETURNING *, (COALESCE(created_at, NOW()) >= NOW() - INTERVAL '24 hours') AS can_delete`,
+        [cleanCaption || null, postId, req.creator.id]
+      );
+
+      return reply.send({ ok: true, post: updated.rows[0] });
+    } catch (err) {
+      app.log.error(err, '[VIP] Erro ao editar legenda da publicação');
+      return reply.status(500).send({ ok: false, error: 'Erro ao salvar comentário/legenda.' });
+    }
+  });
+  
 
   const handleGetCreatorVipMessages = async (req, reply) => {
     try {
