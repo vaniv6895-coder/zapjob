@@ -692,105 +692,132 @@ export function registerPortalRoutes(app) {
   });
 
   app.post('/api/portal/admin/ai-gmail/send', async (req, reply) => {
-    const { creatorIds = [], campaignType = 'boost', customPrompt = '', dryRun = false } = req.body || {};
+    try {
+      const { creatorIds = [], campaignType = 'boost', customPrompt = '', dryRun = false } = req.body || {};
 
-    if (!Array.isArray(creatorIds) || creatorIds.length === 0) {
-      return reply.status(400).send({ error: 'Selecione ao menos uma modelo.' });
-    }
+      if (!Array.isArray(creatorIds) || creatorIds.length === 0) {
+        return reply.status(400).send({ error: 'Selecione ao menos uma modelo.' });
+      }
 
-    const gmailUser = String(process.env.GMAIL_USER || '').trim();
-    const gmailPass = String(process.env.GMAIL_APP_PASSWORD || '').trim();
+      const gmailUser = String(process.env.GMAIL_USER || '').trim();
+      const gmailPass = String(process.env.GMAIL_APP_PASSWORD || '').trim();
 
-    if (!dryRun && (!gmailUser || !gmailPass)) {
-      return reply.status(503).send({
-        error: 'Configure GMAIL_USER e GMAIL_APP_PASSWORD nas variáveis do Railway antes de disparar.',
-      });
-    }
+      if (!dryRun && (!gmailUser || !gmailPass)) {
+        return reply.status(503).send({
+          error: 'Configure GMAIL_USER e GMAIL_APP_PASSWORD nas variáveis do Railway antes de disparar.',
+        });
+      }
 
-    const creatorsRes = await pool.query(
-      `SELECT id, stage_name, email, city, state, tier, COALESCE(views_count, 0)::int AS views_count
-       FROM creator_accounts
-       WHERE id = ANY($1::int[])`,
-      [creatorIds.map(Number)]
-    );
+      const validIds = creatorIds.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+      if (validIds.length === 0) {
+        return reply.status(400).send({ error: 'IDs de modelos inválidos.' });
+      }
 
-    const studioUrl = `${(process.env.PUBLIC_URL || 'https://zapjob-production.up.railway.app').replace(/\/$/, '')}/minha-conta`;
+      const creatorsRes = await pool.query(
+        `SELECT *
+         FROM creator_accounts
+         WHERE id = ANY($1::int[])`,
+        [validIds]
+      );
 
-    async function gerarCopyIA(creator) {
-      const geminiKey = process.env.GEMINI_API_KEY;
-      const goalMap = {
-        boost: 'convidar a modelo a ativar o Destaque VIP/Diamante para voltar ao topo da vitrine e receber mais contatos no WhatsApp',
-        onboarding: 'dar boas-vindas e incentivar a completar fotos/vídeos e verificação facial para liberar o perfil na vitrine',
-        reactivation: 'reativar uma modelo inativa mostrando que há buscas na cidade dela',
-      };
-      const objetivo = goalMap[campaignType] || goalMap.boost;
+      if (creatorsRes.rows.length === 0) {
+        return reply.status(404).send({ error: 'Nenhuma modelo encontrada para os IDs selecionados.' });
+      }
 
-      if (geminiKey) {
-        try {
-          const prompt = `Você é o gerente de sucesso de criadoras da plataforma ${BRAND_NAME}.
-Escreva um e-mail curto, elegante, direto e persuasivo em português para ${creator.stage_name} (${creator.city}-${creator.state}), que teve ${creator.views_count} visualizações no perfil.
+      const studioUrl = `${(process.env.PUBLIC_URL || 'https://zapjob-production.up.railway.app').replace(/\/$/, '')}/minha-conta`;
+
+      async function gerarCopyIA(creator) {
+        const geminiKey = process.env.GEMINI_API_KEY;
+        const stageName = creator.stage_name || creator.name || 'Modelo';
+        const cityLabel = creator.city || 'sua cidade';
+        const stateLabel = creator.state ? `-${creator.state}` : '';
+        const viewsCount = Number(creator.views_count || 0);
+
+        const goalMap = {
+          boost: 'convidar a modelo a ativar o Destaque VIP/Diamante para voltar ao topo da vitrine e receber mais contatos no WhatsApp',
+          onboarding: 'dar boas-vindas e incentivar a completar fotos/vídeos e verificação facial para ativar o anúncio na vitrine',
+          reactivation: 'reativar uma modelo inativa mostrando que há buscas na cidade dela',
+        };
+        const objetivo = goalMap[campaignType] || goalMap.boost;
+
+        if (geminiKey) {
+          try {
+            const prompt = `Você é o gerente de sucesso de criadoras da plataforma ${BRAND_NAME}.
+Escreva um e-mail curto, elegante, direto e persuasivo em português para ${stageName} (${cityLabel}${stateLabel}), que teve ${viewsCount} visualizações no perfil.
 Objetivo: ${objetivo}.
 ${customPrompt ? `Instrução extra do admin: ${customPrompt}` : ''}
 Inclua este link de acesso: ${studioUrl}
 Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (use quebras de linha \\n no body, sem markdown).`;
 
-          const aiRes = await axios.post(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-            { contents: [{ parts: [{ text: prompt }] }] },
-            { timeout: 12000 }
-          );
-          const raw = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const cleaned = raw.replace(/```json|```/gi, '').trim();
-          const parsed = JSON.parse(cleaned);
-          if (parsed.subject && parsed.body) return parsed;
-        } catch {}
+            const aiRes = await axios.post(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+              { contents: [{ parts: [{ text: prompt }] }] },
+              { timeout: 12000 }
+            );
+            const raw = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const cleaned = raw.replace(/```json|```/gi, '').trim();
+            const parsed = JSON.parse(cleaned);
+            if (parsed.subject && parsed.body) return parsed;
+          } catch {}
+        }
+
+        if (campaignType === 'onboarding') {
+          return {
+            subject: `${stageName}, falta 1 passo para ativar seu anúncio na vitrine 🔥`,
+            body: `Oi ${stageName}, tudo bem?\n\nVimos que você iniciou seu cadastro no ${BRAND_NAME}${creator.city ? ` em ${cityLabel}` : ''}, mas seu anúncio ainda não está ativo na vitrine.\n\nComplete suas fotos e envie o vídeo rápido de verificação para liberar seu perfil e começar a receber contatos no WhatsApp:\n${studioUrl}\n\nQualquer dúvida, responda este e-mail!\nEquipe ${BRAND_NAME}`,
+          };
+        }
+
+        return {
+          subject: `${stageName}, seu perfil em ${cityLabel} está recebendo buscas 🔥`,
+          body: `Oi ${stageName}, tudo bem?\n\nNotamos que visitantes em ${cityLabel}${stateLabel} estão procurando perfis como o seu na vitrine do ${BRAND_NAME}.\n\nAtive agora o Destaque VIP no seu painel para ficar na 1ª linha e multiplicar seus cliques no WhatsApp:\n${studioUrl}\n\nQualquer dúvida, responda este e-mail!\nEquipe ${BRAND_NAME}`,
+        };
       }
 
-      return {
-        subject: `${creator.stage_name}, seu perfil em ${creator.city} está recebendo buscas 🔥`,
-        body: `Oi ${creator.stage_name}, tudo bem?\n\nNotamos que visitantes em ${creator.city}-${creator.state} estão procurando perfis como o seu na vitrine do ${BRAND_NAME}.\n\nAtive agora o Destaque VIP no seu painel para ficar na 1ª linha e multiplicar seus cliques no WhatsApp:\n${studioUrl}\n\nQualquer dúvida, responda este e-mail!\nEquipe ${BRAND_NAME}`,
-      };
-    }
-
-    if (dryRun) {
-      const sample = creatorsRes.rows[0];
-      const preview = await gerarCopyIA(sample);
-      return reply.send({ ok: true, preview, recipient: sample });
-    }
-
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: { user: gmailUser, pass: gmailPass },
-    });
-
-    const results = [];
-    for (const c of creatorsRes.rows) {
-      const copy = await gerarCopyIA(c);
-      try {
-        await transporter.sendMail({
-          from: `"${BRAND_NAME}" <${gmailUser}>`,
-          to: c.email,
-          subject: copy.subject,
-          text: copy.body,
-        });
-
-        await pool.query(
-          `INSERT INTO ai_email_campaigns (creator_id, recipient_email, stage_name, campaign_type, subject, body, status)
-           VALUES ($1, $2, $3, $4, $5, $6, 'sent')`,
-          [c.id, c.email, c.stage_name, campaignType, copy.subject, copy.body]
-        );
-        results.push({ id: c.id, email: c.email, status: 'sent' });
-      } catch (err) {
-        await pool.query(
-          `INSERT INTO ai_email_campaigns (creator_id, recipient_email, stage_name, campaign_type, subject, body, status, error_msg)
-           VALUES ($1, $2, $3, $4, $5, $6, 'error', $7)`,
-          [c.id, c.email, c.stage_name, campaignType, copy.subject, copy.body, String(err.message || err)]
-        );
-        results.push({ id: c.id, email: c.email, status: 'error', error: err.message });
+      if (dryRun) {
+        const sample = creatorsRes.rows[0];
+        const preview = await gerarCopyIA(sample);
+        return reply.send({ ok: true, preview, recipient: sample });
       }
-    }
 
-    return reply.send({ ok: true, results });
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: { user: gmailUser, pass: gmailPass },
+      });
+
+      const results = [];
+      for (const c of creatorsRes.rows) {
+        const stageName = c.stage_name || c.name || 'Modelo';
+        const copy = await gerarCopyIA(c);
+        try {
+          await transporter.sendMail({
+            from: `"${BRAND_NAME}" <${gmailUser}>`,
+            to: c.email,
+            subject: copy.subject,
+            text: copy.body,
+          });
+
+          await pool.query(
+            `INSERT INTO ai_email_campaigns (creator_id, recipient_email, stage_name, campaign_type, subject, body, status)
+             VALUES ($1, $2, $3, $4, $5, $6, 'sent')`,
+            [c.id, c.email, stageName, campaignType, copy.subject, copy.body]
+          ).catch(() => {});
+          results.push({ id: c.id, email: c.email, status: 'sent' });
+        } catch (err) {
+          await pool.query(
+            `INSERT INTO ai_email_campaigns (creator_id, recipient_email, stage_name, campaign_type, subject, body, status, error_msg)
+             VALUES ($1, $2, $3, $4, $5, $6, 'error', $7)`,
+            [c.id, c.email, stageName, campaignType, copy.subject, copy.body, String(err.message || err)]
+          ).catch(() => {});
+          results.push({ id: c.id, email: c.email, status: 'error', error: err.message });
+        }
+      }
+
+      return reply.send({ ok: true, results });
+    } catch (err) {
+      app.log.error(err, '[AI Gmail Send] Erro ao processar disparo');
+      return reply.status(500).send({ error: err?.message || 'Erro interno ao disparar e-mails.' });
+    }
   });
 
   app.get('/index.html', async (req, reply) => {
@@ -1423,10 +1450,11 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       `),
       pool.query(`
         SELECT DISTINCT ON (m.creator_id)
-          m.id, m.creator_id, m.media_type, m.public_url, m.caption, m.link_url, m.link_label
+          m.id, m.creator_id, m.media_type, m.public_url, m.caption, m.link_url, m.link_label, m.created_at
         FROM creator_media m
         JOIN creator_accounts c ON c.id = m.creator_id
         WHERE m.visibility = 'public'
+          AND m.created_at >= NOW() - INTERVAL '24 hours'
           AND c.active = TRUE AND c.verified = TRUE
           AND COALESCE(TRIM(c.verification_video_url), '') <> ''
         ORDER BY m.creator_id, m.created_at DESC
