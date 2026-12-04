@@ -1047,6 +1047,25 @@
       </div>
 
       <div class="panel-body" style="padding-top: 0;">
+        <!-- Seletor Rápido de Categoria no Topo -->
+        <div style="margin-bottom: 18px;">
+          <label style="display:block;font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">
+            Como você quer atuar na plataforma? (Toque para escolher)
+          </label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button type="button" id="btnModeVip" onclick="selecionarCategoriaRapida('conteudo')"
+              style="padding:12px 10px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg-input);color:var(--text-secondary);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-align:center;transition:0.15s;">
+              💎 Criadora de Conteúdo / VIP
+              <span style="display:block;font-size:10.5px;font-weight:500;opacity:0.8;margin-top:2px;">Apenas fotos, vídeos e chat VIP</span>
+            </button>
+
+            <button type="button" id="btnModeEscort" onclick="selecionarCategoriaRapida('acompanhante')"
+              style="padding:12px 10px;border-radius:12px;border:1.5px solid var(--accent);background:var(--accent-soft);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-align:center;transition:0.15s;">
+              🔥 Ativar Acompanhante
+              <span style="display:block;font-size:10.5px;font-weight:500;opacity:0.85;margin-top:2px;">Encontros presenciais + busca por bairro</span>
+            </button>
+          </div>
+        </div>
         <div class="grid-2">
           <div class="field">
             <label for="stageName">Nome Artístico</label>
@@ -1486,9 +1505,52 @@
       }
     }
 
+    function selecionarCategoriaRapida(modo) {
+      const sel = document.getElementById('hasLocation');
+      if (!sel) return;
+
+      if (modo === 'conteudo') {
+        sel.value = 'Apenas virtual / VIP';
+      } else if (sel.value === 'Apenas virtual / VIP') {
+        sel.value = 'Com local próprio';
+      }
+
+      atualizarModoPerfilPorLocal();
+      const hint = document.getElementById('save-status-hint');
+      if (hint) hint.innerText = 'Alterações pendentes';
+    }
+
     function atualizarModoPerfilPorLocal() {
       const locVal = document.getElementById('hasLocation')?.value || '';
       const isOnlyVipCreator = locVal === 'Apenas virtual / VIP';
+
+      const btnVip = document.getElementById('btnModeVip');
+      const btnEscort = document.getElementById('btnModeEscort');
+      const ratesPanel = document.getElementById('ratesPanel');
+
+      if (btnVip && btnEscort) {
+        if (isOnlyVipCreator) {
+          btnVip.style.borderColor = '#a855f7';
+          btnVip.style.background = 'rgba(168, 85, 247, 0.16)';
+          btnVip.style.color = '#fff';
+
+          btnEscort.style.borderColor = 'var(--border)';
+          btnEscort.style.background = 'var(--bg-input)';
+          btnEscort.style.color = 'var(--text-secondary)';
+        } else {
+          btnEscort.style.borderColor = 'var(--accent)';
+          btnEscort.style.background = 'var(--accent-soft)';
+          btnEscort.style.color = '#fff';
+
+          btnVip.style.borderColor = 'var(--border)';
+          btnVip.style.background = 'var(--bg-input)';
+          btnVip.style.color = 'var(--text-secondary)';
+        }
+      }
+
+      if (ratesPanel) {
+        ratesPanel.style.display = isOnlyVipCreator ? 'none' : 'block';
+      }
 
       const titleEl = document.getElementById('verifyPanelTitle');
       const descEl = document.getElementById('verifyPanelDesc');
