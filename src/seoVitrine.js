@@ -35,13 +35,12 @@ export async function ensureGeoSeoColumns(pool) {
       ADD COLUMN IF NOT EXISTS neighborhood_slug VARCHAR(140);
   `).catch(() => {});
 
-  // Preenche slugs retroativos para perfis já cadastrados
   await pool.query(`
     UPDATE creators
     SET
       country_code = LOWER(COALESCE(NULLIF(country_code, ''), 'br')),
-      city_slug = LOWER(REGEXP_REPLACE(TRANSLATE(COALESCE(city, ''), 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC'), '[^a-zA-Z0-9]+', '-', 'g')),
-      neighborhood_slug = LOWER(REGEXP_REPLACE(TRANSLATE(COALESCE(neighborhood, ''), 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC'), '[^a-zA-Z0-9]+', '-', 'g'))
+      city_slug = TRIM(BOTH '-' FROM LOWER(REGEXP_REPLACE(TRANSLATE(COALESCE(city, ''), 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC'), '[^a-zA-Z0-9]+', '-', 'g'))),
+      neighborhood_slug = TRIM(BOTH '-' FROM LOWER(REGEXP_REPLACE(TRANSLATE(COALESCE(neighborhood, ''), 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC'), '[^a-zA-Z0-9]+', '-', 'g')))
     WHERE city IS NOT NULL AND (city_slug IS NULL OR city_slug = '');
   `).catch(() => {});
 
@@ -52,7 +51,6 @@ export async function ensureGeoSeoColumns(pool) {
 }
 
 export function registerSeoVitrineRoutes(app, pool) {
-  // 1. API de busca geográfica com prioridade para perfis IMPULSIONADOS no bairro e fallback na cidade
   app.get('/api/vitrine/geo', async (req, reply) => {
     try {
       const country = toGeoSlug(req.query.country || 'br') || 'br';
@@ -95,7 +93,6 @@ export function registerSeoVitrineRoutes(app, pool) {
         [country, citySlug, neighborhoodSlug]
       );
 
-      // Também retorna lista de bairros ativos naquela cidade para links internos de SEO
       const hoodsRes = await pool.query(
         `
         SELECT DISTINCT neighborhood, neighborhood_slug
@@ -117,12 +114,11 @@ export function registerSeoVitrineRoutes(app, pool) {
         neighborhoods: hoodsRes.rows,
         items: res.rows,
       });
-    } catch (err) {
+    } catch {
       return reply.status(500).send({ error: 'Erro ao carregar vitrine local.' });
     }
   });
 
-  // 2. Rotas HTML indexáveis: /vitrine/:country/:city e /vitrine/:country/:city/:neighborhood
   const serveGeoVitrineHtml = async (req, reply) => {
     const country = toGeoSlug(req.params.country || 'br') || 'br';
     const citySlug = toGeoSlug(req.params.city || '');
@@ -152,7 +148,34 @@ export function registerSeoVitrineRoutes(app, pool) {
 
     let html = fs.readFileSync(vitrinePath, 'utf8');
 
-    // Injeta Title, Description, Canonical e contexto inicial de SEO para o Google e para o front-end
+    let ssrHoodLinks = '';
+    if (citySlug && pool) {
+      try {
+        const hoods = await pool.query(
+          `
+          SELECT DISTINCT neighborhood, neighborhood_slug
+          FROM creators
+          WHERE is_active = TRUE
+            AND LOWER(COALESCE(country_code, 'br')) = $1
+            AND city_slug = $2
+            AND neighborhood_slug IS NOT NULL
+            AND neighborhood_slug <> ''
+          ORDER BY neighborhood ASC
+          LIMIT 40
+          `,
+          [country, citySlug]
+        );
+        if (hoods.rows.length) {
+          ssrHoodLinks = `<nav aria-label="Bairros em ${escapeHtml(cityLabel)}" style="display:none">${hoods.rows
+            .map(
+              (h) =>
+                `<a href="/vitrine/${escapeHtml(country)}/${escapeHtml(citySlug)}/${escapeHtml(h.neighborhood_slug)}">${escapeHtml(h.neighborhood)}</a>`
+            )
+            .join('')}</nav>`;
+        }
+      } catch {}
+    }
+
     const seoHeadBlock = `
   <title>${escapeHtml(seoTitle)}</title>
   <meta name="description" content="${escapeHtml(seoDesc)}" />
@@ -172,13 +195,16 @@ export function registerSeoVitrineRoutes(app, pool) {
   </script>`;
 
     html = html.replace(/<title>[\s\S]*?<\/title>/i, seoHeadBlock);
+    if (ssrHoodLinks) {
+      html = html.replace(/<\/body>/i, `${ssrHoodLinks}\n</body>`);
+    }
+
     return reply.type('text/html; charset=utf-8').send(html);
   };
 
   app.get('/vitrine/:country/:city', serveGeoVitrineHtml);
   app.get('/vitrine/:country/:city/:neighborhood', serveGeoVitrineHtml);
 
-  // 3. Sitemap.xml dinâmico para indexar todas as cidades, bairros e perfis no Google
   app.get('/sitemap.xml', async (req, reply) => {
     try {
       const publicBase = (process.env.PUBLIC_URL || `${req.protocol}://${req.hostname}`).replace(/\/$/, '');
@@ -211,6 +237,7 @@ export function registerSeoVitrineRoutes(app, pool) {
       }
 
       for (const c of creatorRows.rows) {
+        urls.add(`${publicBase}/acompanhante/${c.slug}`);
         urls.add(`${publicBase}/vip/${c.slug}`);
       }
 
@@ -219,7 +246,7 @@ export function registerSeoVitrineRoutes(app, pool) {
           (loc) => `  <url>
     <loc>${escapeHtml(loc)}</loc>
     <changefreq>daily</changefreq>
-    <priority>${loc.includes('/vip/') ? '0.8' : '0.9'}</priority>
+    <priority>${loc.includes('/vip/') || loc.includes('/acompanhante/') ? '0.8' : '0.9'}</priority>
   </url>`
         )
         .join('\n');

@@ -5,6 +5,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { registerPortalRoutes } from './portalRoutes.js';
+import { registerSeoVitrineRoutes, ensureGeoSeoColumns } from './seoVitrine.js';
 import { ensureVipTables } from './vipFeedRoutes.js';
 import path from 'path';
 import { registerPortalReelsRoute } from './portalReelsPage.js';
@@ -481,10 +482,11 @@ app.get('/fluxo', async (req, reply) => {
   return reply.status(404).send('Arquivo index.html não encontrado na raiz.');
 });
 
-// Registra o Painel CRM (/painel), Checkout Próprio, Portal e Área VIP
+// Registra o Painel CRM (/painel), Checkout Próprio, Portal, SEO Vitrine e Área VIP
 registerPanelRoutes(app);
 registerCheckoutRoutes(app);
 registerPortalRoutes(app);
+registerSeoVitrineRoutes(app, pool);
 registerPortalReelsRoute(app);
 
 // Verificação de Webhook (WhatsApp e Messenger)
@@ -769,6 +771,7 @@ app.post('/webhook/mercadopago', async (req, reply) => {
 const start = async () => {
   await initDB();
   await initPortalDB();
+  await ensureGeoSeoColumns(pool);
   await ensureVipTables();
 
   // Robô de Renovação Automática: verifica a cada 5 min se algum plano venceu e dispara lembrete com o checkout

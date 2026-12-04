@@ -10,6 +10,7 @@
   <meta property="og:image" content="{{AVATAR_URL}}" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing:border-box; margin:0; padding:0; }
     body {
@@ -799,6 +800,148 @@
       font-weight:600;
     }
 
+    /* Mapa, Outros Perfis e Bairros da Cidade */
+    .local-section-box {
+      border:1px solid #dce2e6;
+      border-radius:14px;
+      padding:18px;
+      background:#fff;
+      margin-top:22px;
+    }
+    .local-box-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    .local-box-header h3 {
+      font-size:15px;
+      font-weight:700;
+      color:#263238;
+    }
+    .local-place-pill {
+      background:#fdeeee;
+      color:#c63b3a;
+      border:1px solid #f5c2c2;
+      font-size:11px;
+      font-weight:700;
+      padding:4px 10px;
+      border-radius:99px;
+    }
+    .profile-leaflet-map {
+      width:100%;
+      height:220px;
+      border-radius:12px;
+      overflow:hidden;
+      border:1px solid #dce2e6;
+      background:#f4f6f7;
+    }
+    .local-box-foot {
+      margin-top:10px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      font-size:12px;
+      color:#5d7a89;
+    }
+    .local-box-foot a {
+      color:#e25352;
+      font-weight:700;
+      text-decoration:none;
+    }
+    .nearby-cards-grid {
+      display:grid;
+      grid-template-columns:repeat(2, 1fr);
+      gap:12px;
+    }
+    @media(min-width:640px){
+      .nearby-cards-grid { grid-template-columns:repeat(4, 1fr); }
+    }
+    .nearby-card {
+      display:flex;
+      flex-direction:column;
+      text-decoration:none;
+      color:#263238;
+      background:#f8fafb;
+      border:1px solid #e2e9ed;
+      border-radius:12px;
+      overflow:hidden;
+    }
+    .nearby-card img {
+      width:100%;
+      aspect-ratio:3/4;
+      object-fit:cover;
+      display:block;
+    }
+    .nearby-card-body {
+      padding:10px;
+    }
+    .nearby-card-body strong {
+      display:block;
+      font-size:13px;
+      font-weight:700;
+      color:#263238;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .nearby-card-body span {
+      display:block;
+      font-size:11px;
+      color:#5d7a89;
+      margin-top:2px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .nearby-card-price {
+      color:#389e47 !important;
+      font-weight:700;
+      margin-top:4px !important;
+    }
+    .hoods-list-wrap {
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .hoods-list-wrap.collapsed .hood-pill-item.extra {
+      display:none;
+    }
+    .hood-pill-item {
+      text-decoration:none;
+      background:#f4f6f7;
+      border:1px solid #dce2e6;
+      color:#263238;
+      font-size:12px;
+      font-weight:600;
+      padding:6px 12px;
+      border-radius:99px;
+    }
+    .hood-pill-item:hover {
+      border-color:#e25352;
+      color:#e25352;
+    }
+    .hood-pill-item small {
+      color:#5d7a89;
+      margin-left:3px;
+    }
+    .btn-all-hoods {
+      margin-top:12px;
+      background:#fff;
+      border:1px solid #cbd5e1;
+      color:#263238;
+      font-family:inherit;
+      font-size:12px;
+      font-weight:700;
+      padding:8px 14px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+
     /* Barra Fixa Mobile */
     .mobile-bottom-bar {
       position:fixed;
@@ -986,6 +1129,39 @@
       </div>
     </section>
 
+    <!-- Mapa de Região Aproximada -->
+    <section class="local-section-box" id="sec-mapa-regiao">
+      <div class="local-box-header">
+        <h3>🗺️ Região de atendimento</h3>
+        <span class="local-place-pill" id="mapRegionPill">{{NEIGHBORHOOD}}</span>
+      </div>
+      <div id="profileRegionMap" class="profile-leaflet-map" role="img" aria-label="Mapa aproximado da região de atendimento"></div>
+      <div class="local-box-foot">
+        <span>ℹ️ Região aproximada (raio de ~700m), não é o endereço exato.</span>
+        <a href="/vitrine" id="mapCityVitrineLink">Ver perfis na região →</a>
+      </div>
+    </section>
+
+    <!-- Outros Perfis na Mesma Cidade -->
+    <section class="local-section-box" id="sec-outros-cidade" style="display:none;">
+      <div class="local-box-header">
+        <h3 id="otherCityHeading">📍 Outros anúncios na cidade</h3>
+      </div>
+      <div class="nearby-cards-grid" id="otherCityCardsGrid"></div>
+    </section>
+
+    <!-- Bairros da Cidade -->
+    <section class="local-section-box" id="sec-bairros-cidade" style="display:none;">
+      <div class="local-box-header">
+        <h3 id="cityHoodsHeading">🏘️ Bairros na cidade</h3>
+      </div>
+      <div class="hoods-list-wrap collapsed" id="cityHoodsWrap"></div>
+      <button type="button" class="btn-all-hoods" id="btnShowAllHoods" style="display:none;"
+        onclick="document.getElementById('cityHoodsWrap').classList.remove('collapsed'); this.style.display='none';">
+        Ver todos os bairros
+      </button>
+    </section>
+
     <!-- Seção Avaliações -->
     <section id="sec-avaliacoes" class="reviews-section">
       <div class="sec-heading" style="margin-top:0">
@@ -1159,12 +1335,154 @@
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-   const mediaItems = JSON.parse('{{MEDIA_JSON}}' || '[]');
+    const mediaItems = JSON.parse('{{MEDIA_JSON}}' || '[]');
     const profileSlug = '{{SLUG}}';
     const creatorNumericId = Number('{{CREATOR_ID}}') || 0;
+    const rawNeighborhood = '{{NEIGHBORHOOD}}'.replace(/^\{\{.*\}\}$/, '').trim();
+    const rawCity = '{{CITY}}'.replace(/^\{\{.*\}\}$/, '').trim();
+    const rawState = '{{STATE}}'.replace(/^\{\{.*\}\}$/, '').trim();
     let baseReviewsCount = 9;
     let activeVideoCleanup = null;
+
+    function slugifyPt(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    async function initProfileRegionMap() {
+      const mapCard = document.getElementById('sec-mapa-regiao');
+      const pill = document.getElementById('mapRegionPill');
+      const vitrineLink = document.getElementById('mapCityVitrineLink');
+      const placeParts = [rawNeighborhood, rawCity, rawState].filter(Boolean);
+
+      if (pill) {
+        pill.textContent = [rawNeighborhood, rawCity].filter(Boolean).join(', ') || 'Região';
+      }
+
+      if (vitrineLink && rawCity) {
+        const cSlug = slugifyPt(rawCity);
+        vitrineLink.href = `/vitrine/br/${encodeURIComponent(cSlug)}`;
+        vitrineLink.textContent = `Ver mais em ${rawCity} →`;
+      }
+
+      if (!placeParts.length || typeof L === 'undefined') {
+        if (mapCard) mapCard.style.display = 'none';
+        return;
+      }
+
+      let coords = null;
+      try {
+        const query = encodeURIComponent([...placeParts, 'Brasil'].join(', '));
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${query}`);
+        if (res.ok) {
+          const arr = await res.json();
+          if (Array.isArray(arr) && arr[0] && arr[0].lat && arr[0].lon) {
+            coords = [parseFloat(arr[0].lat), parseFloat(arr[0].lon)];
+          }
+        }
+      } catch (_) {}
+
+      if (!coords || Number.isNaN(coords[0]) || Number.isNaN(coords[1])) {
+        if (mapCard) mapCard.style.display = 'none';
+        return;
+      }
+
+      const map = L.map('profileRegionMap', {
+        scrollWheelZoom: false,
+        zoomControl: false,
+        dragging: !L.Browser.mobile,
+      }).setView(coords, 14);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; OpenStreetMap',
+      }).addTo(map);
+
+      L.circle(coords, {
+        radius: 700,
+        color: '#e25352',
+        weight: 2,
+        fillColor: '#e25352',
+        fillOpacity: 0.16,
+        interactive: false,
+      }).addTo(map);
+    }
+
+    async function loadCityProfilesAndNeighborhoods() {
+      if (!rawCity) return;
+      try {
+        const res = await fetch(`/api/portal/vitrine-data?city=${encodeURIComponent(rawCity)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+        const others = profiles.filter(p => p.slug && p.slug !== profileSlug).slice(0, 4);
+
+        if (others.length > 0) {
+          const box = document.getElementById('sec-outros-cidade');
+          const heading = document.getElementById('otherCityHeading');
+          const grid = document.getElementById('otherCityCardsGrid');
+          if (heading) heading.textContent = `📍 Outros anúncios em ${rawCity}`;
+          if (grid) {
+            grid.innerHTML = others.map(p => {
+              const imgUrl = escapeHtml(p.cover_url || p.avatar_url || 'https://placehold.co/300x400/f4f6f7/5d7a89?text=VIP');
+              const name = escapeHtml(p.stage_name || 'Perfil');
+              const hood = escapeHtml(p.neighborhood || rawCity);
+              const href = `/acompanhante/${encodeURIComponent(p.slug)}`;
+              const rateNum = Number(p.hourly_rate || 0);
+              const rateHtml = rateNum > 0
+                ? `<span class="nearby-card-price">A partir de R$ ${rateNum.toFixed(0)}</span>`
+                : '';
+              return `
+                <a href="${href}" class="nearby-card">
+                  <img src="${imgUrl}" alt="${name}" loading="lazy" />
+                  <div class="nearby-card-body">
+                    <strong>${name}</strong>
+                    <span>${hood}</span>
+                    ${rateHtml}
+                  </div>
+                </a>
+              `;
+            }).join('');
+          }
+          if (box) box.style.display = 'block';
+        }
+
+        const hoodCounts = new Map();
+        profiles.forEach(p => {
+          const hName = String(p.neighborhood || '').trim();
+          if (hName) hoodCounts.set(hName, (hoodCounts.get(hName) || 0) + 1);
+        });
+
+        const hoods = Array.from(hoodCounts.entries());
+        if (hoods.length > 0) {
+          const hoodsBox = document.getElementById('sec-bairros-cidade');
+          const hoodsHeading = document.getElementById('cityHoodsHeading');
+          const hoodsWrap = document.getElementById('cityHoodsWrap');
+          const showAllBtn = document.getElementById('btnShowAllHoods');
+          const citySlug = slugifyPt(rawCity);
+
+          if (hoodsHeading) hoodsHeading.textContent = `🏘️ Bairros em ${rawCity}`;
+          if (hoodsWrap) {
+            hoodsWrap.innerHTML = hoods.map(([name, count], idx) => {
+              const hSlug = slugifyPt(name);
+              const extraClass = idx >= 8 ? ' extra' : '';
+              return `<a href="/vitrine/br/${encodeURIComponent(citySlug)}/${encodeURIComponent(hSlug)}" class="hood-pill-item${extraClass}">${escapeHtml(name)}<small>(${count})</small></a>`;
+            }).join('');
+          }
+          if (hoods.length > 8 && showAllBtn) {
+            showAllBtn.textContent = `Ver todos os ${hoods.length} bairros`;
+            showAllBtn.style.display = 'inline-block';
+          }
+          if (hoodsBox) hoodsBox.style.display = 'block';
+        }
+      } catch (_) {}
+    }
 
     function bindVideoRetentionTracker(videoEl, { mediaId, creatorId }) {
       if (!videoEl || !mediaId || !creatorId) return () => {};
@@ -1336,6 +1654,8 @@
       }
     }
 
+    initProfileRegionMap();
+    loadCityProfilesAndNeighborhoods();
     loadApprovedReviews();
   </script>
 </body>
