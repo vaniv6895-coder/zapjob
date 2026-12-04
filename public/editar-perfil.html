@@ -62,7 +62,7 @@
       background: radial-gradient(circle at 50% 15%, rgba(12, 12, 18, 0.25), rgba(9, 9, 11, 0.84) 80%);
     }
 
-    /* Top Navigation Limpa (Sem Hambúrguer) */
+    /* Top Navigation Limpa */
     .topbar {
       position: sticky;
       top: 0;
@@ -329,54 +329,18 @@
       padding-bottom: 6px;
     }
 
-    /* Seletor Rápido de Categoria (3 Modos) */
-    .mode-selector-box {
+    /* Faixa Limpa do Modo Ativo (Sincronizada com /escolher) */
+    .active-mode-banner {
       margin-bottom: 18px;
-      background: rgba(255, 255, 255, 0.03);
+      background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 12px;
-    }
-    .mode-selector-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-bottom: 9px;
-      text-align: center;
-    }
-    .mode-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    @media (max-width: 560px) {
-      .mode-cards-grid { grid-template-columns: 1fr; }
-    }
-    .mode-card-btn {
-      padding: 11px 10px;
-      border-radius: 11px;
-      border: 1.5px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.15s ease;
-    }
-    .mode-card-btn:hover {
-      border-color: var(--border-bright);
-      color: #fff;
-    }
-    .mode-card-sub {
-      display: block;
-      font-size: 10.5px;
-      font-weight: 500;
-      opacity: 0.85;
-      margin-top: 3px;
-      line-height: 1.3;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     /* Form Controls */
@@ -1039,7 +1003,7 @@
     <div class="topbar-inner">
       <a href="/vitrine" class="btn-back-vitrine">← Vitrine</a>
       <div class="top-right-actions">
-        <a href="/vip-studio" class="btn-dash" style="background:linear-gradient(135deg,#ff6b00,#e11d48);color:#fff;border:none;">💎 VIP Studio</a>
+        <a href="/vip-studio" id="btnTopVipStudio" class="btn-dash" style="background:linear-gradient(135deg,#ff6b00,#e11d48);color:#fff;border:none;display:none;">💎 VIP Studio</a>
         <a href="/impulsionar" class="btn-dash">⚡ Impulsionar</a>
         <button type="button" class="btn-preview" onclick="verPerfilPublico()">👁️ Perfil</button>
       </div>
@@ -1081,25 +1045,13 @@
 
       <div class="panel-body" style="padding-top: 0;">
 
-        <!-- Seletor Rápido de Categoria no Topo (3 Opções Claras) -->
-        <div class="mode-selector-box">
-          <span class="mode-selector-label">Como você quer atuar na plataforma?</span>
-          <div class="mode-cards-grid">
-            <button type="button" id="btnModeEscort" class="mode-card-btn" onclick="selecionarCategoriaRapida('acompanhante')">
-              🔥 Só Acompanhante
-              <span class="mode-card-sub">Encontros presenciais e busca por bairro</span>
-            </button>
-
-            <button type="button" id="btnModeVip" class="mode-card-btn" onclick="selecionarCategoriaRapida('conteudo')">
-              💎 Só Conteúdo / VIP
-              <span class="mode-card-sub">Fotos, vídeos e chat sem encontros</span>
-            </button>
-
-            <button type="button" id="btnModeBoth" class="mode-card-btn" onclick="selecionarCategoriaRapida('ambos')">
-              👑 Acompanhante + VIP
-              <span class="mode-card-sub">Faz encontros e vende conteúdo VIP</span>
-            </button>
+        <!-- Faixa Limpa do Modo da Conta -->
+        <div class="active-mode-banner">
+          <div>
+            <span style="font-size:10.5px;color:var(--text-muted);display:block;font-weight:700;letter-spacing:0.05em;">MODO DA CONTA</span>
+            <strong id="activeModeTitle" style="font-size:13.5px;color:#fff;">🔥 Acompanhante (Atendimento Presencial)</strong>
           </div>
+          <a href="/escolher" class="btn-secondary" style="text-decoration:none;font-size:12px;">Trocar modo ↗</a>
           <input type="hidden" id="profileTypeMode" value="acompanhante" />
         </div>
 
@@ -1574,20 +1526,20 @@
 
       const isOnlyVipCreator = modo === 'conteudo';
       const hasEscort = modo === 'acompanhante' || modo === 'ambos';
+      const showVipStudio = modo === 'conteudo' || modo === 'ambos';
 
-      const estilos = {
-        acompanhante: { el: document.getElementById('btnModeEscort'), border: 'var(--accent)', bg: 'var(--accent-soft)' },
-        conteudo: { el: document.getElementById('btnModeVip'), border: '#a855f7', bg: 'rgba(168, 85, 247, 0.16)' },
-        ambos: { el: document.getElementById('btnModeBoth'), border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.16)' },
-      };
-
-      Object.entries(estilos).forEach(([key, cfg]) => {
-        if (!cfg.el) return;
-        const ativo = key === modo;
-        cfg.el.style.borderColor = ativo ? cfg.border : 'var(--border)';
-        cfg.el.style.background = ativo ? cfg.bg : 'var(--bg-input)';
-        cfg.el.style.color = ativo ? '#fff' : 'var(--text-secondary)';
-      });
+      const btnVipTop = document.getElementById('btnTopVipStudio');
+      const modeTitleEl = document.getElementById('activeModeTitle');
+      if (btnVipTop) {
+        btnVipTop.style.display = showVipStudio ? 'inline-flex' : 'none';
+      }
+      if (modeTitleEl) {
+        modeTitleEl.textContent = modo === 'conteudo'
+          ? '💎 Criadora de Conteúdo (Clube VIP)'
+          : modo === 'ambos'
+          ? '👑 Acompanhante + Clube VIP'
+          : '🔥 Acompanhante (Atendimento Presencial)';
+      }
 
       const ratesPanel = document.getElementById('ratesPanel');
       if (ratesPanel) ratesPanel.style.display = hasEscort ? 'block' : 'none';
@@ -1598,12 +1550,12 @@
       const sendBtn = document.getElementById('btnSendVerify');
 
       if (isOnlyVipCreator) {
-        if (titleEl) titleEl.textContent = '🎥 Verificação por Vídeo (Opcional para Só Conteúdo / VIP)';
+        if (titleEl) titleEl.textContent = '🎥 Verificação por Vídeo (Opcional para Criadora de Conteúdo)';
         if (descEl) {
           descEl.textContent = 'Dispensado para quem cria apenas conteúdo digital. Você pode publicar normalmente sem este vídeo.';
         }
         if (tipEl) {
-          tipEl.innerHTML = '<strong>Modo Só Conteúdo / VIP ativo:</strong> a verificação por vídeo de corpo inteiro é exigida apenas para quem faz encontros presenciais.';
+          tipEl.innerHTML = '<strong>Modo Criadora de Conteúdo ativo:</strong> a verificação por vídeo de corpo inteiro é exigida apenas para quem faz encontros presenciais.';
         }
         if (sendBtn) sendBtn.textContent = 'OPCIONAL • Enviar Vídeo';
       } else {
@@ -2421,7 +2373,12 @@
           document.getElementById('overnightPrice').value = c.overnight_rate || '';
           document.getElementById('bio').value = c.bio || '';
 
-          if (c.profile_type === 'ambos') {
+          const urlParams = new URLSearchParams(window.location.search);
+          const tipoQuery = (urlParams.get('tipo') || localStorage.getItem('velvet_selected_profile_type') || '').toLowerCase();
+
+          if (tipoQuery === 'conteudo' || tipoQuery === 'acompanhante') {
+            selecionarCategoriaRapida(tipoQuery);
+          } else if (c.profile_type === 'ambos') {
             document.getElementById('profileTypeMode').value = 'ambos';
             if (c.has_location && c.has_location !== 'Apenas virtual / VIP') {
               document.getElementById('hasLocation').value = c.has_location;
@@ -2623,6 +2580,9 @@
         const data = await res.json();
         if (data.ok) {
           if (data.creator?.slug) creatorSlug = data.creator.slug;
+          try {
+            localStorage.removeItem('velvet_selected_profile_type');
+          } catch (_) {}
           hint.innerText = 'Todas as alterações guardadas';
           hint.style.color = '#10b981';
         } else {

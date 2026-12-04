@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escolher Perfil — VelvetVIP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glass-card: rgba(16, 16, 24, 0.56);
+      --glass-hover: rgba(24, 24, 36, 0.74);
+      --border: rgba(255, 255, 255, 0.16);
+      --border-bright: rgba(255, 255, 255, 0.36);
+      --accent: #e11d48;
+      --accent-2: #9333ea;
+      --green: #10b981;
+      --text-primary: #fafafa;
+      --text-secondary: #d4d4d8;
+      --text-muted: #a1a1aa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      overflow-x: hidden;
+      background: #09090b;
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bg-video-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.74;
+      filter: saturate(1.16) contrast(1.06);
+    }
+    .bg-video-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 20%, rgba(12, 12, 18, 0.25), rgba(9, 9, 11, 0.84) 80%);
+    }
+
+    .topbar {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 16px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-pill {
+      text-decoration: none;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 99px;
+      background: var(--glass-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .back-pill:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-bright);
+    }
+
+    .hero-head {
+      max-width: 980px;
+      margin: 6px auto 22px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .logo-capsule {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 28px;
+      border-radius: 24px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(225, 29, 72, 0.16) 100%
+      );
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      border: 1px solid var(--border);
+      border-top-color: var(--border-bright);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+    }
+    .brand-logo-img {
+      height: 82px;
+      width: auto;
+      max-width: min(320px, 80vw);
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 3px 12px rgba(255, 255, 255, 0.25));
+    }
+    .hero-title {
+      margin-top: 14px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+    }
+    @media(min-width: 720px) { .hero-title { font-size: 26px; } }
+    .hero-sub {
+      margin-top: 5px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      max-width: 500px;
+      line-height: 1.45;
+    }
+
+    .split-grid {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 16px 48px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media(min-width: 720px) {
+      .split-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+    }
+
+    .choice-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 24px 22px;
+      background: var(--glass-card);
+      backdrop-filter: blur(20px) saturate(155%);
+      -webkit-backdrop-filter: blur(20px) saturate(155%);
+      border: 1.5px solid var(--border);
+      border-top-color: var(--border-bright);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .choice-card:hover {
+      transform: translateY(-4px);
+      background: var(--glass-hover);
+    }
+    .choice-card.is-active-mode {
+      border-color: rgba(16, 185, 129, 0.72);
+      box-shadow: 0 20px 46px rgba(16, 185, 129, 0.16);
+    }
+
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .choice-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 99px;
+    }
+    .badge-creator {
+      background: rgba(147, 51, 234, 0.22);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: #e9d5ff;
+    }
+    .badge-escort {
+      background: rgba(225, 29, 72, 0.22);
+      border: 1px solid rgba(251, 113, 133, 0.48);
+      color: #fda4af;
+    }
+
+    .mode-status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 99px;
+      letter-spacing: 0.03em;
+    }
+    .mode-status-pill.active {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+    .mode-status-pill.inactive {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-muted);
+    }
+
+    .choice-card h2 {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .choice-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .feature-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+    }
+    .feature-list li strong { color: #fff; }
+
+    .btn-choose {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .btn-choose:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+    .btn-creator {
+      background: linear-gradient(135deg, #9333ea, #6d28d9);
+      box-shadow: 0 8px 24px rgba(147, 51, 234, 0.35);
+    }
+    .btn-escort {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      box-shadow: 0 8px 24px rgba(225, 29, 72, 0.38);
+    }
+  </style>
+</head>
+<body>
+  <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
+    <source src="/video%20de%20fundo.mp4" type="video/mp4" />
+  </video>
+  <div class="bg-video-scrim"></div>
+
+  <header class="topbar">
+    <a href="/vitrine" class="back-pill">← Vitrine</a>
+    <a href="/minha-conta" class="back-pill">Login da Modelo</a>
+  </header>
+
+  <section class="hero-head">
+    <a href="/vitrine" class="logo-capsule" aria-label="VelvetVIP">
+      <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+    </a>
+    <h1 class="hero-title">Escolha seu modo na VelvetVIP</h1>
+    <p class="hero-sub">Ao escolher um modo, você vai direto para o editor. Quando voltar, mostramos qual está ativo na sua conta.</p>
+  </section>
+
+  <main class="split-grid">
+    <!-- Lado Esquerdo: Criadora de Conteúdo -->
+    <article id="cardCreator" class="choice-card">
+      <div>
+        <div class="card-top-row">
+          <span class="choice-badge badge-creator">✦ Digital & Assinaturas</span>
+          <span id="statusCreatorPill" class="mode-status-pill inactive">○ Inativo</span>
+        </div>
+        <h2>Criadora de Conteúdo</h2>
+        <p>Ideal para quem quer monetizar fotos, vídeos, conteúdos avulsos (1x) e chat VIP sem exigir atendimento presencial.</p>
+        <ul class="feature-list">
+          <li>✓ <strong>Clube VIP</strong> com planos e venda avulsa</li>
+          <li>✓ <strong>Sem obrigação</strong> de exibir bairro ou localização</li>
+          <li>✓ <strong>Sem tabela</strong> de encontros por hora ou pernoite</li>
+        </ul>
+      </div>
+      <button type="button" id="btnChooseCreator" class="btn-choose btn-creator" onclick="escolherTipo('conteudo')">
+        Entrar como Criadora de Conteúdo →
+      </button>
+    </article>
+
+    <!-- Lado Direito: Acompanhante -->
+    <article id="cardEscort" class="choice-card">
+      <div>
+        <div class="card-top-row">
+          <span class="choice-badge badge-escort">✦ Presencial & Completo</span>
+          <span id="statusEscortPill" class="mode-status-pill inactive">○ Inativo</span>
+        </div>
+        <h2>Acompanhante</h2>
+        <p>Para atendimento presencial na sua região com bairro, valores por tempo, verificação por vídeo e Clube VIP opcional.</p>
+        <ul class="feature-list">
+          <li>✓ <strong>Busca por bairro e cidade</strong> na vitrine</li>
+          <li>✓ <strong>Tabela de valores</strong> (15m, 30m, 1h, 2h, pernoite)</li>
+          <li>✓ <strong>Verificação por vídeo</strong> e Clube VIP opcional</li>
+        </ul>
+      </div>
+      <button type="button" id="btnChooseEscort" class="btn-choose btn-escort" onclick="escolherTipo('acompanhante')">
+        Entrar como Acompanhante →
+      </button>
+    </article>
+  </main>
+
+  <script>
+    function getPortalToken() {
+      return sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
+    }
+
+    function aplicarEstadoVisual(escortActive, creatorActive, hasVideo) {
+      const cardEscort = document.getElementById('cardEscort');
+      const cardCreator = document.getElementById('cardCreator');
+      const pillEscort = document.getElementById('statusEscortPill');
+      const pillCreator = document.getElementById('statusCreatorPill');
+      const btnEscort = document.getElementById('btnChooseEscort');
+      const btnCreator = document.getElementById('btnChooseCreator');
+
+      if (cardEscort && pillEscort) {
+        cardEscort.classList.toggle('is-active-mode', Boolean(escortActive));
+        pillEscort.className = `mode-status-pill ${escortActive ? 'active' : 'inactive'}`;
+        pillEscort.textContent = escortActive
+          ? (hasVideo ? '● Ativo • Vídeo OK' : '● Ativo')
+          : '○ Inativo';
+      }
+
+      if (cardCreator && pillCreator) {
+        cardCreator.classList.toggle('is-active-mode', Boolean(creatorActive));
+        pillCreator.className = `mode-status-pill ${creatorActive ? 'active' : 'inactive'}`;
+        pillCreator.textContent = creatorActive ? '● Ativo' : '○ Inativo';
+      }
+
+      if (btnEscort) {
+        btnEscort.textContent = escortActive ? 'Editar Modo Acompanhante →' : 'Ativar Modo Acompanhante →';
+      }
+      if (btnCreator) {
+        btnCreator.textContent = creatorActive ? 'Editar Modo Criadora →' : 'Ativar Modo Criadora →';
+      }
+    }
+
+    async function sincronizarEstadoDaConta() {
+      const token = getPortalToken();
+      if (!token) {
+        aplicarEstadoVisual(false, false, false);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/portal/me', {
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        if (!res.ok) {
+          aplicarEstadoVisual(false, false, false);
+          return;
+        }
+        const data = await res.json();
+        const c = data.creator || data || {};
+
+        const profileType = String(c.profile_type || '').toLowerCase();
+        const isOnlyContent = profileType === 'conteudo' || c.has_location === 'Apenas virtual / VIP';
+        const isBoth = profileType === 'ambos';
+        const hasVideo = Boolean(String(c.verification_video_url || '').trim());
+
+        const escortActive = !isOnlyContent;
+        const creatorActive = isOnlyContent || isBoth;
+
+        aplicarEstadoVisual(escortActive, creatorActive, hasVideo);
+      } catch (_) {
+        aplicarEstadoVisual(false, false, false);
+      }
+    }
+
+    function escolherTipo(tipo) {
+      const normalized = tipo === 'conteudo' ? 'conteudo' : 'acompanhante';
+      try {
+        localStorage.setItem('velvet_selected_profile_type', normalized);
+        sessionStorage.setItem('velvet_selected_profile_type', normalized);
+      } catch (_) {}
+
+      const hasToken = Boolean(getPortalToken());
+      if (hasToken) {
+        window.location.href = '/editar-perfil?tipo=' + encodeURIComponent(normalized);
+      } else {
+        window.location.href = '/minha-conta?tipo=' + encodeURIComponent(normalized);
+      }
+    }
+
+    sincronizarEstadoDaConta();
+  </script>
+</body>
+</html>
