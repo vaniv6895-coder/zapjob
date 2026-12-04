@@ -3,20 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VelvetVIP — Meu Catálogo VIP</title>
+  <title>VelvetVIP — Catálogo do Assinante</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-page: #09090b;
-      --glass-card: rgba(16, 16, 24, 0.58);
-      --glass-elevated: rgba(24, 24, 34, 0.72);
-      --glass-soft: rgba(255, 255, 255, 0.07);
-      --border: rgba(255, 255, 255, 0.15);
-      --border-strong: rgba(255, 255, 255, 0.32);
+      --glass-card: rgba(16, 16, 24, 0.62);
+      --glass-elevated: rgba(24, 24, 34, 0.78);
+      --border: rgba(255, 255, 255, 0.16);
+      --border-strong: rgba(255, 255, 255, 0.34);
       --accent: #e11d48;
       --accent-2: #9333ea;
-      --accent-soft: rgba(225, 29, 72, 0.18);
       --gold: #facc15;
       --text-primary: #fafafa;
       --text-secondary: #d4d4d8;
@@ -30,11 +28,11 @@
       background: transparent;
       color: var(--text-primary);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      padding-bottom: 72px;
+      padding-bottom: 80px;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Vídeo de Fundo + Camada de Contraste */
+    /* Vídeo de Fundo + Camada Cinematográfica */
     .bg-video-layer {
       position: fixed;
       inset: 0;
@@ -51,16 +49,17 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 14%, rgba(12, 12, 18, 0.24), rgba(9, 9, 11, 0.86) 80%);
+      background:
+        linear-gradient(180deg, rgba(9, 9, 11, 0.78) 0%, rgba(9, 9, 11, 0.42) 32%, rgba(9, 9, 11, 0.92) 78%, #09090b 100%);
     }
 
-    /* Header em Vidro Real */
+    /* Barra Superior Flutuante */
     .topbar {
-      background: rgba(12, 12, 18, 0.58);
-      backdrop-filter: blur(18px) saturate(150%);
-      -webkit-backdrop-filter: blur(18px) saturate(150%);
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border);
+      background: rgba(10, 10, 16, 0.56);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       position: sticky;
       top: 0;
       z-index: 40;
@@ -74,7 +73,7 @@
       color: var(--text-primary);
       font-weight: 700;
       font-size: 12.5px;
-      padding: 7px 13px;
+      padding: 7px 14px;
       border-radius: 99px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid var(--border);
@@ -85,22 +84,26 @@
       background: rgba(255, 255, 255, 0.16);
       border-color: var(--border-strong);
     }
-    .brand-link {
-      display: inline-flex;
+
+    /* Logo Grande em 100px no Topo */
+    .brand-hero-header {
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-decoration: none;
+      padding: 16px 14px 12px;
+      text-align: center;
     }
     .brand-logo-img {
-      height: 36px;
+      height: 100px;
       width: auto;
-      max-width: 170px;
+      max-width: min(360px, 85vw);
       object-fit: contain;
       display: block;
-      filter: drop-shadow(0 2px 10px rgba(255, 255, 255, 0.26));
+      filter: drop-shadow(0 6px 22px rgba(255, 255, 255, 0.28));
     }
 
-    .container { max-width: 920px; margin: 0 auto; padding: 18px 14px; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 14px; }
 
     .stripe-notice {
       display: none;
@@ -117,84 +120,119 @@
     }
     .stripe-notice.show { display: block; }
 
-    /* Hero Destaque Estilo Streaming / Netflix */
-    .netflix-hero {
+    /* Banner Hero Estilo Streaming / Netflix */
+    .netflix-billboard {
       position: relative;
       border-radius: 24px;
       overflow: hidden;
-      background: linear-gradient(
-        135deg,
-        rgba(225, 29, 72, 0.24) 0%,
-        rgba(18, 18, 26, 0.78) 52%,
-        rgba(147, 51, 234, 0.22) 100%
-      );
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background:
+        linear-gradient(90deg, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.72) 55%, rgba(225, 29, 72, 0.22) 100%),
+        linear-gradient(180deg, rgba(16, 16, 24, 0.35) 0%, rgba(9, 9, 11, 0.96) 100%);
+      backdrop-filter: blur(18px) saturate(155%);
+      -webkit-backdrop-filter: blur(18px) saturate(155%);
       border: 1px solid var(--border);
       border-top-color: var(--border-strong);
-      padding: 22px 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6);
+      padding: 24px 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.68);
     }
-    .netflix-hero-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
+    @media(min-width: 640px) {
+      .netflix-billboard { min-height: 330px; padding: 32px 30px; }
     }
-    .hero-tag-badge {
+
+    .billboard-kicker {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      width: fit-content;
       font-size: 10.5px;
       font-weight: 900;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #fde047;
       background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.35);
-      padding: 4px 10px;
-      border-radius: 99px;
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      padding: 4px 11px;
+      border-radius: 6px;
+      margin-bottom: 10px;
     }
-    .hero-actions-row {
+    .billboard-title {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: #fff;
+      max-width: 580px;
+    }
+    @media(min-width: 640px) {
+      .billboard-title { font-size: 34px; }
+    }
+    .billboard-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    .billboard-cta-row {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 16px;
+      margin-top: 18px;
     }
-    .btn-hero-play {
+    .btn-netflix-play {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 8px;
       background: #ffffff;
       color: #09090b;
       text-decoration: none;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 900;
-      padding: 11px 18px;
-      border-radius: 12px;
-      box-shadow: 0 8px 22px rgba(255, 255, 255, 0.2);
-      transition: transform 0.15s, filter 0.15s;
+      padding: 12px 22px;
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s, background 0.15s;
     }
-    .btn-hero-play:hover { transform: translateY(-1px); filter: brightness(0.96); }
+    .btn-netflix-play:hover { transform: scale(1.02); background: #f4f4f5; }
 
-    .fan-id-row {
+    .btn-netflix-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 12px 18px;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+    .btn-netflix-secondary:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .fan-id-strip {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 16px;
-      background: rgba(9, 9, 13, 0.68);
-      border: 1px solid var(--border);
-      padding: 12px 14px;
-      border-radius: 15px;
+      margin-top: 20px;
+      background: rgba(9, 9, 13, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 11px 14px;
+      border-radius: 12px;
     }
     .fan-code-val {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
       color: #fda4af;
       letter-spacing: 0.06em;
@@ -204,109 +242,101 @@
       background: linear-gradient(135deg, #f43f5e, #9333ea);
       color: #fff;
       border: none;
-      border-radius: 11px;
-      padding: 9px 14px;
+      border-radius: 8px;
+      padding: 8px 14px;
       font-family: inherit;
       font-size: 11.5px;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s, filter 0.15s;
-    }
-    .btn-copy:hover { transform: translateY(-1px); filter: brightness(1.07); }
-
-    /* Cards em Vidro Real */
-    .card {
-      background: var(--glass-card);
-      backdrop-filter: blur(18px) saturate(150%);
-      -webkit-backdrop-filter: blur(18px) saturate(150%);
-      border: 1px solid var(--border);
-      border-top-color: rgba(255, 255, 255, 0.25);
-      border-radius: 20px;
-      padding: 18px;
-      margin-bottom: 20px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
     }
 
-    .row-section-title {
-      font-size: 15.5px;
+    /* Fileiras Estilo Catálogo Netflix */
+    .catalog-row-block {
+      margin-bottom: 26px;
+    }
+    .catalog-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+    .catalog-row-title {
+      font-size: 17px;
       font-weight: 800;
       color: #fff;
-      letter-spacing: -0.01em;
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      letter-spacing: -0.015em;
     }
-    .row-section-sub {
+    .catalog-row-link {
       font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 12px;
+      font-weight: 700;
+      color: #fda4af;
+      text-decoration: none;
     }
 
-    /* Fileira Horizontal Estilo Catálogo Netflix */
     .netflix-rail {
       display: flex;
       gap: 12px;
       overflow-x: auto;
-      padding: 4px 2px 10px;
+      padding: 4px 2px 12px;
       scrollbar-width: none;
     }
     .netflix-rail::-webkit-scrollbar { display: none; }
 
-    .rail-tile {
-      flex: 0 0 168px;
-      border-radius: 16px;
+    .poster-card {
+      flex: 0 0 156px;
+      border-radius: 14px;
       overflow: hidden;
-      background: rgba(12, 12, 18, 0.78);
+      background: rgba(14, 14, 20, 0.82);
       border: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
-      transition: transform 0.2s, border-color 0.2s;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.52);
+      transition: transform 0.22s ease, border-color 0.22s ease;
     }
     @media(min-width: 640px) {
-      .rail-tile { flex: 0 0 192px; }
+      .poster-card { flex: 0 0 186px; }
     }
-    .rail-tile:hover {
-      transform: translateY(-3px);
+    .poster-card:hover {
+      transform: scale(1.03);
       border-color: var(--border-strong);
+      z-index: 2;
     }
-    .rail-thumb-wrap {
+    .poster-img-wrap {
       position: relative;
-      aspect-ratio: 3 / 4;
+      aspect-ratio: 2 / 3;
       width: 100%;
       overflow: hidden;
       background: #101018;
     }
-    .rail-thumb-wrap img {
+    .poster-img-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center top;
       display: block;
     }
-    .rail-status-tag {
+    .poster-badge {
       position: absolute;
       top: 8px;
       left: 8px;
       font-size: 9.5px;
-      font-weight: 800;
+      font-weight: 900;
       padding: 3px 8px;
-      border-radius: 99px;
-      backdrop-filter: blur(8px);
+      border-radius: 6px;
+      letter-spacing: 0.04em;
     }
-    .status-active { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.45); }
-    .status-inactive { background: rgba(15, 15, 22, 0.78); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .status-active { background: #e11d48; color: #fff; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.5); }
+    .status-inactive { background: rgba(15, 15, 22, 0.85); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.16); }
 
-    .rail-body {
+    .poster-footer {
       padding: 10px 11px 12px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
-    .rail-title {
+    .poster-name {
       font-size: 13px;
       font-weight: 800;
       color: #fff;
@@ -314,30 +344,40 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .rail-meta {
+    .poster-sub {
       font-size: 10.5px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .btn-open-vip {
+    .btn-poster-watch {
+      margin-top: 4px;
       display: block;
       text-align: center;
-      margin-top: 2px;
       text-decoration: none;
-      background: linear-gradient(135deg, rgba(225, 29, 72, 0.25), rgba(147, 51, 234, 0.25));
-      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff;
       font-size: 11.5px;
       font-weight: 800;
       padding: 7px 10px;
-      border-radius: 10px;
-      transition: background 0.15s, border-color 0.15s;
+      border-radius: 8px;
+      transition: background 0.15s;
     }
-    .btn-open-vip:hover {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      border-color: transparent;
+    .btn-poster-watch:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* Cards em Vidro Real para Desbloqueados e Apelido */
+    .card {
+      background: var(--glass-card);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid var(--border);
+      border-top-color: rgba(255, 255, 255, 0.25);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
     }
 
     .unlock-row-item {
@@ -348,7 +388,7 @@
       flex-wrap: wrap;
       background: rgba(10, 10, 16, 0.68);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 12px 14px;
       margin-top: 10px;
     }
@@ -364,13 +404,12 @@
       min-width: 0;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 12px;
       color: #fff;
       font-family: inherit;
       font-size: 13.5px;
       outline: none;
-      transition: border-color 0.15s;
     }
     .nick-input:focus { border-color: #fb7185; }
     .nick-input:disabled {
@@ -384,16 +423,14 @@
       background: linear-gradient(135deg, #e11d48, #9333ea);
       color: #fff;
       border: none;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 16px;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.15s, opacity 0.15s;
     }
-    .btn-save-nick:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.96; }
     .btn-save-nick:disabled { opacity: 0.6; cursor: not-allowed; }
     .nick-feedback {
       font-size: 12px;
@@ -404,7 +441,7 @@
   </style>
 </head>
 <body>
-  <!-- Vídeo de Fundo + Camada de Contraste -->
+  <!-- Vídeo de Fundo + Camada Cinematográfica -->
   <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
     <source src="/video%20de%20fundo.mp4" type="video/mp4" />
   </video>
@@ -412,62 +449,64 @@
 
   <header class="topbar">
     <a href="/vitrine" class="nav-pill">← Vitrine</a>
-    <a href="/vitrine" class="brand-link" aria-label="VelvetVIP">
-      <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
-    </a>
     <a href="/cliente" class="nav-pill">Conta</a>
   </header>
+
+  <!-- Logo em 100px no Topo -->
+  <div class="brand-hero-header">
+    <a href="/vitrine" style="text-decoration:none;">
+      <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+    </a>
+  </div>
 
   <main class="container">
     <div id="stripeConfirmBanner" class="stripe-notice">
       ✅ Pagamento internacional confirmado! Seu acesso foi atualizado no catálogo.
     </div>
 
-    <section class="netflix-hero">
-      <div class="netflix-hero-top">
-        <span class="hero-tag-badge">✦ VELVETVIP STREAM • ÁREA DO ASSINANTE</span>
-        <span style="font-size:11px;color:var(--text-muted);font-weight:700;">ACESSO VINCULADO AO APARELHO</span>
-      </div>
-
-      <h1 id="fanGreeting" style="font-size:21px;font-weight:900;letter-spacing:-0.02em;">Seu Catálogo VIP</h1>
-      <p style="font-size:12.5px;color:var(--text-secondary);margin-top:5px;line-height:1.5;">
-        Assista aos seus Clubes VIP ativos, revire conteúdos desbloqueados e gerencie sua identidade de fã em um só lugar.
+    <!-- Banner Principal Estilo Netflix -->
+    <section class="netflix-billboard">
+      <span class="billboard-kicker">✦ VELVETVIP ORIGINAL • SUA CENTRAL VIP</span>
+      <h1 id="fanGreeting" class="billboard-title">Seu Catálogo VIP</h1>
+      <p id="billboardSubdesc" class="billboard-desc">
+        Acesse seus Clubes VIP ativos, revire conteúdos desbloqueados e gerencie seu perfil neste aparelho.
       </p>
 
-      <div id="heroFeaturedAction" class="hero-actions-row">
-        <a href="/vitrine" class="btn-hero-play">▶ Explorar Vitrine VIP</a>
+      <div id="heroFeaturedAction" class="billboard-cta-row">
+        <a href="/vitrine" class="btn-netflix-play">▶ Explorar Catálogo</a>
+        <a href="/reels" class="btn-netflix-secondary">🎬 Ver Reels</a>
       </div>
 
-      <div class="fan-id-row">
+      <div class="fan-id-strip">
         <div>
-          <span style="font-size:10.5px;color:var(--text-muted);display:block;font-weight:700;">ID DO FÃ</span>
+          <span style="font-size:10px;color:var(--text-muted);display:block;font-weight:800;">ID DO ASSINANTE</span>
           <strong id="fanCodeDisplay" class="fan-code-val">Carregando...</strong>
         </div>
         <button type="button" class="btn-copy" onclick="copiarFanId()">Copiar ID</button>
       </div>
     </section>
 
-    <section class="card">
-      <div class="row-section-title">
-        <span>👑 Continuar no Clube VIP</span>
-        <a href="/vitrine" style="font-size:11.5px;color:#fda4af;text-decoration:none;font-weight:700;">Ver todos →</a>
+    <!-- Fileira 1: Continuar no Clube VIP -->
+    <section class="catalog-row-block">
+      <div class="catalog-row-head">
+        <h2 class="catalog-row-title">Continuar no Clube VIP</h2>
+        <a href="/vitrine" class="catalog-row-link">Ver tudo →</a>
       </div>
-      <p class="row-section-sub">Perfis VIP que você assinou neste aparelho</p>
       <div id="fanSubsList" class="netflix-rail">
-        <p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">Carregando assinaturas...</p>
+        <p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">Carregando seu catálogo...</p>
       </div>
     </section>
 
+    <!-- Desbloqueados Avulsos 1x -->
     <section class="card">
-      <div class="row-section-title">
-        <span>🔥 Desbloqueados Recentemente (1x)</span>
-      </div>
-      <p class="row-section-sub">Itens avulsos liberados neste aparelho</p>
+      <h2 style="font-size:16px;font-weight:800;margin-bottom:4px;">🔥 Desbloqueados Recentemente (1x)</h2>
+      <p style="font-size:12px;color:var(--text-muted);">Conteúdos avulsos liberados neste aparelho</p>
       <div id="fanUnlocksList">
         <p style="font-size:12.5px;color:var(--text-muted);margin-top:8px;">Carregando desbloqueios...</p>
       </div>
     </section>
 
+    <!-- Apelido Permanente -->
     <section class="card" id="nicknameCard">
       <h2 style="font-size:15px;font-weight:800;margin-bottom:4px;">🔒 Como você quer ser chamado?</h2>
       <p id="nickSubtitle" style="font-size:12px;color:var(--text-muted);">Seu nome só pode ser definido uma única vez e ficará salvo para sempre</p>
@@ -618,7 +657,7 @@
 
       const greeting = document.getElementById('fanGreeting');
       if (greeting) {
-        greeting.innerText = nick ? `Olá, ${nick} • Seu Catálogo VIP` : 'Seu Catálogo VIP';
+        greeting.innerText = nick ? `Olá, ${nick}` : 'Seu Catálogo VIP';
       }
     }
 
@@ -800,16 +839,26 @@
       const subs = data.subscriptions || [];
       const subsBox = document.getElementById('fanSubsList');
       const heroAction = document.getElementById('heroFeaturedAction');
+      const billboardTitle = document.getElementById('fanGreeting');
+      const billboardDesc = document.getElementById('billboardSubdesc');
 
       if (!subs.length) {
         subsBox.innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">Você ainda não possui assinatura VIP ativa neste aparelho.</p>';
       } else {
         const firstActive = subs.find((s) => s.status === 'active' && (!s.expires_at || new Date(s.expires_at) > new Date())) || subs[0];
-        if (heroAction && firstActive && firstActive.creator_slug) {
-          heroAction.innerHTML = `
-            <a href="/vip/${encodeURIComponent(firstActive.creator_slug)}" class="btn-hero-play">▶ Continuar: ${escapeHtml(firstActive.creator_name || 'Clube VIP')}</a>
-            <a href="/vitrine" class="nav-pill" style="padding:11px 16px;border-radius:12px;">Explorar Vitrine</a>
-          `;
+        if (firstActive && firstActive.creator_slug) {
+          if (billboardTitle) {
+            billboardTitle.innerText = firstActive.creator_name || 'Seu Catálogo VIP';
+          }
+          if (billboardDesc) {
+            billboardDesc.innerText = `Assinatura VIP em ${firstActive.creator_city || 'destaque'} • Acesse agora seus conteúdos exclusivos sem censura.`;
+          }
+          if (heroAction) {
+            heroAction.innerHTML = `
+              <a href="/vip/${encodeURIComponent(firstActive.creator_slug)}" class="btn-netflix-play">▶ Continuar Assistindo</a>
+              <a href="/vitrine" class="btn-netflix-secondary">Explorar Vitrine</a>
+            `;
+          }
         }
 
         subsBox.innerHTML = subs.map((s) => {
@@ -817,17 +866,17 @@
           const expStr = s.expires_at ? 'Até ' + new Date(s.expires_at).toLocaleDateString('pt-BR') : 'Ativo';
           const vipHref = s.creator_slug ? '/vip/' + encodeURIComponent(s.creator_slug) : '/vitrine';
           return `
-            <div class="rail-tile">
-              <div class="rail-thumb-wrap">
-                <img src="${escapeHtml(s.creator_avatar || 'https://placehold.co/300x400/121218/a1a1aa?text=VelvetVIP')}" alt="${escapeHtml(s.creator_name || 'Criadora VIP')}" loading="lazy" />
-                <span class="rail-status-tag ${isActive ? 'status-active' : 'status-inactive'}">
-                  ${isActive ? '● VIP ATIVO' : 'ENCERRADA'}
+            <div class="poster-card">
+              <div class="poster-img-wrap">
+                <img src="${escapeHtml(s.creator_avatar || 'https://placehold.co/300x450/121218/a1a1aa?text=VelvetVIP')}" alt="${escapeHtml(s.creator_name || 'Criadora VIP')}" loading="lazy" />
+                <span class="poster-badge ${isActive ? 'status-active' : 'status-inactive'}">
+                  ${isActive ? 'TOP VIP' : 'ENCERRADA'}
                 </span>
               </div>
-              <div class="rail-body">
-                <div class="rail-title">${escapeHtml(s.creator_name || 'Criadora VIP')}</div>
-                <div class="rail-meta">${escapeHtml(s.creator_city || 'Brasil')} • ${escapeHtml(expStr)}</div>
-                <a class="btn-open-vip" href="${vipHref}">▶ Assistir VIP</a>
+              <div class="poster-footer">
+                <div class="poster-name">${escapeHtml(s.creator_name || 'Criadora VIP')}</div>
+                <div class="poster-sub">${escapeHtml(s.creator_city || 'Brasil')} • ${escapeHtml(expStr)}</div>
+                <a class="btn-poster-watch" href="${vipHref}">▶ Assistir</a>
               </div>
             </div>
           `;
@@ -848,7 +897,7 @@
                 <strong style="display:block;font-size:13px;color:#fff;">${escapeHtml(u.caption || u.item_title || 'Conteúdo Avulso VIP')}</strong>
                 <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.creator_name || 'Criadora')} • ${escapeHtml(dt)} • R$ ${Number(u.amount || u.price || 0).toFixed(2).replace('.', ',')}</span>
               </div>
-              <a class="btn-open-vip" href="${vipHref}" style="padding:8px 14px;">Ver VIP →</a>
+              <a class="btn-poster-watch" href="${vipHref}" style="padding:8px 14px;margin-top:0;">▶ Abrir</a>
             </div>
           `;
         }).join('');
