@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import axios from 'axios';
 import { pool } from './db.js';
 import { getCreatorById, getCreatorBySlug, listCreatorMedia } from './portalDb.js';
@@ -222,6 +224,15 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
 
   ensureVipTables();
 
+  app.get('/meu-vip', async (req, reply) => {
+    const htmlPath = path.resolve(process.cwd(), 'public/meu-vip.html');
+    if (!fs.existsSync(htmlPath)) {
+      return reply.status(404).send('Arquivo public/meu-vip.html não encontrado.');
+    }
+    const html = fs.readFileSync(htmlPath, 'utf8');
+    return reply.type('text/html; charset=utf-8').send(html);
+  });
+
   app.post('/api/vip/fan-nickname', async (req, reply) => {
     const { fanCode, nickname, contact, deviceHash } = req.body || {};
     const cleanCode = sanitizePlainText(fanCode, 40).toUpperCase();
@@ -322,12 +333,32 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
     const unlocksRes = await pool.query(
       `SELECT u.id, u.post_id, u.price, u.views_used, u.max_views, u.created_at,
               COALESCE(NULLIF(TRIM(u.item_title), ''), p.caption, 'Conteúdo Avulso VIP') AS caption,
+              p.media_type,
+              p.media_url,
+              COALESCE(p.preview_url, c.avatar_url) AS thumb_url,
               c.stage_name AS creator_name, c.slug AS creator_slug
        FROM ppv_unlocks u
        LEFT JOIN vip_posts p ON p.id = u.post_id
        LEFT JOIN creator_accounts c ON c.id = p.creator_id
        WHERE u.device_hash = $1 AND u.paid = TRUE
        ORDER BY u.created_at DESC`,
+      [dev]
+    ).catch(() => ({ rows: [] }));
+
+    const vipMediaRes = await pool.query(
+      `SELECT p.id, p.creator_id, p.media_type, p.caption, p.media_url,
+              COALESCE(p.preview_url, c.avatar_url) AS thumb_url,
+              c.stage_name AS creator_name, c.slug AS creator_slug
+       FROM vip_posts p
+       JOIN creator_accounts c ON c.id = p.creator_id
+       JOIN vip_subscriptions s
+         ON s.creator_id = c.id
+        AND s.device_hash = $1
+        AND s.paid = TRUE
+        AND (s.expires_at IS NULL OR s.expires_at > NOW())
+       WHERE p.allow_subscription = TRUE
+       ORDER BY p.id DESC
+       LIMIT 40`,
       [dev]
     ).catch(() => ({ rows: [] }));
 
@@ -341,6 +372,7 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       fan: fan ? { ...fan, nickname: nick, full_name: nick } : null,
       subscriptions: subsRes.rows,
       unlocks: unlocksRes.rows,
+      vipMedia: vipMediaRes.rows,
     });
   });
 
@@ -457,8 +489,6 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       return reply.status(400).send({ ok: false, error: 'ID de publicação inválido.' });
     }
 
-
-
     try {
       const checkRes = await pool.query(
         `SELECT id,
@@ -538,7 +568,6 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       return reply.status(500).send({ ok: false, error: 'Erro ao salvar comentário/legenda.' });
     }
   });
-  
 
   const handleGetCreatorVipMessages = async (req, reply) => {
     try {

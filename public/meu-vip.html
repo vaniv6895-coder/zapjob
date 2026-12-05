@@ -314,7 +314,6 @@
       padding: 8px 0;
     }
 
-    /* Visualizador de Vídeo e Foto dentro da tela */
     .viewer-backdrop {
       position: fixed;
       inset: 0;
@@ -509,7 +508,7 @@
       <div class="hero-scrim"></div>
       <div class="hero-body">
         <h2 id="heroTitle" class="hero-title">Seu Catálogo VIP</h2>
-        <p id="heroMeta" class="hero-meta">Clube VIP · Vídeo · Galeria exclusiva</p>
+        <p id="heroMeta" class="hero-meta">Clube VIP · Vídeo · Galeria de fotos exclusivo</p>
         <div class="hero-buttons">
           <button type="button" id="heroPrimaryBtn" class="btn-hero play" onclick="abrirDestaque()">▶ Assistir</button>
           <a id="heroCreatorLink" href="/vitrine" class="btn-hero list">+ Minha lista</a>
@@ -532,7 +531,6 @@
     </section>
   </div>
 
-  <!-- Player / Galeria na própria tela -->
   <div id="mediaViewer" class="viewer-backdrop" role="dialog" aria-modal="true" onclick="fecharViewerBackdrop(event)">
     <div class="viewer-box">
       <div class="viewer-head">
@@ -694,7 +692,6 @@
       const creatorHref = item.creator_slug ? '/vip/' + encodeURIComponent(item.creator_slug) : '/vitrine';
       const src = item.media_url || item.video_url || item.thumb || '';
 
-      // Se não houver mídia direta liberada, manda direto para a página da criadora
       if (!src && !(item.photos && item.photos.length)) {
         window.location.href = creatorHref;
         return;
@@ -805,31 +802,36 @@
 
       const subs = data.subscriptions || [];
       const unlocks = data.unlocks || [];
+      const vipMedia = data.vipMedia || [];
 
       videoItems = [];
       photoItems = [];
 
-      unlocks.forEach((u) => {
-        const vid = isVideoItem(u);
+      const pushMediaItem = (raw) => {
+        const vid = isVideoItem(raw);
+        const src = raw.media_url || raw.video_url || raw.photo_url || '';
         const mapped = {
           kind: vid ? 'video' : 'photo',
-          title: u.caption || u.item_title || u.creator_name || (vid ? 'Vídeo VIP' : 'Foto VIP'),
-          creator: u.creator_name || '',
-          creator_slug: u.creator_slug || '',
-          thumb: u.thumb_url || u.creator_avatar || 'https://placehold.co/300x450/141416/a1a1aa?text=VIP',
-          media_url: u.media_url || u.video_url || u.photo_url || '',
-          photos: Array.isArray(u.photos) ? u.photos : (u.photo_url ? [u.photo_url] : []),
-          badge: !vid && u.photo_count ? `${u.photo_count} fotos` : '',
+          title: raw.caption || raw.item_title || raw.creator_name || (vid ? 'Vídeo VIP' : 'Foto VIP'),
+          creator: raw.creator_name || '',
+          creator_slug: raw.creator_slug || '',
+          thumb: raw.thumb_url || raw.preview_url || raw.creator_avatar || 'https://placehold.co/300x450/141416/a1a1aa?text=VIP',
+          media_url: src,
+          photos: Array.isArray(raw.photos) && raw.photos.length ? raw.photos : (src ? [src] : []),
+          badge: !vid && raw.photo_count ? `${raw.photo_count} fotos` : '',
         };
         if (vid) videoItems.push(mapped);
         else photoItems.push(mapped);
-      });
+      };
 
-      const hero = subs.find((s) => s.status === 'active') || subs[0];
+      vipMedia.forEach(pushMediaItem);
+      unlocks.forEach(pushMediaItem);
+
+      const hero = subs.find((s) => s.status === 'active' || !s.expires_at || new Date(s.expires_at) > new Date()) || subs[0];
       if (hero && hero.creator_slug) {
         const creatorHref = '/vip/' + encodeURIComponent(hero.creator_slug);
         document.getElementById('heroTitle').innerText = hero.creator_name || 'Seu Catálogo VIP';
-        document.getElementById('heroMeta').innerText = `${hero.creator_city || 'Clube VIP'} · Vídeo · Galeria exclusiva`;
+        document.getElementById('heroMeta').innerText = `${hero.creator_city || 'Clube VIP'} · Vídeo · Galeria de fotos exclusivo`;
         document.getElementById('heroPrimaryBtn').dataset.href = creatorHref;
         document.getElementById('heroCreatorLink').href = creatorHref;
         if (hero.creator_avatar) document.getElementById('heroImg').src = hero.creator_avatar;
