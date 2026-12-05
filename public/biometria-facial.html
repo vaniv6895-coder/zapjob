@@ -230,6 +230,16 @@
     let isUnlocked = false;
     let isSubmitting = false;
 
+    function resolveNextUrl() {
+      const raw = String(params.get('next') || '').trim();
+      if (raw.startsWith('/') && !raw.startsWith('//')) {
+        return raw;
+      }
+      return '/escolher-tipo.html';
+    }
+
+    const nextUrl = resolveNextUrl();
+
     if (!token) {
       window.location.href = '/minha-conta';
     } else {
@@ -346,7 +356,7 @@
           setTimeout(() => {
             stopCamera();
             markBioSessionVerified(data.token);
-            window.location.href = '/escolher';
+            window.location.href = nextUrl;
           }, 800);
           return;
         }
@@ -467,7 +477,7 @@
 
         setTimeout(() => {
           stopCamera();
-          window.location.href = '/escolher';
+          window.location.href = nextUrl;
         }, 800);
       } catch (_) {
         alert('Falha de conexão ao salvar biometria.');

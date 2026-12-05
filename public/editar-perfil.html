@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
+      color-scheme: dark;
       --bg-page: #09090b;
       --bg-surface: rgba(18, 18, 24, 0.62);
       --bg-elevated: rgba(26, 26, 34, 0.75);
@@ -42,7 +43,6 @@
       padding-bottom: 100px;
     }
 
-    /* Vídeo de Fundo + Camada de Contraste */
     .bg-video-layer {
       position: fixed;
       inset: 0;
@@ -62,7 +62,6 @@
       background: radial-gradient(circle at 50% 15%, rgba(12, 12, 18, 0.25), rgba(9, 9, 11, 0.84) 80%);
     }
 
-    /* Top Navigation Limpa */
     .topbar {
       position: sticky;
       top: 0;
@@ -143,7 +142,6 @@
     }
     .btn-preview:hover { border-color: var(--border-bright); background: rgba(255,255,255,0.14); }
 
-    /* Cabeçalho Central com Logo Horizontal Grande */
     .studio-hero-center {
       max-width: 680px;
       margin: 18px auto 0;
@@ -191,7 +189,6 @@
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
     }
 
-    /* Layout Container Centralizado */
     .container {
       max-width: 680px;
       margin: 16px auto 24px;
@@ -204,7 +201,6 @@
       .container { margin: 18px auto 24px; padding: 0 18px; gap: 20px; }
     }
 
-    /* Section Card em Vidro Real */
     .panel {
       background: var(--bg-surface);
       backdrop-filter: blur(18px) saturate(145%);
@@ -236,7 +232,6 @@
       margin-top: 3px;
     }
 
-    /* Profile Identity Header (Cover + Avatar) */
     .cover-stage {
       position: relative;
       height: 165px;
@@ -329,7 +324,6 @@
       padding-bottom: 6px;
     }
 
-    /* Faixa Limpa do Modo Ativo (Sincronizada com /escolher) */
     .active-mode-banner {
       margin-bottom: 18px;
       background: rgba(255, 255, 255, 0.04);
@@ -343,7 +337,6 @@
       flex-wrap: wrap;
     }
 
-    /* Form Controls */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     @media (max-width: 560px) {
@@ -371,7 +364,16 @@
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .field input:disabled {
+    .field select {
+      color-scheme: dark;
+      background-color: #0e0e14;
+      color: var(--text-primary);
+    }
+    .field select option {
+      background-color: #0e0e14;
+      color: #fafafa;
+    }
+    .field input:disabled, .field select:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
@@ -381,6 +383,16 @@
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
     .field textarea { resize: vertical; line-height: 1.55; }
+
+    .field-note {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .field-note.ok { color: #6ee7b7; }
+    .field-note.warn { color: #fcd34d; }
 
     .contact-channels-card {
       background: rgba(255, 255, 255, 0.03);
@@ -485,29 +497,6 @@
       transform: translateX(20px);
     }
 
-
-    .privacy-check-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 11px 13px;
-      margin-bottom: 14px;
-      cursor: pointer;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-    }
-    .privacy-check-box input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    /* Currency Input Wrapper */
     .currency-box {
       position: relative;
       display: flex;
@@ -523,7 +512,6 @@
     }
     .currency-box input { padding-left: 38px; font-weight: 600; }
 
-    /* Interactive Chips */
     .chips-group {
       display: flex;
       flex-wrap: wrap;
@@ -550,7 +538,6 @@
       font-weight: 600;
     }
 
-    /* Voice Note Bar */
     .voice-card {
       background: var(--bg-input);
       border: 1px solid var(--border);
@@ -601,7 +588,6 @@
       50% { opacity: 0.72; }
     }
 
-    /* Verificação por Vídeo Ao Vivo */
     .verify-tip-box {
       background: var(--bg-input);
       border: 1px solid var(--border);
@@ -725,7 +711,6 @@
       display: block;
     }
 
-    /* Overlay Tela Cheia da Câmera */
     .full-cam-overlay {
       display: none;
       position: fixed;
@@ -820,7 +805,6 @@
     .btn-full-send:enabled { opacity: 1; cursor: pointer; }
     .btn-full-send:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Reviews Moderation Cards */
     .reviews-mod-list {
       display: flex;
       flex-direction: column;
@@ -906,7 +890,6 @@
       cursor: pointer;
     }
 
-    /* Gallery Dropzone, Trimmer & Grid */
     .dropzone {
       border: 1.5px dashed rgba(255, 255, 255, 0.2);
       border-radius: var(--radius-md);
@@ -1039,7 +1022,6 @@
     }
     .media-bar button:hover { background: var(--accent); border-color: var(--accent); }
 
-    /* Sticky Bottom Action Bar */
     .save-dock {
       position: fixed;
       bottom: 0;
@@ -1097,7 +1079,6 @@
 </head>
 <body>
 
-  <!-- Vídeo de Fundo + Camada de Contraste -->
   <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
     <source src="/video%20de%20fundo.mp4" type="video/mp4" />
   </video>
@@ -1114,7 +1095,6 @@
     </div>
   </header>
 
-  <!-- Logo Horizontal Grande Centralizada -->
   <div class="studio-hero-center">
     <a href="/vitrine" class="studio-logo-capsule">
       <img src="/logo.png" alt="VelvetVIP" class="studio-brand-logo" />
@@ -1124,7 +1104,6 @@
 
   <form id="form-edit" class="container" onsubmit="salvarAlteracoes(event)">
 
-    <!-- Bloco 1: Identidade Visual -->
     <section class="panel">
       <div class="cover-stage">
         <img id="previewCover" src="https://placehold.co/1200x400/18181f/71717a?text=Capa+do+Perfil" alt="Capa" />
@@ -1149,7 +1128,6 @@
 
       <div class="panel-body" style="padding-top: 0;">
 
-        <!-- Faixa Limpa do Modo da Conta -->
         <div class="active-mode-banner">
           <div>
             <span style="font-size:10.5px;color:var(--text-muted);display:block;font-weight:700;letter-spacing:0.05em;">MODO DA CONTA</span>
@@ -1177,19 +1155,22 @@
           </div>
           <div class="field" id="hasLocationField">
             <label for="hasLocation">Local de Atendimento</label>
-            <select id="hasLocation">
+            <select id="hasLocation" onchange="atualizarEstadoLocalAtendimento()">
+              <option value="">Desativado (selecione após enviar o vídeo)</option>
               <option value="Com local próprio">Com local próprio</option>
               <option value="Motel / Hotel">Motel / Hotel</option>
               <option value="Com local e Motel">Com local e Motel</option>
             </select>
+            <span class="field-note warn" id="hasLocationHint">Envie o vídeo de verificação para liberar o local de atendimento.</span>
           </div>
         </div>
 
         <div class="field">
           <label for="specialtyTag">Frase de Destaque</label>
           <input type="text" id="specialtyTag" placeholder="Ex: Conteúdos exclusivos no VIP ou atendimento com hora marcada" />
-         </div>
-         <div class="contact-channels-card">
+        </div>
+
+        <div class="contact-channels-card">
           <div class="contact-channels-head">
             <span class="contact-channels-title">Canais extras no perfil</span>
             <span class="contact-channels-sub">Pausar oculta do público sem apagar</span>
@@ -1228,12 +1209,6 @@
           </div>
         </div>
 
-
-        <label class="privacy-check-box" for="hidePublicLocation">
-          <input type="checkbox" id="hidePublicLocation" onchange="alternarCamposLocalizacao()" />
-          <span>Ocultar cidade e bairro no perfil público (não mostrar onde moro ou atendo)</span>
-        </label>
-
         <div class="grid-3" id="locationFieldsGrid">
           <div class="field">
             <label for="neighborhood">Bairro / Região (obrigatório p/ acompanhante)</label>
@@ -1256,7 +1231,6 @@
       </div>
     </section>
 
-    <!-- Bloco 2: Tabela de Valores & Pagamentos -->
     <section class="panel" id="ratesPanel">
       <div class="panel-body">
         <div class="panel-header">
@@ -1330,7 +1304,6 @@
       </div>
     </section>
 
-    <!-- Bloco 3: Áudio de Apresentação -->
     <section class="panel">
       <div class="panel-body">
         <div class="panel-header">
@@ -1362,7 +1335,6 @@
       </div>
     </section>
 
-    <!-- Bloco 4: Verificação por Vídeo Ao Vivo -->
     <section class="panel" id="liveVerificationPanel">
       <div class="panel-body">
         <div class="panel-header">
@@ -1404,7 +1376,6 @@
       </div>
     </section>
 
-    <!-- Bloco 5: Aprovação de Avaliações e Comentários -->
     <section class="panel" id="reviewsModerationPanel">
       <div class="panel-body">
         <div class="panel-header">
@@ -1423,7 +1394,6 @@
       </div>
     </section>
 
-    <!-- Bloco 6: Características e Serviços -->
     <section class="panel">
       <div class="panel-body">
         <div class="panel-header">
@@ -1477,7 +1447,6 @@
       </div>
     </section>
 
-    <!-- Bloco 7: Galeria de Mídia + Corte no Início com Confirmação -->
     <section class="panel">
       <div class="panel-body">
         <div class="panel-header">
@@ -1493,7 +1462,6 @@
           <input type="file" id="galleryFilesInput" accept="image/*,video/*" multiple style="display:none" onchange="onGalleryFilesPicked(this.files); this.value='';" />
         </div>
 
-        <!-- Editor de Corte do Início do Vídeo -->
         <div id="videoTrimmerBox" class="trimmer-box">
           <div class="trimmer-slider-row">
             <span>✂️ Cortar início do vídeo</span>
@@ -1539,7 +1507,6 @@
     <input type="hidden" id="verificationToken" />
     <input type="hidden" id="verificationVideoUrl" />
 
-    <!-- Barra Fixa de Ação -->
     <div class="save-dock">
       <div class="save-dock-inner">
         <span class="save-hint" id="save-status-hint">Edite os campos e guarde</span>
@@ -1549,7 +1516,6 @@
 
   </form>
 
-  <!-- Câmera em Tela Cheia com Número para Falar -->
   <div id="fullCamOverlay" class="full-cam-overlay">
     <video id="verifyPreview" class="full-cam-video" autoplay playsinline muted></video>
 
@@ -1579,6 +1545,7 @@
 
   <script>
     const MAX_VERIFY_ATTEMPTS = 5;
+    const VALID_ATTENDANCE_LOCATIONS = new Set(['Com local próprio', 'Motel / Hotel', 'Com local e Motel']);
     const token = sessionStorage.getItem('portal_token') || localStorage.getItem('portal_token') || '';
     let creatorSlug = '';
     let leftAt = 0;
@@ -1613,25 +1580,51 @@
       return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url || ''));
     }
 
-    function alternarCamposLocalizacao() {
-      const hidden = Boolean(document.getElementById('hidePublicLocation')?.checked);
-      const grid = document.getElementById('locationFieldsGrid');
-      const cityInput = document.getElementById('city');
-      const hoodInput = document.getElementById('neighborhood');
-      const stInput = document.getElementById('stateUf');
+    function temVideoVerificacaoAtivo() {
+      return Boolean((document.getElementById('verificationVideoUrl')?.value || '').trim());
+    }
 
-      if (grid) grid.style.opacity = hidden ? '0.45' : '1';
-      if (cityInput) {
-        cityInput.disabled = hidden;
-        if (hidden) cityInput.value = '';
+    function atualizarEstadoLocalAtendimento() {
+      const sel = document.getElementById('hasLocation');
+      const hint = document.getElementById('hasLocationHint');
+      const modo = document.getElementById('profileTypeMode')?.value || 'acompanhante';
+      if (!sel) return;
+
+      if (modo === 'conteudo') {
+        sel.value = '';
+        sel.disabled = true;
+        if (hint) {
+          hint.textContent = '';
+          hint.className = 'field-note';
+        }
+        return;
       }
-      if (hoodInput) {
-        hoodInput.disabled = hidden;
-        if (hidden) hoodInput.value = '';
+
+      const hasVideo = temVideoVerificacaoAtivo();
+      const val = String(sel.value || '').trim();
+      const hasLocationSelected = VALID_ATTENDANCE_LOCATIONS.has(val);
+
+      // Perfil novo sem local e sem vídeo fica desativado até definir o local e enviar o vídeo
+      if (!hasVideo) {
+        sel.disabled = false;
+        if (hint) {
+          hint.className = 'field-note warn';
+          hint.textContent = hasLocationSelected
+            ? 'Local escolhido. Falta enviar o vídeo de verificação para liberar.'
+            : 'Desativado para conta nova. Escolha o local e envie o vídeo de verificação.';
+        }
+        return;
       }
-      if (stInput) {
-        stInput.disabled = hidden;
-        if (hidden) stInput.value = '';
+
+      sel.disabled = false;
+      if (hint) {
+        if (hasLocationSelected) {
+          hint.className = 'field-note ok';
+          hint.textContent = 'Liberado: local de atendimento e vídeo confirmados.';
+        } else {
+          hint.className = 'field-note warn';
+          hint.textContent = 'Vídeo confirmado. Selecione seu local de atendimento para liberar.';
+        }
       }
     }
 
@@ -1640,12 +1633,8 @@
       const sel = document.getElementById('hasLocation');
       if (modeInput) modeInput.value = modo;
 
-      if (sel) {
-        if (modo === 'conteudo') {
-          sel.value = 'Apenas virtual / VIP';
-        } else if (sel.value === 'Apenas virtual / VIP') {
-          sel.value = 'Com local próprio';
-        }
+      if (sel && modo === 'conteudo') {
+        sel.value = '';
       }
 
       atualizarModoPerfilPorLocal();
@@ -1653,7 +1642,7 @@
       if (hint) hint.innerText = 'Alterações pendentes';
     }
 
-     function atualizarModoPerfilPorLocal() {
+    function atualizarModoPerfilPorLocal() {
       const modeInput = document.getElementById('profileTypeMode');
       const modo = modeInput?.value || 'acompanhante';
       if (modeInput) modeInput.value = modo;
@@ -1705,6 +1694,8 @@
         }
         if (sendBtn) sendBtn.textContent = 'OBRIGATÓRIO • Enviar';
       }
+
+      atualizarEstadoLocalAtendimento();
     }
 
     function limparUrlsEditorVideo() {
@@ -1983,6 +1974,7 @@
         document.getElementById('verificationVideoUrl').value = '';
         if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
         if (card) card.style.display = 'none';
+        atualizarEstadoLocalAtendimento();
         return;
       }
 
@@ -1995,6 +1987,7 @@
         rejected: '❌ Vídeo recusado — grave um novo com o número atual',
       };
       title.textContent = labels[status] || '✅ Vídeo de verificação guardado';
+      atualizarEstadoLocalAtendimento();
     }
 
     async function excluirVideoVerificacao() {
@@ -2519,29 +2512,23 @@
           document.getElementById('overnightPrice').value = c.overnight_rate || '';
           document.getElementById('bio').value = c.bio || '';
 
+          const savedLoc = VALID_ATTENDANCE_LOCATIONS.has(c.has_location) ? c.has_location : '';
           const urlParams = new URLSearchParams(window.location.search);
           const tipoQuery = (urlParams.get('tipo') || localStorage.getItem('velvet_selected_profile_type') || '').toLowerCase();
 
           if (tipoQuery === 'conteudo' || tipoQuery === 'acompanhante') {
+            document.getElementById('hasLocation').value = tipoQuery === 'conteudo' ? '' : savedLoc;
             selecionarCategoriaRapida(tipoQuery);
           } else if (c.profile_type === 'ambos') {
             document.getElementById('profileTypeMode').value = 'ambos';
-            if (c.has_location && c.has_location !== 'Apenas virtual / VIP') {
-              document.getElementById('hasLocation').value = c.has_location;
-            }
+            document.getElementById('hasLocation').value = savedLoc;
           } else if (c.has_location === 'Apenas virtual / VIP' || c.profile_type === 'conteudo') {
             document.getElementById('profileTypeMode').value = 'conteudo';
-            document.getElementById('hasLocation').value = 'Apenas virtual / VIP';
+            document.getElementById('hasLocation').value = '';
           } else {
             document.getElementById('profileTypeMode').value = 'acompanhante';
-            if (c.has_location) document.getElementById('hasLocation').value = c.has_location;
+            document.getElementById('hasLocation').value = savedLoc;
           }
-
-          if (!c.city && !c.neighborhood && !c.state) {
-            document.getElementById('hidePublicLocation').checked = true;
-          }
-          alternarCamposLocalizacao();
-          atualizarModoPerfilPorLocal();
 
           if (c.schedule_start) document.getElementById('scheduleStart').value = c.schedule_start;
           if (c.schedule_end) document.getElementById('scheduleEnd').value = c.schedule_end;
@@ -2576,6 +2563,8 @@
           if (c.verification_video_url) {
             exibirVideoVerificacaoSalvo(c.verification_video_url, c.verification_status);
           }
+
+          atualizarModoPerfilPorLocal();
         }
 
         await carregarDesafioVerificacao(verifyToken);
@@ -2662,22 +2651,24 @@
       const physicalTags = getSelectedChips('physicalChips');
       const h = document.getElementById('height').value.trim();
       const w = document.getElementById('weight').value.trim();
-      
-      const hideLoc = Boolean(document.getElementById('hidePublicLocation')?.checked);
+
       const selectedMode = document.getElementById('profileTypeMode')?.value || 'acompanhante';
       const isOnlyVipCreator = selectedMode === 'conteudo';
+      const rawLoc = document.getElementById('hasLocation')?.value || '';
+      const hasVideo = temVideoVerificacaoAtivo();
+
+      // Só grava local de atendimento quando houver local selecionado E vídeo de verificação enviado
       const loc = isOnlyVipCreator
         ? 'Apenas virtual / VIP'
-        : (document.getElementById('hasLocation')?.value || '');
+        : (VALID_ATTENDANCE_LOCATIONS.has(rawLoc) && hasVideo ? rawLoc : '');
 
       if (h) physicalTags.unshift(h);
       if (w) physicalTags.unshift(w);
       if (loc) physicalTags.push(loc);
 
-
-      const cleanNeighborhood = hideLoc ? '' : document.getElementById('neighborhood').value.trim();
-      const cleanCity = hideLoc ? '' : document.getElementById('city').value.trim();
-      const cleanState = hideLoc ? '' : (document.getElementById('stateUf')?.value || '').trim().toUpperCase();
+      const cleanNeighborhood = document.getElementById('neighborhood').value.trim();
+      const cleanCity = document.getElementById('city').value.trim();
+      const cleanState = (document.getElementById('stateUf')?.value || '').trim().toUpperCase();
 
       if (!isOnlyVipCreator && (!cleanNeighborhood || !cleanCity || !cleanState)) {
         alert('Para perfil de Acompanhante, preencha Bairro, Cidade e Estado (UF) para aparecer nas buscas.');
@@ -2754,7 +2745,10 @@
           try {
             localStorage.removeItem('velvet_selected_profile_type');
           } catch (_) {}
-          hint.innerText = 'Todas as alterações guardadas';
+          atualizarEstadoLocalAtendimento();
+          hint.innerText = !isOnlyVipCreator && VALID_ATTENDANCE_LOCATIONS.has(rawLoc) && !hasVideo
+            ? 'Guardado — envie o vídeo para liberar o local'
+            : 'Todas as alterações guardadas';
           hint.style.color = '#10b981';
         } else {
           alert(data.error || 'Erro ao guardar.');
@@ -2886,7 +2880,6 @@
         : 'Mídia removida';
       carregarGaleria();
     }
-
 
     const canalTocadoManual = { gmail: false, telegram: false };
 
