@@ -18,6 +18,34 @@ function normalizeComparable(val) {
     .toLowerCase();
 }
 
+export function normalizeStageName(val) {
+  return String(val || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export async function isStageNameTaken(stageName, excludeCreatorId = null) {
+  const clean = normalizeStageName(stageName);
+  if (!clean) return false;
+
+  const { rows } = await pool.query(
+    `SELECT id
+     FROM creator_accounts
+     WHERE LOWER(TRANSLATE(
+       REGEXP_REPLACE(TRIM(COALESCE(stage_name, '')), '\\s+', ' ', 'g'),
+       'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ',
+       'aaaaaeeeeiiiiooooouuucAAAAAEEEEIIIIOOOOOUUUC'
+     )) = $1
+       AND ($2::INT IS NULL OR id <> $2::INT)
+     LIMIT 1`,
+    [clean, excludeCreatorId]
+  );
+  return rows.length > 0;
+}
+
 async function resolveCreatorBySlugFallback(rawSlug) {
   const cleanSlug = decodeURIComponent(String(rawSlug || '')).trim().toLowerCase();
   if (!cleanSlug) return null;
@@ -213,6 +241,16 @@ export async function ensureVipTables() {
 
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS vip_plans JSONB;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS cover_video_url TEXT;
+
+    CREATE UNIQUE INDEX IF NOT EXISTS creator_accounts_stage_name_unique_idx
+    ON creator_accounts (
+      LOWER(TRANSLATE(
+        REGEXP_REPLACE(TRIM(stage_name), '\\s+', ' ', 'g'),
+        'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ',
+        'aaaaaeeeeiiiiooooouuucAAAAAEEEEIIIIOOOOOUUUC'
+      ))
+    )
+    WHERE stage_name IS NOT NULL AND TRIM(stage_name) <> '';
   `).catch(() => {});
 }
 
@@ -221,6 +259,19 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
   app.__vipFeedRoutesRegistered = true;
 
   ensureVipTables();
+
+  app.get('/api/vip/stage-name-available', async (req, reply) => {
+    const stageName = sanitizePlainText(req.query?.stageName, 120);
+    const excludeIdRaw = Number(req.query?.excludeId);
+    const excludeId = Number.isInteger(excludeIdRaw) && excludeIdRaw > 0 ? excludeIdRaw : null;
+
+    if (!stageName) {
+      return reply.status(400).send({ ok: false, available: false, error: 'Informe um nome artístico.' });
+    }
+
+    const taken = await isStageNameTaken(stageName, excludeId);
+    return reply.send({ ok: true, available: !taken });
+  });
 
   app.post('/api/vip/fan-nickname', async (req, reply) => {
     const { fanCode, nickname, contact, deviceHash } = req.body || {};
