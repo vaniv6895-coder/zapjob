@@ -41,7 +41,6 @@
       .app { max-width: 960px; padding: 18px 20px 0; }
     }
 
-    /* Topo */
     .top-row {
       display: flex;
       align-items: center;
@@ -95,7 +94,6 @@
       cursor: pointer;
     }
 
-    /* Pílulas */
     .chip-row {
       display: flex;
       gap: 8px;
@@ -123,7 +121,6 @@
       border-color: #fff;
     }
 
-    /* Busca recolhível */
     .search-wrap { display: none; }
     .search-wrap.open { display: block; }
     .search-input {
@@ -138,7 +135,6 @@
       outline: none;
     }
 
-    /* Card Hero vertical */
     .hero-card {
       position: relative;
       border-radius: 18px;
@@ -219,7 +215,6 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
     }
 
-    /* Fileiras */
     .row-section {
       display: grid;
       gap: 10px;
@@ -249,10 +244,13 @@
       overflow: hidden;
       background: var(--surface);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      text-decoration: none;
       color: #fff;
       scroll-snap-align: start;
       display: block;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      font-family: inherit;
     }
     .poster img {
       width: 100%;
@@ -316,7 +314,108 @@
       padding: 8px 0;
     }
 
-    /* Dock inferior */
+    /* Visualizador de Vídeo e Foto dentro da tela */
+    .viewer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .viewer-backdrop.open { display: flex; }
+
+    .viewer-box {
+      width: 100%;
+      max-width: 540px;
+      max-height: 92dvh;
+      background: #121215;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .viewer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .viewer-title {
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .viewer-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .viewer-stage {
+      background: #050507;
+      display: grid;
+      place-items: center;
+      min-height: 260px;
+      max-height: 68dvh;
+      overflow: hidden;
+      position: relative;
+    }
+    .viewer-stage video {
+      width: 100%;
+      max-height: 68dvh;
+      display: block;
+      background: #000;
+    }
+    .viewer-stage img {
+      max-width: 100%;
+      max-height: 68dvh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .viewer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .viewer-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-mini {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.10);
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-mini:disabled { opacity: 0.35; cursor: not-allowed; }
+
     .bottom-dock {
       position: fixed;
       left: 14px;
@@ -412,8 +511,8 @@
         <h2 id="heroTitle" class="hero-title">Seu Catálogo VIP</h2>
         <p id="heroMeta" class="hero-meta">Clube VIP · Vídeo · Galeria exclusiva</p>
         <div class="hero-buttons">
-          <a id="heroPrimaryBtn" href="/vitrine" class="btn-hero play">▶ Assistir</a>
-          <a href="/vitrine" class="btn-hero list">+ Minha lista</a>
+          <button type="button" id="heroPrimaryBtn" class="btn-hero play" onclick="abrirDestaque()">▶ Assistir</button>
+          <a id="heroCreatorLink" href="/vitrine" class="btn-hero list">+ Minha lista</a>
         </div>
       </div>
     </section>
@@ -431,6 +530,25 @@
         <p class="empty-rail">Carregando galeria...</p>
       </div>
     </section>
+  </div>
+
+  <!-- Player / Galeria na própria tela -->
+  <div id="mediaViewer" class="viewer-backdrop" role="dialog" aria-modal="true" onclick="fecharViewerBackdrop(event)">
+    <div class="viewer-box">
+      <div class="viewer-head">
+        <span id="viewerTitle" class="viewer-title">Mídia</span>
+        <button type="button" class="viewer-close" onclick="fecharViewer()" aria-label="Fechar">✕</button>
+      </div>
+      <div id="viewerStage" class="viewer-stage"></div>
+      <div class="viewer-foot">
+        <span id="viewerCounter">1 / 1</span>
+        <div class="viewer-nav">
+          <button type="button" id="btnPrevPhoto" class="btn-mini" onclick="mudarFoto(-1)">‹</button>
+          <button type="button" id="btnNextPhoto" class="btn-mini" onclick="mudarFoto(1)">›</button>
+          <a id="viewerCreatorBtn" href="/vitrine" class="btn-mini">Página da garota</a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <nav class="bottom-dock" aria-label="Menu">
@@ -456,9 +574,11 @@
   <script>
     const FAN_STORAGE_KEY = 'vip_fan_profile';
 
-    let sectionFilter = 'all';
     let videoItems = [];
     let photoItems = [];
+    let featuredItem = null;
+    let galleryPhotos = [];
+    let galleryIndex = 0;
 
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, (m) => ({
@@ -469,10 +589,7 @@
     function stripGmailDomain(value) {
       const raw = String(value || '').trim();
       if (!raw) return '';
-      if (raw.includes('@')) {
-        return raw.split('@')[0].trim();
-      }
-      return raw.replace(/@gmail\.com$/i, '').trim();
+      return raw.includes('@') ? raw.split('@')[0].trim() : raw.replace(/@gmail\.com$/i, '').trim();
     }
 
     function initialsOf(name) {
@@ -531,7 +648,6 @@
     }
 
     function filtrarSecao(sec, btn) {
-      sectionFilter = sec;
       document.querySelectorAll('.chip[data-section]').forEach((c) => c.classList.remove('active'));
       btn?.classList.add('active');
       document.getElementById('secVideos').style.display = sec === 'photo' ? 'none' : 'grid';
@@ -541,7 +657,103 @@
     function isVideoItem(u) {
       if (u.media_type === 'video') return true;
       if (u.media_type === 'photo') return false;
-      return /\.(mp4|mov|webm)(\?|$)/i.test(u.media_url || '');
+      return /\.(mp4|mov|webm)(\?|$)/i.test(u.media_url || u.video_url || '');
+    }
+
+    function extractPhotos(item) {
+      if (Array.isArray(item.photos) && item.photos.length) return item.photos;
+      const single = item.media_url || item.photo_url || item.thumb;
+      return single ? [single] : [];
+    }
+
+    function renderPhotoStage() {
+      const stage = document.getElementById('viewerStage');
+      const counter = document.getElementById('viewerCounter');
+      const prevBtn = document.getElementById('btnPrevPhoto');
+      const nextBtn = document.getElementById('btnNextPhoto');
+      const total = galleryPhotos.length || 1;
+      const src = galleryPhotos[galleryIndex] || '';
+
+      stage.innerHTML = `<img src="${esc(src)}" alt="" />`;
+      counter.innerText = `${galleryIndex + 1} / ${total}`;
+      prevBtn.style.display = total > 1 ? 'inline-block' : 'none';
+      nextBtn.style.display = total > 1 ? 'inline-block' : 'none';
+      prevBtn.disabled = galleryIndex <= 0;
+      nextBtn.disabled = galleryIndex >= total - 1;
+    }
+
+    function mudarFoto(delta) {
+      const next = galleryIndex + delta;
+      if (next < 0 || next >= galleryPhotos.length) return;
+      galleryIndex = next;
+      renderPhotoStage();
+    }
+
+    function abrirMidia(item) {
+      if (!item) return;
+      const creatorHref = item.creator_slug ? '/vip/' + encodeURIComponent(item.creator_slug) : '/vitrine';
+      const src = item.media_url || item.video_url || item.thumb || '';
+
+      // Se não houver mídia direta liberada, manda direto para a página da criadora
+      if (!src && !(item.photos && item.photos.length)) {
+        window.location.href = creatorHref;
+        return;
+      }
+
+      const backdrop = document.getElementById('mediaViewer');
+      const stage = document.getElementById('viewerStage');
+      const title = document.getElementById('viewerTitle');
+      const counter = document.getElementById('viewerCounter');
+      const prevBtn = document.getElementById('btnPrevPhoto');
+      const nextBtn = document.getElementById('btnNextPhoto');
+      const creatorBtn = document.getElementById('viewerCreatorBtn');
+
+      title.innerText = item.title || 'Conteúdo VIP';
+      creatorBtn.href = creatorHref;
+      galleryPhotos = [];
+      galleryIndex = 0;
+
+      if (item.kind === 'video') {
+        prevBtn.style.display = 'none';
+        nextBtn.style.display = 'none';
+        counter.innerText = 'Vídeo';
+        stage.innerHTML = `
+          <video controls autoplay playsinline preload="metadata" poster="${esc(item.thumb || '')}">
+            <source src="${esc(src)}" />
+          </video>
+        `;
+      } else {
+        galleryPhotos = extractPhotos(item);
+        renderPhotoStage();
+      }
+
+      backdrop.classList.add('open');
+    }
+
+    function abrirDestaque() {
+      if (featuredItem && (featuredItem.media_url || featuredItem.video_url || (featuredItem.photos && featuredItem.photos.length))) {
+        abrirMidia(featuredItem);
+        return;
+      }
+      const href = document.getElementById('heroPrimaryBtn')?.dataset.href || '/vitrine';
+      window.location.href = href;
+    }
+
+    function fecharViewer() {
+      const backdrop = document.getElementById('mediaViewer');
+      const stage = document.getElementById('viewerStage');
+      const vid = stage.querySelector('video');
+      if (vid) {
+        vid.pause();
+        vid.removeAttribute('src');
+        vid.load();
+      }
+      stage.innerHTML = '';
+      backdrop.classList.remove('open');
+    }
+
+    function fecharViewerBackdrop(e) {
+      if (e.target && e.target.id === 'mediaViewer') fecharViewer();
     }
 
     function renderRail(elId, list, isVideo) {
@@ -550,14 +762,20 @@
         box.innerHTML = `<p class="empty-rail">${isVideo ? 'Nenhum vídeo liberado ainda.' : 'Nenhuma foto exclusiva liberada ainda.'}</p>`;
         return;
       }
-      box.innerHTML = list.map((item) => `
-        <a class="poster" href="${esc(item.href)}">
+      box.innerHTML = '';
+      list.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'poster';
+        btn.innerHTML = `
           <img src="${esc(item.thumb)}" alt="${esc(item.title)}" loading="lazy" />
           ${isVideo ? '<span class="poster-play">▶</span>' : ''}
           ${item.badge ? `<span class="poster-tag">${esc(item.badge)}</span>` : ''}
           <span class="poster-caption">${esc(item.title)}</span>
-        </a>
-      `).join('');
+        `;
+        btn.addEventListener('click', () => abrirMidia(item));
+        box.appendChild(btn);
+      });
     }
 
     function renderizar() {
@@ -588,45 +806,36 @@
       const subs = data.subscriptions || [];
       const unlocks = data.unlocks || [];
 
-      const hero = subs.find((s) => s.status === 'active') || subs[0];
-      if (hero && hero.creator_slug) {
-        document.getElementById('heroTitle').innerText = hero.creator_name || 'Seu Catálogo VIP';
-        document.getElementById('heroMeta').innerText = `${hero.creator_city || 'Clube VIP'} · Vídeo · Galeria exclusiva`;
-        document.getElementById('heroPrimaryBtn').href = '/vip/' + encodeURIComponent(hero.creator_slug);
-        if (hero.creator_avatar) document.getElementById('heroImg').src = hero.creator_avatar;
-      }
-
-      videoItems = subs.map((s) => ({
-        title: s.creator_name || 'Criadora VIP',
-        creator: s.creator_name || '',
-        thumb: s.creator_avatar || 'https://placehold.co/300x450/141416/a1a1aa?text=Video',
-        badge: s.status === 'active' ? 'Novidade' : '',
-        href: s.creator_slug ? '/vip/' + encodeURIComponent(s.creator_slug) : '/vitrine',
-      }));
-
+      videoItems = [];
       photoItems = [];
+
       unlocks.forEach((u) => {
+        const vid = isVideoItem(u);
         const mapped = {
-          title: u.caption || u.item_title || u.creator_name || 'Exclusivo',
+          kind: vid ? 'video' : 'photo',
+          title: u.caption || u.item_title || u.creator_name || (vid ? 'Vídeo VIP' : 'Foto VIP'),
           creator: u.creator_name || '',
-          thumb: u.thumb_url || u.creator_avatar || 'https://placehold.co/300x450/141416/a1a1aa?text=Foto',
-          badge: u.photo_count ? `${u.photo_count} fotos` : '',
-          href: u.creator_slug ? '/vip/' + encodeURIComponent(u.creator_slug) : '/vitrine',
+          creator_slug: u.creator_slug || '',
+          thumb: u.thumb_url || u.creator_avatar || 'https://placehold.co/300x450/141416/a1a1aa?text=VIP',
+          media_url: u.media_url || u.video_url || u.photo_url || '',
+          photos: Array.isArray(u.photos) ? u.photos : (u.photo_url ? [u.photo_url] : []),
+          badge: !vid && u.photo_count ? `${u.photo_count} fotos` : '',
         };
-        if (isVideoItem(u)) videoItems.unshift(mapped);
+        if (vid) videoItems.push(mapped);
         else photoItems.push(mapped);
       });
 
-      if (!photoItems.length && subs.length) {
-        photoItems = subs.map((s) => ({
-          title: s.creator_name || 'Galeria VIP',
-          creator: s.creator_name || '',
-          thumb: s.creator_avatar || 'https://placehold.co/300x450/141416/a1a1aa?text=Galeria',
-          badge: '',
-          href: s.creator_slug ? '/vip/' + encodeURIComponent(s.creator_slug) : '/vitrine',
-        }));
+      const hero = subs.find((s) => s.status === 'active') || subs[0];
+      if (hero && hero.creator_slug) {
+        const creatorHref = '/vip/' + encodeURIComponent(hero.creator_slug);
+        document.getElementById('heroTitle').innerText = hero.creator_name || 'Seu Catálogo VIP';
+        document.getElementById('heroMeta').innerText = `${hero.creator_city || 'Clube VIP'} · Vídeo · Galeria exclusiva`;
+        document.getElementById('heroPrimaryBtn').dataset.href = creatorHref;
+        document.getElementById('heroCreatorLink').href = creatorHref;
+        if (hero.creator_avatar) document.getElementById('heroImg').src = hero.creator_avatar;
       }
 
+      featuredItem = videoItems[0] || photoItems[0] || null;
       renderizar();
     }
 
