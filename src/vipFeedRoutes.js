@@ -1,6 +1,4 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import axios from 'axios';
 import { pool } from './db.js';
 import { getCreatorById, getCreatorBySlug, listCreatorMedia } from './portalDb.js';
@@ -224,15 +222,6 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
 
   ensureVipTables();
 
-  app.get('/meu-vip', async (req, reply) => {
-    const htmlPath = path.resolve(process.cwd(), 'public/meu-vip.html');
-    if (!fs.existsSync(htmlPath)) {
-      return reply.status(404).send('Arquivo public/meu-vip.html não encontrado.');
-    }
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    return reply.type('text/html; charset=utf-8').send(html);
-  });
-
   app.post('/api/vip/fan-nickname', async (req, reply) => {
     const { fanCode, nickname, contact, deviceHash } = req.body || {};
     const cleanCode = sanitizePlainText(fanCode, 40).toUpperCase();
@@ -362,6 +351,34 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       [dev]
     ).catch(() => ({ rows: [] }));
 
+    let vipMedia = vipMediaRes.rows;
+    if (!vipMedia.length && subsRes.rows.length) {
+      const activeSubs = subsRes.rows.filter(
+        (s) => s.creator_id && (!s.expires_at || new Date(s.expires_at) > new Date())
+      );
+      const seenCreators = new Set();
+      const fallbackMedia = [];
+
+      for (const s of activeSubs) {
+        if (seenCreators.has(s.creator_id)) continue;
+        seenCreators.add(s.creator_id);
+        const mediaList = await listCreatorMedia(Number(s.creator_id), true).catch(() => []);
+        for (const m of mediaList) {
+          fallbackMedia.push({
+            id: 900000 + m.id,
+            creator_id: s.creator_id,
+            media_type: m.media_type === 'video' ? 'video' : 'photo',
+            caption: m.caption || s.creator_name || 'Conteúdo VIP',
+            media_url: m.public_url,
+            thumb_url: m.thumbnail_url || m.public_url || s.creator_avatar,
+            creator_name: s.creator_name,
+            creator_slug: s.creator_slug,
+          });
+        }
+      }
+      vipMedia = fallbackMedia.slice(0, 40);
+    }
+
     const nick = sanitizePlainText(fan?.nickname || fan?.full_name, 60);
 
     return reply.send({
@@ -372,7 +389,7 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       fan: fan ? { ...fan, nickname: nick, full_name: nick } : null,
       subscriptions: subsRes.rows,
       unlocks: unlocksRes.rows,
-      vipMedia: vipMediaRes.rows,
+      vipMedia,
     });
   });
 
