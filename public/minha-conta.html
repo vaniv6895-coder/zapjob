@@ -32,7 +32,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Vídeo de Fundo + Camada de Contraste */
     .bg-video-layer {
       position: fixed;
       inset: 0;
@@ -54,7 +53,6 @@
 
     .wrap { max-width: 620px; margin: 0 auto; padding-bottom: 64px; }
 
-    /* Notificação flutuante ao vivo durante upload */
     .studio-toast {
       position: fixed;
       top: 14px;
@@ -76,7 +74,6 @@
     }
     .studio-toast.show { transform: translateX(-50%) translateY(0); }
 
-    /* Top Bar */
     .top-nav {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 12px; padding: 4px 2px; gap: 10px;
@@ -104,7 +101,6 @@
     }
     .logout-btn:hover { background: var(--accent); color: #fff; }
 
-    /* Hero Central com a Logo VelvetVIP Grande */
     .hero-brand-head {
       display: flex;
       flex-direction: column;
@@ -150,7 +146,6 @@
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
     }
 
-    /* Cards & Inputs em Vidro Real */
     .card {
       background: var(--bg-card);
       backdrop-filter: blur(20px) saturate(150%);
@@ -195,7 +190,6 @@
       box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
     }
 
-    /* Auth Tabs */
     .tabs {
       display: flex; gap: 6px; margin-bottom: 18px; background: var(--bg-input);
       padding: 5px; border-radius: 14px; border: 1px solid var(--border);
@@ -207,7 +201,6 @@
     }
     .tab.active { background: rgba(255, 255, 255, 0.12); color: #fff; }
 
-    /* Studio Navigation Pills */
     .studio-nav {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
       background: var(--bg-card); backdrop-filter: blur(18px);
@@ -228,7 +221,6 @@
       color: #fff; border: 1px solid rgba(251, 113, 133, 0.42);
     }
 
-    /* Action Bar & Quick Links */
     .mode-switcher {
       display: flex; justify-content: flex-end; align-items: center;
       gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
@@ -247,7 +239,6 @@
     }
     .quick-ext-link.primary:hover { filter: brightness(1.07); }
 
-    /* Live Preview Card */
     .live-preview-card {
       background: #ffffff; color: #1e293b; border-radius: 20px; overflow: hidden;
       border: 2px solid rgba(225, 29, 72, 0.65);
@@ -281,7 +272,6 @@
     .lp-btn-wa { background: #16a34a; color: #fff; text-align: center; padding: 11px; border-radius: 10px; font-size: 12px; font-weight: 700; }
     .lp-btn-vip { background: linear-gradient(135deg, #e11d48, #db2777); color: #fff; text-align: center; padding: 11px; border-radius: 10px; font-size: 12px; font-weight: 700; }
 
-    /* KPIs & Earnings Chart */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .kpi-box {
       background: var(--bg-input); border: 1px solid var(--border);
@@ -304,7 +294,6 @@
       border: 1px solid var(--border); border-radius: 16px;
     }
 
-    /* Media & VIP Posts */
     .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
     .media-item {
       position: relative; aspect-ratio: 1/1; border-radius: 12px;
@@ -334,7 +323,6 @@
     }
     .vip-post-thumb { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: #000; flex-shrink: 0; }
 
-    /* Highlight Plans */
     .plan-box {
       border: 1px solid var(--border); border-radius: 14px; padding: 14px;
       margin-bottom: 10px; display: flex; justify-content: space-between;
@@ -361,7 +349,7 @@
         const lastActive = Number(localStorage.getItem('bio_last_active_at') || 0);
         const expiredBy5Min = lastActive > 0 && (Date.now() - lastActive >= FIVE_MIN_MS);
 
-       if (!bioEnabled) {
+        if (!bioEnabled) {
           window.location.replace('/biometria-facial?mode=register');
         } else if (!bioOk || expiredBy5Min) {
           localStorage.removeItem('bio_verified_ok');
@@ -369,7 +357,7 @@
           window.location.replace('/biometria-facial?mode=unlock');
         } else {
           localStorage.setItem('bio_last_active_at', String(Date.now()));
-          if (!window.location.search.includes('studio=1')) {
+          if (!window.location.search.includes('studio=1') && !window.location.pathname.includes('escolher-tipo')) {
             window.location.replace('/escolher-tipo.html');
           }
         }
@@ -386,8 +374,6 @@
   <div id="studioToast" class="studio-toast"></div>
 
   <div class="wrap">
-
-    <!-- Tela de Bloqueio Biométrico (2º Fator após Gmail/Login) -->
     <div id="bio-lock-screen" style="display:none;position:fixed;inset:0;background:rgba(7,10,18,0.97);backdrop-filter:blur(12px);z-index:99999;align-items:center;justify-content:center;padding:20px;">
       <div class="card" style="max-width:360px;width:100%;text-align:center;margin:0;border-color:#e11d48;">
         <div style="font-size:44px;margin-bottom:10px;">🔒</div>
@@ -403,7 +389,6 @@
       <button id="logout-btn" class="logout-btn" onclick="logout()" style="display:none">Sair</button>
     </div>
 
-    <!-- Logo VelvetVIP Grande Centralizada -->
     <div class="hero-brand-head">
       <a href="/vitrine" class="logo-capsule" aria-label="VelvetVIP">
         <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
@@ -411,12 +396,11 @@
       <span class="brand-tag">VelvetVIP Studio • Conta Modelo</span>
     </div>
 
-    <!-- Tela de Login / Cadastro (Entrada Principal via Google) -->
     <div id="auth-box" class="card">
       <div style="text-align:center; margin-bottom:18px;">
         <h2 style="justify-content:center; font-size:19px; margin-bottom:6px;">✨ Área Exclusiva da Modelo</h2>
         <p style="font-size:12.5px; color:#d4d4d8; line-height:1.45;">
-          Entre com sua conta Google em 1 clique para criar seu perfil individual, gerenciar fotos e horários.
+          Entre com sua conta Google em 1 clique para passar pela biometria e escolher seu modo.
         </p>
       </div>
 
@@ -445,8 +429,8 @@
       <div id="reg-form" style="display:none">
         <label>Tipo de Conta</label>
         <select id="r-type">
-          <option value="conteudo">Criadora de Conteúdo (Clube VIP / Galeria — sem vídeo de corpo inteiro)</option>
-          <option value="acompanhante">Acompanhante (requer vídeo com número e corpo inteiro)</option>
+          <option value="conteudo">Criadora de Conteúdo (Clube VIP / Galeria)</option>
+          <option value="acompanhante">Acompanhante</option>
         </select>
         <label>Nome Artístico</label>
         <input id="r-name" placeholder="Ex: Larissa VIP" />
@@ -466,7 +450,6 @@
       </div>
     </div>
 
-    <!-- Painel Logado da Modelo -->
     <div id="dash-box" style="display:none">
       <nav class="studio-nav">
         <button class="s-nav-btn active" id="nav-perfil" onclick="openStudioTab('perfil')">
@@ -483,9 +466,9 @@
         </button>
       </nav>
 
-      <!-- ABA 1: PERFIL & PRÉVIA AO VIVO -->
       <div id="tab-perfil" class="studio-section">
         <div class="mode-switcher">
+          <a href="/escolher-tipo.html" class="quick-ext-link">🎭 Escolher Modo</a>
           <a href="/minha-conta/editar" class="quick-ext-link primary">✏️ Editar Perfil Completo</a>
           <a id="profile-link" href="#" target="_blank" class="quick-ext-link">Ver Perfil ↗</a>
         </div>
@@ -558,7 +541,6 @@
           </div>
         </div>
 
-        <!-- Modal da Câmera de Prova de Vida Facial -->
         <div id="liveness-modal" style="display:none;position:fixed;inset:0;background:rgba(7,10,18,0.92);z-index:999;align-items:center;justify-content:center;padding:16px;">
           <div class="card" style="max-width:400px;width:100%;text-align:center;margin:0;">
             <h3 style="justify-content:center;margin-bottom:8px;">🎥 Prova de Vida Facial</h3>
@@ -572,7 +554,6 @@
         </div>
       </div>
 
-      <!-- ABA 2: CONTEÚDOS EXCLUSIVOS -->
       <div id="tab-vip" class="studio-section" style="display:none;">
         <div class="card">
           <div class="card-header">
@@ -621,7 +602,6 @@
         </div>
       </div>
 
-      <!-- ABA 3: GALERIA PÚBLICA & REELS -->
       <div id="tab-galeria" class="studio-section" style="display:none;">
         <div class="card">
           <div class="card-header">
@@ -639,7 +619,6 @@
         </div>
       </div>
 
-      <!-- ABA 4: IMPULSIONAR PERFIL -->
       <div id="tab-impulsionar" class="studio-section" style="display:none;">
         <div class="card">
           <div class="card-header">
@@ -699,28 +678,30 @@
       setUploadFeedback(statusId, `⏳ ${tipo} selecionada (${f.name}). Clique em Publicar para carregar.`, 2500);
     }
 
+    // 1. Primeiro passa pela biometria; 2. Depois vai para a escolha do modo (/escolher-tipo.html)
     async function redirectAfterAuth(authToken, creatorObj) {
       sessionStorage.setItem('portal_token', authToken);
       localStorage.setItem('portal_token', authToken);
-      const chosenTipo = localStorage.getItem('velvet_selected_profile_type') || '';
-      const editTarget = chosenTipo
-        ? '/minha-conta/editar?tipo=' + encodeURIComponent(chosenTipo)
-        : '/minha-conta/editar';
+
+      const chooseTarget = '/escolher-tipo.html';
+      let hasFaceBiometrics = Boolean(creatorObj?.has_face_biometrics);
 
       try {
         const meRes = await fetch('/api/portal/me', { headers: { Authorization: 'Bearer ' + authToken } });
-        const meData = meRes.ok ? await meRes.json() : null;
-        const c = meData?.creator || creatorObj;
-        const isEscort = (chosenTipo ? chosenTipo === 'acompanhante' : c?.profile_type === 'acompanhante');
-        if (c && isEscort && !String(c.verification_video_url || '').trim()) {
-          const vTok = c.verification_token || ('creator_' + c.id);
-          sessionStorage.setItem('creator_verify_token', vTok);
-          localStorage.setItem('creator_verify_token', vTok);
-          window.location.href = '/verificar?token=' + encodeURIComponent(vTok) + '&next=' + encodeURIComponent(editTarget);
-          return;
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          if (typeof meData.hasFaceBiometrics === 'boolean') {
+            hasFaceBiometrics = meData.hasFaceBiometrics;
+          }
         }
       } catch (_) {}
-      window.location.href = editTarget;
+
+      localStorage.setItem('bio_enabled', '1');
+      localStorage.removeItem('bio_verified_ok');
+      sessionStorage.removeItem('bio_verified');
+
+      const bioMode = hasFaceBiometrics ? 'unlock' : 'register';
+      window.location.href = `/biometria-facial?mode=${bioMode}&next=${encodeURIComponent(chooseTarget)}`;
     }
 
     async function initGoogleLogin() {
@@ -753,8 +734,6 @@
       if (!data.ok) return alert(data.error);
 
       token = data.token;
-      localStorage.removeItem('bio_verified_ok');
-      sessionStorage.removeItem('bio_verified');
       await redirectAfterAuth(token, data.creator);
     }
 
@@ -809,6 +788,7 @@
 
     function logout() {
       localStorage.removeItem('bio_enabled');
+      localStorage.removeItem('bio_verified_ok');
       localStorage.removeItem('portal_token');
       sessionStorage.removeItem('portal_token');
       sessionStorage.removeItem('bio_verified');
@@ -824,14 +804,6 @@
       const isEscort = creator?.profile_type === 'acompanhante';
       const livenessBtn = document.getElementById('btn-liveness-escort');
       if (livenessBtn) livenessBtn.style.display = isEscort ? 'block' : 'none';
-
-      if (creator && isEscort && !String(creator.verification_video_url || '').trim()) {
-        const vTok = creator.verification_token || ('creator_' + creator.id);
-        sessionStorage.setItem('creator_verify_token', vTok);
-        localStorage.setItem('creator_verify_token', vTok);
-        window.location.replace('/verificar?token=' + encodeURIComponent(vTok) + '&next=' + encodeURIComponent('/minha-conta/editar'));
-        return;
-      }
 
       currentStateUF = creator.state || 'MT';
 
@@ -1307,8 +1279,9 @@
         window.location.href = '/biometria-facial?mode=unlock';
       } else {
         touchBioActivity();
-        const chosenTipo = localStorage.getItem('velvet_selected_profile_type') || '';
-        window.location.href = chosenTipo ? '/minha-conta/editar?tipo=' + encodeURIComponent(chosenTipo) : '/minha-conta/editar';
+        if (!window.location.search.includes('studio=1') && !window.location.pathname.includes('escolher-tipo')) {
+          window.location.href = '/escolher-tipo.html';
+        }
       }
     }
   </script>

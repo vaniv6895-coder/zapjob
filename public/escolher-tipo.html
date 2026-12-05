@@ -397,18 +397,32 @@
       }
     }
 
-    function escolherTipo(tipo) {
+    async function escolherTipo(tipo) {
       const normalized = tipo === 'conteudo' ? 'conteudo' : 'acompanhante';
       try {
         localStorage.setItem('velvet_selected_profile_type', normalized);
         sessionStorage.setItem('velvet_selected_profile_type', normalized);
       } catch (_) {}
 
-      const hasToken = Boolean(getPortalToken());
-      if (!hasToken) {
+      const token = getPortalToken();
+      if (!token) {
         window.location.href = '/minha-conta?tipo=' + encodeURIComponent(normalized);
         return;
       }
+
+      try {
+        await fetch('/api/portal/me', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+          },
+          body: JSON.stringify({
+            profile_type: normalized,
+            profileType: normalized,
+          }),
+        });
+      } catch (_) {}
 
       if (normalized === 'conteudo') {
         window.location.href = '/vip-studio';
