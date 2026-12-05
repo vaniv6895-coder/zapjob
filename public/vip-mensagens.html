@@ -30,6 +30,7 @@
       padding-bottom: 88px;
       -webkit-font-smoothing: antialiased;
     }
+    body.thread-open { padding-bottom: 0; }
 
     /* Menu Hambúrguer & Drawer Lateral */
     .hamburger-btn {
@@ -257,28 +258,25 @@
       color: #fff;
     }
 
-    /* Lista de conversas / mensagens */
+    /* Lista estilo WhatsApp: 1 linha por conversa */
     .chat-list {
       display: flex;
       flex-direction: column;
     }
-    .chat-item {
-      background: transparent;
-      border-bottom: 1px solid var(--border);
-      padding: 14px 4px;
-      display: flex;
+    .chat-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) auto;
+      align-items: center;
       gap: 12px;
-      align-items: flex-start;
+      padding: 13px 4px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
     }
-    .chat-avatar-wrap {
-      position: relative;
-      width: 46px;
-      height: 46px;
-      flex-shrink: 0;
-    }
+    .chat-row:active { background: rgba(255, 255, 255, 0.03); }
     .chat-avatar {
-      width: 46px;
-      height: 46px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: #d95d67;
       color: #fff;
@@ -286,27 +284,13 @@
       place-items: center;
       font-size: 17px;
       font-weight: 800;
+      flex-shrink: 0;
     }
-    .unread-dot {
-      position: absolute;
-      bottom: 1px;
-      right: 1px;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: #f5f5f7;
-      border: 2px solid var(--bg);
-    }
-    .chat-content {
-      flex: 1;
+    .chat-main {
       min-width: 0;
-    }
-    .chat-top-row {
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 3px;
+      flex-direction: column;
+      gap: 4px;
     }
     .chat-name {
       font-size: 14.5px;
@@ -316,36 +300,163 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .chat-preview {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-preview.unread {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+    .chat-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
     .chat-time {
       font-size: 11.5px;
       color: var(--muted);
       white-space: nowrap;
+    }
+    .chat-time.unread {
+      color: #fda4af;
+      font-weight: 700;
+    }
+    .chat-badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #e15b64;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Conversa aberta */
+    .thread-view {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .thread-view[hidden] { display: none; }
+    .thread-header {
+      background: rgba(11, 11, 14, 0.96);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 14px;
+    }
+    .thread-header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 17px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
     }
-    .chat-contact {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 5px;
+    .thread-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 800;
+      flex-shrink: 0;
     }
-    .chat-preview {
-      font-size: 13px;
-      color: #d1d5db;
+    .thread-peer {
+      min-width: 0;
+      flex: 1;
+    }
+    .thread-peer-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .thread-peer-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .thread-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-bubble {
+      max-width: 82%;
+      padding: 10px 13px 8px;
+      border-radius: 16px;
+      font-size: 13.5px;
       line-height: 1.45;
       word-break: break-word;
-    }
-    .reply-bubble {
-      margin-top: 8px;
-      background: var(--surface);
-      border-left: 3px solid var(--green);
-      padding: 7px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: #a7f3d0;
-    }
-    .reply-row {
       display: flex;
-      gap: 7px;
-      margin-top: 9px;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .msg-bubble.incoming {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      color: var(--text);
+    }
+    .msg-bubble.outgoing {
+      align-self: flex-end;
+      background: #4c1d2e;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-bottom-right-radius: 4px;
+      color: #fff;
+    }
+    .msg-time {
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.58);
+      align-self: flex-end;
+    }
+    .thread-composer {
+      background: rgba(14, 14, 18, 0.98);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    }
+    .thread-composer-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
     }
     .reply-input {
       flex: 1;
@@ -353,10 +464,10 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 9px 14px;
+      padding: 11px 15px;
       color: #fff;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 13px;
       outline: none;
     }
     .reply-input:focus { border-color: rgba(244, 63, 94, 0.5); }
@@ -365,9 +476,9 @@
       color: #fff;
       border: none;
       border-radius: 999px;
-      padding: 9px 15px;
+      padding: 11px 17px;
       font-family: inherit;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
@@ -399,6 +510,7 @@
       grid-template-columns: repeat(5, 1fr);
       padding: 7px 4px 10px;
     }
+    body.thread-open .bottom-nav { display: none; }
     .bnav-item {
       display: flex;
       flex-direction: column;
@@ -453,13 +565,13 @@
     </div>
   </header>
 
-  <main class="container">
+  <main class="container" id="chatListView">
     <section class="notice-banner" id="noticeCard">
       <div>
         <div class="notice-title">🔔 Mensagens dos Assinantes VIP</div>
         <p class="notice-sub">Responda rapidamente aos assinantes ativos do seu Clube VIP.</p>
         <div class="notice-chips">
-          <span class="stat-pill">Total: <strong id="countTotal">0</strong></span>
+          <span class="stat-pill">Conversas: <strong id="countTotal">0</strong></span>
           <span class="stat-pill" style="color:#fda4af;">Não lidas: <strong id="countUnread">0</strong></span>
         </div>
       </div>
@@ -481,6 +593,28 @@
       <div class="empty-state">A carregar mensagens...</div>
     </section>
   </main>
+
+  <section id="chatThreadView" class="thread-view" hidden aria-label="Conversa">
+    <header class="thread-header">
+      <div class="thread-header-inner">
+        <button type="button" class="back-btn" onclick="fecharConversa()" aria-label="Voltar">←</button>
+        <div id="threadAvatar" class="thread-avatar">A</div>
+        <div class="thread-peer">
+          <div id="threadName" class="thread-peer-name">Assinante VIP</div>
+          <div id="threadContact" class="thread-peer-sub"></div>
+        </div>
+      </div>
+    </header>
+
+    <div id="threadMessages" class="thread-messages"></div>
+
+    <form class="thread-composer" onsubmit="enviarRespostaConversa(event)">
+      <div class="thread-composer-inner">
+        <input type="text" id="threadReplyInput" class="reply-input" placeholder="Escrever resposta..." autocomplete="off" />
+        <button type="submit" id="threadSendBtn" class="btn-send">Enviar</button>
+      </div>
+    </form>
+  </section>
 
   <nav class="bottom-nav" aria-label="Navegação inferior">
     <a href="/vitrine" class="bnav-item">
@@ -510,7 +644,10 @@
     if (!token) window.location.replace('/minha-conta');
 
     let todasMensagens = [];
+    let conversasAgrupadas = [];
     let filtroAtual = 'all';
+    let conversaAbertaKey = null;
+    let scrollListaSalvo = 0;
 
     const AVATAR_TONES = ['#d95d67', '#c05674', '#8b5cf6', '#db2777', '#e11d48'];
 
@@ -537,64 +674,226 @@
       return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function obterChaveConversa(m) {
+      if (m.subscriber_id !== undefined && m.subscriber_id !== null && m.subscriber_id !== '') {
+        return 'id:' + String(m.subscriber_id);
+      }
+      if (m.client_id !== undefined && m.client_id !== null && m.client_id !== '') {
+        return 'cid:' + String(m.client_id);
+      }
+      const contato = (m.subscriber_contact || '').trim().toLowerCase();
+      if (contato) return 'contact:' + contato;
+      const nome = (m.subscriber_name || 'assinante vip').trim().toLowerCase();
+      return 'name:' + nome;
+    }
+
+    function corPorChave(chave) {
+      let hash = 0;
+      for (let i = 0; i < chave.length; i++) {
+        hash = ((hash << 5) - hash) + chave.charCodeAt(i);
+        hash |= 0;
+      }
+      return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
+    }
+
+    function agruparConversas(mensagens) {
+      const mapa = new Map();
+
+      for (const m of mensagens) {
+        const key = obterChaveConversa(m);
+        const ts = new Date(m.created_at || 0).getTime() || 0;
+        let conv = mapa.get(key);
+
+        if (!conv) {
+          conv = {
+            key,
+            nome: m.subscriber_name || 'Assinante VIP',
+            contato: m.subscriber_contact || '',
+            cor: corPorChave(key),
+            mensagens: [],
+            ultimoTs: 0,
+            ultimaMensagem: null,
+            naoLidas: 0,
+            respondida: false
+          };
+          mapa.set(key, conv);
+        }
+
+        conv.mensagens.push(m);
+        if (!conv.contato && m.subscriber_contact) conv.contato = m.subscriber_contact;
+        if (!m.is_read && !m.creator_reply) conv.naoLidas += 1;
+
+        if (ts >= conv.ultimoTs) {
+          conv.ultimoTs = ts;
+          conv.ultimaMensagem = m;
+          if (m.subscriber_name) conv.nome = m.subscriber_name;
+        }
+      }
+
+      const lista = Array.from(mapa.values());
+      for (const conv of lista) {
+        conv.mensagens.sort((a, b) => {
+          const ta = new Date(a.created_at || 0).getTime() || 0;
+          const tb = new Date(b.created_at || 0).getTime() || 0;
+          return ta !== tb ? ta - tb : Number(a.id || 0) - Number(b.id || 0);
+        });
+        const ultima = conv.mensagens[conv.mensagens.length - 1];
+        conv.ultimaMensagem = ultima;
+        conv.respondida = Boolean(ultima && ultima.creator_reply);
+        if (conv.respondida) conv.naoLidas = 0;
+      }
+
+      lista.sort((a, b) => b.ultimoTs - a.ultimoTs);
+      return lista;
     }
 
     function renderizarMensagens() {
       const box = document.getElementById('messagesContainer');
       const termo = (document.getElementById('searchMsgInput')?.value || '').trim().toLowerCase();
 
-      const unreadCount = todasMensagens.filter(m => !m.is_read).length;
-      document.getElementById('countTotal').innerText = String(todasMensagens.length);
-      document.getElementById('countUnread').innerText = String(unreadCount);
+      conversasAgrupadas = agruparConversas(todasMensagens);
 
-      const filtradas = todasMensagens.filter(m => {
-        if (filtroAtual === 'unread' && m.is_read) return false;
-        if (filtroAtual === 'replied' && !m.creator_reply) return false;
+      const unreadThreads = conversasAgrupadas.filter(c => c.naoLidas > 0).length;
+      document.getElementById('countTotal').textContent = String(conversasAgrupadas.length);
+      document.getElementById('countUnread').textContent = String(unreadThreads);
+
+      const filtradas = conversasAgrupadas.filter(c => {
+        if (filtroAtual === 'unread' && c.naoLidas === 0) return false;
+        if (filtroAtual === 'replied' && !c.respondida) return false;
         if (!termo) return true;
-        const alvo = `${m.subscriber_name || ''} ${m.subscriber_contact || ''} ${m.message_text || ''}`.toLowerCase();
+        const ultima = c.ultimaMensagem;
+        const previa = ultima ? `${ultima.message_text || ''} ${ultima.creator_reply || ''}` : '';
+        const alvo = `${c.nome} ${c.contato} ${previa}`.toLowerCase();
         return alvo.includes(termo);
       });
 
+      box.innerHTML = '';
+
       if (!filtradas.length) {
-        box.innerHTML = '<div class="empty-state">Nenhuma mensagem encontrada para este filtro.</div>';
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Nenhuma conversa encontrada para este filtro.';
+        box.appendChild(empty);
         return;
       }
 
-      box.innerHTML = filtradas.map((m, idx) => {
-        const nome = m.subscriber_name || 'Assinante VIP';
-        const inicial = nome.trim().charAt(0).toUpperCase() || 'A';
-        const corAvatar = AVATAR_TONES[idx % AVATAR_TONES.length];
-        const dt = formatarDataCurta(m.created_at);
-        const safeReplyVal = escapeHtml(m.creator_reply || '');
+      for (const c of filtradas) {
+        const ultima = c.ultimaMensagem;
+        const textoPrevia = ultima
+          ? (ultima.creator_reply ? `Você: ${ultima.creator_reply}` : (ultima.message_text || ''))
+          : '';
 
-        return `
-          <article class="chat-item">
-            <div class="chat-avatar-wrap">
-              <div class="chat-avatar" style="background:${corAvatar};">${escapeHtml(inicial)}</div>
-              ${!m.is_read ? '<span class="unread-dot" title="Não lida"></span>' : ''}
-            </div>
-            <div class="chat-content">
-              <div class="chat-top-row">
-                <span class="chat-name">${escapeHtml(nome)}</span>
-                <span class="chat-time">${dt}</span>
-              </div>
-              ${m.subscriber_contact ? `<div class="chat-contact">${escapeHtml(m.subscriber_contact)}</div>` : ''}
-              <p class="chat-preview">${escapeHtml(m.message_text)}</p>
-              ${m.creator_reply ? `<div class="reply-bubble"><strong>Você:</strong> ${escapeHtml(m.creator_reply)}</div>` : ''}
-              <div class="reply-row">
-                <input type="text" id="msgReply-${m.id}" class="reply-input" placeholder="Responder..." value="${safeReplyVal}" />
-                <button type="button" id="btnReply-${m.id}" class="btn-send" onclick="responderMensagem(${m.id})">Enviar</button>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
+        const row = document.createElement('article');
+        row.className = 'chat-row';
+        row.onclick = () => abrirConversa(c.key);
+
+        const avatar = document.createElement('div');
+        avatar.className = 'chat-avatar';
+        avatar.style.background = c.cor;
+        avatar.textContent = (c.nome.trim().charAt(0) || 'A').toUpperCase();
+
+        const main = document.createElement('div');
+        main.className = 'chat-main';
+
+        const name = document.createElement('div');
+        name.className = 'chat-name';
+        name.textContent = c.nome;
+
+        const preview = document.createElement('div');
+        preview.className = 'chat-preview' + (c.naoLidas > 0 ? ' unread' : '');
+        preview.textContent = textoPrevia;
+
+        main.append(name, preview);
+
+        const meta = document.createElement('div');
+        meta.className = 'chat-meta';
+
+        const time = document.createElement('span');
+        time.className = 'chat-time' + (c.naoLidas > 0 ? ' unread' : '');
+        time.textContent = formatarDataCurta(ultima?.created_at);
+        meta.appendChild(time);
+
+        if (c.naoLidas > 0) {
+          const badge = document.createElement('span');
+          badge.className = 'chat-badge';
+          badge.textContent = c.naoLidas > 99 ? '99+' : String(c.naoLidas);
+          meta.appendChild(badge);
+        }
+
+        row.append(avatar, main, meta);
+        box.appendChild(row);
+      }
+    }
+
+    function renderizarConversaAberta() {
+      if (!conversaAbertaKey) return;
+      const conv = conversasAgrupadas.find(c => c.key === conversaAbertaKey);
+      if (!conv) {
+        fecharConversa();
+        return;
+      }
+
+      const avatar = document.getElementById('threadAvatar');
+      avatar.style.background = conv.cor;
+      avatar.textContent = (conv.nome.trim().charAt(0) || 'A').toUpperCase();
+
+      document.getElementById('threadName').textContent = conv.nome;
+      document.getElementById('threadContact').textContent = conv.contato || 'Assinante VIP';
+
+      const list = document.getElementById('threadMessages');
+      list.innerHTML = '';
+
+      for (const m of conv.mensagens) {
+        const hora = formatarDataCurta(m.created_at);
+
+        if (m.message_text) {
+          const inBubble = document.createElement('div');
+          inBubble.className = 'msg-bubble incoming';
+
+          const text = document.createElement('span');
+          text.textContent = m.message_text;
+
+          const time = document.createElement('span');
+          time.className = 'msg-time';
+          time.textContent = hora;
+
+          inBubble.append(text, time);
+          list.appendChild(inBubble);
+        }
+
+        if (m.creator_reply) {
+          const outBubble = document.createElement('div');
+          outBubble.className = 'msg-bubble outgoing';
+
+          const text = document.createElement('span');
+          text.textContent = m.creator_reply;
+
+          const time = document.createElement('span');
+          time.className = 'msg-time';
+          time.textContent = formatarDataCurta(m.replied_at || m.created_at);
+
+          outBubble.append(text, time);
+          list.appendChild(outBubble);
+        }
+      }
+
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function abrirConversa(key) {
+      scrollListaSalvo = window.scrollY;
+      conversaAbertaKey = key;
+      document.body.classList.add('thread-open');
+      document.getElementById('chatThreadView').hidden = false;
+      renderizarConversaAberta();
+      document.getElementById('threadReplyInput')?.focus();
+    }
+
+    function fecharConversa() {
+      conversaAbertaKey = null;
+      document.body.classList.remove('thread-open');
+      document.getElementById('chatThreadView').hidden = true;
+      window.scrollTo(0, scrollListaSalvo);
     }
 
     async function carregarMensagens() {
@@ -614,25 +913,36 @@
         const data = await res.json();
         todasMensagens = data.messages || [];
         renderizarMensagens();
+        if (conversaAbertaKey) renderizarConversaAberta();
       } catch {
         box.innerHTML = '<div class="empty-state">Erro de conexão ao carregar mensagens.</div>';
       }
     }
 
-    async function responderMensagem(msgId) {
-      const inp = document.getElementById('msgReply-' + msgId);
-      const btn = document.getElementById('btnReply-' + msgId);
+    async function enviarRespostaConversa(e) {
+      e.preventDefault();
+      if (!conversaAbertaKey) return;
+
+      const conv = conversasAgrupadas.find(c => c.key === conversaAbertaKey);
+      const ultima = conv?.mensagens?.[conv.mensagens.length - 1];
+      if (!ultima) return;
+
+      const inp = document.getElementById('threadReplyInput');
+      const btn = document.getElementById('threadSendBtn');
       const replyText = inp ? inp.value.trim() : '';
       if (!replyText) return;
 
       if (btn) btn.disabled = true;
       try {
-        const res = await fetch(`/api/portal/creator/vip-messages/${msgId}/reply`, {
+        const res = await fetch(`/api/portal/creator/vip-messages/${ultima.id}/reply`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
           body: JSON.stringify({ replyText })
         });
-        if (res.ok) await carregarMensagens();
+        if (res.ok) {
+          inp.value = '';
+          await carregarMensagens();
+        }
       } finally {
         if (btn) btn.disabled = false;
       }
