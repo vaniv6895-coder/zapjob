@@ -1155,11 +1155,11 @@
           </div>
           <div class="field" id="hasLocationField">
             <label for="hasLocation">Local de Atendimento</label>
-            <select id="hasLocation" onchange="atualizarEstadoLocalAtendimento()">
-              <option value="">Desativado (selecione após enviar o vídeo)</option>
-              <option value="Com local próprio">Com local próprio</option>
-              <option value="Motel / Hotel">Motel / Hotel</option>
-              <option value="Com local e Motel">Com local e Motel</option>
+             <select id="hasLocation" onchange="atualizarEstadoLocalAtendimento()">
+              <option value="" data-i18n="loc_disabled">Desativado (selecione após enviar o vídeo)</option>
+              <option value="Com local próprio" data-key="local_proprio" data-i18n="loc_own">Com local próprio</option>
+              <option value="Motel / Hotel" data-key="motel_hotel" data-i18n="loc_motel">Motel / Hotel</option>
+              <option value="Com local e Motel" data-key="local_and_motel" data-i18n="loc_both">Com local e Motel</option>
             </select>
             <span class="field-note warn" id="hasLocationHint">Envie o vídeo de verificação para liberar o local de atendimento.</span>
           </div>

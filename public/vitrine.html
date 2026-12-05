@@ -689,15 +689,15 @@
     }
     .section-h1 span { color: #fb7185; }
 
-    /* Grid de Modelos — Cards maiores, mais altos e menos poluídos */
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
-    @media(min-width:640px){ .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; } }
-    @media(min-width:1024px){ .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
+    /* Grid de Modelos — 1 coluna grande no telemóvel */
+    .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media(min-width:640px){ .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } }
+    @media(min-width:1024px){ .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } }
 
     .tcg-card {
       position: relative;
-      aspect-ratio: 3 / 5.15;
-      border-radius: 18px;
+      aspect-ratio: 3 / 4.25;
+      border-radius: 20px;
       overflow: hidden;
       background: #0d0d12;
       border: 1.5px solid rgba(255, 255, 255, 0.26);
@@ -708,7 +708,7 @@
       transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
     @media(min-width:640px){
-      .tcg-card { border-radius: 20px; aspect-ratio: 3 / 5.2; }
+      .tcg-card { aspect-ratio: 3 / 4.65; }
     }
     .tcg-card:hover {
       transform: translateY(-4px);
@@ -742,14 +742,11 @@
     /* Moldura interna fina */
     .tcg-frame-lines {
       position: absolute;
-      inset: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 12px;
+      inset: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 13px;
       z-index: 3;
       pointer-events: none;
-    }
-    @media(min-width:640px){
-      .tcg-frame-lines { inset: 10px; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 13px; }
     }
 
     /* Gradiente concentrado na base para deixar a foto respirar */
@@ -761,7 +758,7 @@
       background: linear-gradient(
         180deg,
         rgba(8, 8, 12, 0.28) 0%,
-        rgba(8, 8, 12, 0) 30%,
+        rgba(8, 8, 12, 0) 32%,
         rgba(8, 8, 12, 0.45) 64%,
         rgba(8, 8, 12, 0.95) 85%,
         #08080c 100%
@@ -771,8 +768,8 @@
     /* Topo esquerdo: Círculo de Preço / VIP */
     .tcg-top-left {
       position: absolute;
-      top: 11px;
-      left: 11px;
+      top: 14px;
+      left: 14px;
       z-index: 5;
       display: flex;
       flex-direction: column;
@@ -780,8 +777,8 @@
       pointer-events: none;
     }
     .tcg-orb {
-      width: 40px;
-      height: 40px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       background: rgba(12, 12, 18, 0.82);
       backdrop-filter: blur(10px);
@@ -794,20 +791,14 @@
       color: #fff;
       line-height: 1;
     }
-    @media(min-width:640px){
-      .tcg-orb { width: 44px; height: 44px; }
-    }
-    .tcg-orb strong { font-size: 11px; font-weight: 800; }
-    @media(min-width:640px){
-      .tcg-orb strong { font-size: 12.5px; }
-    }
+    .tcg-orb strong { font-size: 12.5px; font-weight: 800; }
     .tcg-orb span { font-size: 7.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #e4e4e7; margin-top: 1px; }
 
     /* Topo direito: Selo de raridade */
     .tcg-top-right {
       position: absolute;
-      top: 12px;
-      right: 12px;
+      top: 14px;
+      right: 14px;
       z-index: 5;
       display: flex;
       flex-direction: column;
@@ -816,19 +807,16 @@
       pointer-events: none;
     }
     .tcg-star-badge {
-      padding: 4px 9px;
+      padding: 5px 11px;
       border-radius: 99px;
       background: rgba(12, 12, 18, 0.8);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.42);
       color: #fff;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
       white-space: nowrap;
-    }
-    @media(min-width:640px){
-      .tcg-star-badge { padding: 4px 10px; font-size: 10px; letter-spacing: 0.04em; }
     }
     .tcg-card--diamond .tcg-star-badge {
       border-color: #fb7185;
@@ -839,41 +827,35 @@
       color: #fef08a;
     }
 
-    /* Conteúdo inferior da carta com mais espaçamento */
+    /* Conteúdo inferior da carta */
     .tcg-bottom {
       position: relative;
       z-index: 5;
       margin-top: auto;
-      padding: 12px 11px 11px;
+      padding: 15px 15px 13px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-    }
-    @media(min-width:640px){
-      .tcg-bottom { padding: 14px 14px 12px; gap: 8px; }
+      gap: 8px;
     }
 
     .tcg-tags-row {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: nowrap;
       overflow: hidden;
     }
     .tcg-tag-skew {
       background: rgba(255, 255, 255, 0.92);
       color: #09090b;
-      font-size: 8.5px;
+      font-size: 9.5px;
       font-weight: 800;
-      padding: 2.5px 7px;
+      padding: 3px 8px;
       border-radius: 4px;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
-      transform: skewX(-10deg);
+      letter-spacing: 0.04em;
+      transform: skewX(-12deg);
       white-space: nowrap;
-    }
-    @media(min-width:640px){
-      .tcg-tag-skew { font-size: 9.5px; padding: 3px 8px; letter-spacing: 0.04em; transform: skewX(-12deg); }
     }
     .tcg-tag-skew--accent {
       background: linear-gradient(135deg, #f43f5e, #9333ea);
@@ -886,20 +868,17 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 5px 9px;
-      border-radius: 8px;
-      background: linear-gradient(90deg, rgba(225, 29, 72, 0.82) 0%, rgba(147, 51, 234, 0.25) 75%, transparent 100%);
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: linear-gradient(90deg, rgba(225, 29, 72, 0.8) 0%, rgba(147, 51, 234, 0.28) 72%, transparent 100%);
       border-left: 3px solid #fb7185;
-    }
-    @media(min-width:640px){
-      .tcg-title-bar { padding: 6px 10px; border-radius: 9px; background: linear-gradient(90deg, rgba(225, 29, 72, 0.78) 0%, rgba(147, 51, 234, 0.28) 70%, transparent 100%); }
     }
     .tcg-card--vip .tcg-title-bar {
       background: linear-gradient(90deg, rgba(202, 138, 4, 0.85) 0%, rgba(234, 179, 8, 0.22) 75%, transparent 100%);
       border-left-color: #fde047;
     }
     .tcg-name {
-      font-size: 13px;
+      font-size: 16px;
       font-weight: 800;
       color: #fff;
       white-space: nowrap;
@@ -907,50 +886,43 @@
       text-overflow: ellipsis;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
     }
-    @media(min-width:640px){
-      .tcg-name { font-size: 14.5px; }
-    }
     .tcg-stars {
-      display: none;
-    }
-    @media(min-width:640px){
-      .tcg-stars { display: inline; font-size: 10px; color: #fff; letter-spacing: 1px; flex-shrink: 0; }
+      display: inline;
+      font-size: 10px;
+      color: #fff;
+      letter-spacing: 1px;
+      flex-shrink: 0;
     }
 
     .tcg-bio {
-      font-size: 10.5px;
-      color: rgba(244, 244, 245, 0.86);
-      line-height: 1.38;
+      font-size: 12px;
+      color: rgba(244, 244, 245, 0.88);
+      line-height: 1.42;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    @media(min-width:640px){
-      .tcg-bio { font-size: 11px; color: rgba(244, 244, 245, 0.88); line-height: 1.42; }
-    }
 
     /* Botão de Voz da Modelo direto no Card */
     .btn-card-voice {
       width: 100%;
+      min-height: 38px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid rgba(251, 113, 133, 0.45);
-      background: rgba(225, 29, 72, 0.16);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 113, 133, 0.48);
+      background: rgba(225, 29, 72, 0.18);
       backdrop-filter: blur(8px);
       color: #fda4af;
       font-family: inherit;
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
-    }
-    @media(min-width:640px){
-      .btn-card-voice { padding: 7px 10px; font-size: 11px; }
     }
     .btn-card-voice:hover,
     .btn-card-voice.playing {
@@ -961,40 +933,40 @@
 
     .tcg-actions {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       margin-top: 2px;
     }
     .btn-outline {
       flex: 1;
-      text-align: center;
-      padding: 7px 6px;
-      border-radius: 8px;
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.28);
       background: rgba(255, 255, 255, 0.12);
       backdrop-filter: blur(8px);
       color: #fff;
-      font-size: 10.5px;
+      font-size: 12.5px;
       font-weight: 700;
       text-decoration: none;
       white-space: nowrap;
     }
-    @media(min-width:640px){
-      .btn-outline { padding: 8px 6px; font-size: 11.5px; }
-    }
     .btn-wa {
       flex: 1.2;
-      text-align: center;
-      padding: 7px 6px;
-      border-radius: 8px;
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      border-radius: 10px;
       background: #16a34a;
       color: #fff;
-      font-size: 10.5px;
+      font-size: 12.5px;
       font-weight: 800;
       text-decoration: none;
       white-space: nowrap;
-    }
-    @media(min-width:640px){
-      .btn-wa { flex: 1.25; padding: 8px 6px; font-size: 11.5px; }
     }
 
     .tcg-footer-meta {
@@ -1002,11 +974,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-top: 5px;
-      border-top: 1px solid rgba(255, 255, 255, 0.16);
-      font-size: 8.5px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 9.5px;
       font-weight: 700;
-      color: rgba(228, 228, 231, 0.78);
+      color: rgba(228, 228, 231, 0.82);
       letter-spacing: 0.03em;
     }
     .tcg-footer-meta span:first-child {
@@ -1014,10 +986,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .tcg-footer-brand { display: none; }
-    @media(min-width:640px){
-      .tcg-footer-meta { font-size: 9.5px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.18); color: rgba(228, 228, 231, 0.82); }
-      .tcg-footer-brand { display: inline; flex-shrink: 0; }
+    .tcg-footer-brand {
+      display: inline;
+      flex-shrink: 0;
     }
 
     .empty-box { grid-column: 1/-1; background: var(--bg-surface); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 16px; padding: 44px 20px; text-align: center; color: var(--text-secondary); }
@@ -1307,53 +1278,65 @@
     let activeCardAudio = null;
     let activeCardVoiceBtn = null;
 
-    function toggleCardVoice(e, btn, audioUrl) {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      if (!audioUrl) return;
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[m]));
+    }
 
-      if (activeCardAudio && activeCardVoiceBtn === btn) {
-        activeCardAudio.pause();
-        activeCardAudio = null;
-        btn.classList.remove('playing');
-        btn.textContent = '🎙️ Ouvir voz';
-        activeCardVoiceBtn = null;
-        return;
-      }
-
+    function stopCardVoice() {
       if (activeCardAudio) {
-        activeCardAudio.pause();
+        try { activeCardAudio.pause(); } catch (_) {}
         activeCardAudio = null;
       }
       if (activeCardVoiceBtn) {
         activeCardVoiceBtn.classList.remove('playing');
         activeCardVoiceBtn.textContent = '🎙️ Ouvir voz';
+        activeCardVoiceBtn = null;
+      }
+    }
+
+    function toggleCardVoice(e, btn, audioUrl) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const cleanUrl = String(audioUrl || '').trim();
+      if (!cleanUrl) return;
+
+      if (activeCardAudio && activeCardVoiceBtn === btn) {
+        stopCardVoice();
+        return;
       }
 
-      const audio = new Audio(audioUrl);
+      stopCardVoice();
+
+      const audio = new Audio(cleanUrl);
       activeCardAudio = audio;
       activeCardVoiceBtn = btn;
       btn.classList.add('playing');
       btn.textContent = '⏹ Parar voz';
 
       audio.onended = () => {
-        btn.classList.remove('playing');
-        btn.textContent = '🎙️ Ouvir voz';
-        if (activeCardAudio === audio) {
-          activeCardAudio = null;
-          activeCardVoiceBtn = null;
-        }
+        if (activeCardAudio === audio) stopCardVoice();
+      };
+
+      audio.onerror = () => {
+        if (activeCardAudio === audio) stopCardVoice();
       };
 
       audio.play().catch(() => {
-        btn.classList.remove('playing');
-        btn.textContent = '🎙️ Ouvir voz';
-        activeCardAudio = null;
-        activeCardVoiceBtn = null;
+        if (activeCardAudio === audio) stopCardVoice();
       });
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopCardVoice();
+    });
 
     function abrirCadastroClienteVitrine(e) {
       if (e) e.preventDefault();
@@ -1502,7 +1485,7 @@
         document.getElementById('activeFiltersBar').style.display = 'flex';
         document.getElementById('activeTagsList').innerHTML =
           '<span style="font-size:11.5px;color:var(--text-muted);font-weight:700;">Filtrando por:</span>' +
-          chips.map(c => `<span class="active-tag-chip">${c}</span>`).join('');
+          chips.map(c => `<span class="active-tag-chip">${escapeHtml(c)}</span>`).join('');
       }
     })();
 
@@ -1569,12 +1552,12 @@
       }
       if (currentFilter === 'acompanhante') {
         heading.innerHTML = escortPlace
-          ? `Acompanhantes em <span>${escortPlace}</span>`
+          ? `Acompanhantes em <span>${escapeHtml(escortPlace)}</span>`
           : 'Acompanhantes';
         return;
       }
       heading.innerHTML = escortPlace
-        ? `Acompanhantes em <span>${escortPlace}</span>`
+        ? `Acompanhantes em <span>${escapeHtml(escortPlace)}</span>`
         : 'Criadoras de Conteúdo e Acompanhantes';
     }
 
@@ -1589,10 +1572,10 @@
       const countryCode = (currentCountry || 'br').toLowerCase() === 'brasil' ? 'br' : (currentCountry || 'br').toLowerCase();
       const cityBaseHref = `/vitrine/${countryCode}/${cSlug}`;
       const chips = [
-        `<a href="${cityBaseHref}" class="hood-link ${!currentNeighborhoodSlug ? 'active' : ''}">Toda ${currentCity || cSlug}</a>`,
+        `<a href="${cityBaseHref}" class="hood-link ${!currentNeighborhoodSlug ? 'active' : ''}">Toda ${escapeHtml(currentCity || cSlug)}</a>`,
         ...neighborhoods.map(n => {
           const active = currentNeighborhoodSlug && currentNeighborhoodSlug === n.neighborhood_slug;
-          return `<a href="${cityBaseHref}/${n.neighborhood_slug}" class="hood-link ${active ? 'active' : ''}">${n.neighborhood}</a>`;
+          return `<a href="${cityBaseHref}/${n.neighborhood_slug}" class="hood-link ${active ? 'active' : ''}">${escapeHtml(n.neighborhood)}</a>`;
         })
       ];
       bar.innerHTML = `<span style="font-size:11px;color:var(--text-muted);font-weight:700;">Bairros:</span>` + chips.join('');
@@ -1672,9 +1655,9 @@
       const itemsHtml = storiesList.map((s, idx) => `
         <div class="story-item" onclick="openStory(${idx})">
           <div class="story-ring">
-            <img src="${s.avatar}" alt="${s.name}" loading="lazy" />
+            <img src="${s.avatar}" alt="${escapeHtml(s.name)}" loading="lazy" />
           </div>
-          <span>${s.name.split(' ')[0]}</span>
+          <span>${escapeHtml(String(s.name || '').split(' ')[0])}</span>
         </div>
       `).join('');
 
@@ -1682,6 +1665,7 @@
     }
 
     function openStory(idx) {
+      stopCardVoice();
       if (activeStoryCleanup) { activeStoryCleanup(); activeStoryCleanup = null; }
       if (!storiesList.length) return;
       if (idx < 0) idx = 0;
@@ -1712,9 +1696,9 @@
         <a href="${stickerTargetUrl}" target="_blank"
           onclick="sendTelemetry('ad_engage', { targetSlug: '${safeSlug}', targetLabel: 'Sticker Story: ${safeStickerLabel}' })"
           style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.95);color:#0f172a;padding:8px 15px;border-radius:12px;font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,0.5);margin-bottom:10px;">
-          <span style="color:#2563eb;">🔗</span> ${stickerText}
+          <span style="color:#2563eb;">🔗</span> ${escapeHtml(stickerText)}
         </a>
-        <div style="display:block;">${s.caption || 'Disponível agora'}</div>
+        <div style="display:block;">${escapeHtml(s.caption || 'Disponível agora')}</div>
       `;
 
       const mediaSlot = document.getElementById('story-media-slot');
@@ -1729,7 +1713,7 @@
           });
         }
       } else {
-        mediaSlot.innerHTML = `<img class="story-media" src="${s.mediaUrl}" alt="${s.name}" />`;
+        mediaSlot.innerHTML = `<img class="story-media" src="${s.mediaUrl}" alt="${escapeHtml(s.name)}" />`;
       }
 
       document.getElementById('story-modal').style.display = 'flex';
@@ -1786,6 +1770,7 @@
     }
 
     function setFilter(f) {
+      stopCardVoice();
       currentFilter = f;
       document.querySelectorAll('.pills-bar .pill').forEach(p => p.classList.remove('active'));
       const activePill = document.getElementById('pill-' + f);
@@ -1812,6 +1797,7 @@
 
     function buscarCidade(e) {
       e.preventDefault();
+      stopCardVoice();
       const rawQuery = document.getElementById('city-input').value.trim();
       currentNeighborhood = '';
       currentNeighborhoodSlug = '';
@@ -1836,6 +1822,7 @@
     }
 
     function renderProfiles() {
+      stopCardVoice();
       let list = [...allProfiles];
 
       if (currentFilter === 'conteudo') {
@@ -1922,7 +1909,7 @@
         const placeLabel = currentNeighborhood && currentCity ? `${currentNeighborhood}, ${currentCity}` : currentCity;
         grid.innerHTML = `
           <div class="empty-box">
-            <p style="font-size:15px;margin-bottom:16px">Nenhum perfil ativo encontrado${placeLabel ? ' em <strong>' + placeLabel + '</strong>' : ''} com esses filtros.</p>
+            <p style="font-size:15px;margin-bottom:16px">Nenhum perfil ativo encontrado${placeLabel ? ' em <strong>' + escapeHtml(placeLabel) + '</strong>' : ''} com esses filtros.</p>
             <a href="/filtros" style="display:inline-block;background:var(--accent);color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700;font-size:13px;">Alterar Filtros</a>
           </div>`;
         return;
@@ -1954,15 +1941,18 @@
         const ageSuffix = p.age ? ` • ${p.age} anos` : '';
 
         const voiceUrl = String(p.audio_url || p.voice_url || '').trim();
-        const safeVoiceUrl = voiceUrl.replace(/'/g, '%27');
-        const voiceBtnHtml = voiceUrl
-          ? `<button type="button" class="btn-card-voice" onclick="toggleCardVoice(event, this, '${safeVoiceUrl}')">🎙️ Ouvir voz</button>`
+        const encodedVoiceUrl = voiceUrl ? encodeURI(voiceUrl) : '';
+        const voiceBtnHtml = encodedVoiceUrl
+          ? `<button type="button" class="btn-card-voice" data-voice-url="${escapeHtml(encodedVoiceUrl)}" onclick="toggleCardVoice(event, this, this.dataset.voiceUrl)">🎙️ Ouvir voz</button>`
           : '';
+
+        const safeName = escapeHtml(p.stage_name);
+        const safeBio = escapeHtml(p.bio ? p.bio : (escort ? 'Atendimento exclusivo e perfil verificado na VelvetVIP.' : 'Conteúdos exclusivos e assinatura privada no Clube VIP.'));
 
         return `
           <article class="${cardClass}">
             <a href="${profileHref}" style="position:absolute;inset:0;z-index:1;">
-              <img class="tcg-photo" src="${cover}" alt="${p.stage_name}" loading="lazy" />
+              <img class="tcg-photo" src="${cover}" alt="${safeName}" loading="lazy" />
             </a>
             <div class="tcg-vignette"></div>
             <div class="tcg-frame-lines"></div>
@@ -1986,12 +1976,12 @@
 
               <a href="${profileHref}" style="text-decoration:none;">
                 <div class="tcg-title-bar">
-                  <span class="tcg-name">${p.stage_name}${ageSuffix}</span>
+                  <span class="tcg-name">${safeName}${ageSuffix}</span>
                   <span class="tcg-stars">${stars}</span>
                 </div>
               </a>
 
-              <p class="tcg-bio">${p.bio ? p.bio : (escort ? 'Atendimento exclusivo e perfil verificado na VelvetVIP.' : 'Conteúdos exclusivos e assinatura privada no Clube VIP.')}</p>
+              <p class="tcg-bio">${safeBio}</p>
 
               ${voiceBtnHtml}
 
@@ -2001,7 +1991,7 @@
               </div>
 
               <div class="tcg-footer-meta">
-                <span>✦ ${cardNumber} • ${locLabel.toUpperCase()}</span>
+                <span>✦ ${cardNumber} • ${escapeHtml(locLabel.toUpperCase())}</span>
                 <span class="tcg-footer-brand">VELVET VIP</span>
               </div>
             </div>
@@ -2019,8 +2009,8 @@
             <video data-media-id="${v.id || 0}" data-creator-id="${v.creator_id || 0}" src="${v.public_url}#t=0.5" muted playsinline loop onmouseover="this.play()" onmouseout="this.pause()" preload="metadata"></video>
             <div class="reel-fire-badge">#${idx + 1}</div>
             <div class="reel-info">
-              <strong>${v.stage_name}</strong>
-              ${reelLoc ? `<span>${reelLoc}</span>` : ''}
+              <strong>${escapeHtml(v.stage_name)}</strong>
+              ${reelLoc ? `<span>${escapeHtml(reelLoc)}</span>` : ''}
             </div>
           </a>`;
       }).join('');
