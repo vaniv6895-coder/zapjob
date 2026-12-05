@@ -479,6 +479,10 @@ export function registerPortalRoutes(app) {
 
   pool.query(`
     ALTER TABLE creator_accounts
+      ADD COLUMN IF NOT EXISTS contact_email TEXT,
+      ADD COLUMN IF NOT EXISTS contact_email_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS telegram_handle TEXT,
+      ADD COLUMN IF NOT EXISTS telegram_enabled BOOLEAN NOT NULL DEFAULT FALSE;
       ADD COLUMN IF NOT EXISTS profile_type VARCHAR(30) DEFAULT 'conteudo',
       ADD COLUMN IF NOT EXISTS vip_plans JSONB,
       ADD COLUMN IF NOT EXISTS subscription_price NUMERIC(10, 2) DEFAULT 25.99,
@@ -1554,6 +1558,44 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     if (body.city !== undefined) body.city = sanitizeText(body.city, 80);
     if (body.state !== undefined) body.state = sanitizeText(body.state, 10)?.toUpperCase();
     if (body.country !== undefined) body.country = sanitizeText(body.country, 60);
+
+
+    if (body.contact_email !== undefined) {
+      const rawEmail = String(body.contact_email || '').trim().toLowerCase();
+      if (!rawEmail) {
+        body.contact_email = null;
+      } else {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+          return reply.status(400).send({ error: 'E-mail de contato inválido.' });
+        }
+        body.contact_email = sanitizeText(rawEmail, 160);
+      }
+    }
+
+    if (body.contact_email_enabled !== undefined) {
+      body.contact_email_enabled = Boolean(body.contact_email_enabled);
+    }
+
+    if (body.telegram_handle !== undefined) {
+      const cleanHandle = String(body.telegram_handle || '')
+        .trim()
+        .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
+        .replace(/^@+/, '')
+        .split(/[/?#]/)[0]
+        .trim();
+      if (!cleanHandle) {
+        body.telegram_handle = null;
+      } else {
+        if (!/^[a-zA-Z0-9_]{5,32}$/.test(cleanHandle)) {
+          return reply.status(400).send({ error: 'Usuário do Telegram inválido.' });
+        }
+        body.telegram_handle = cleanHandle;
+      }
+    }
+
+    if (body.telegram_enabled !== undefined) {
+      body.telegram_enabled = Boolean(body.telegram_enabled);
+    }
 
     const updated = await updateCreatorProfile(req.creator.id, body);
     return reply.send({ ok: true, creator: updated });

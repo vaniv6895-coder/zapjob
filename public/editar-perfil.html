@@ -382,6 +382,110 @@
     }
     .field textarea { resize: vertical; line-height: 1.55; }
 
+    .contact-channels-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .contact-channels-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .contact-channels-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .contact-channels-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .channel-row {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s, opacity 0.15s;
+    }
+    .channel-row.is-on { border-color: rgba(16, 185, 129, 0.45); }
+    .channel-row.is-off { opacity: 0.72; }
+    .channel-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .channel-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .channel-state {
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-muted);
+    }
+    .channel-row.is-on .channel-state {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.18s;
+    }
+    .switch input:checked + .switch-slider {
+      background: var(--success);
+      border-color: var(--success);
+    }
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+
     .privacy-check-box {
       display: flex;
       align-items: center;
@@ -1084,7 +1188,46 @@
         <div class="field">
           <label for="specialtyTag">Frase de Destaque</label>
           <input type="text" id="specialtyTag" placeholder="Ex: Conteúdos exclusivos no VIP ou atendimento com hora marcada" />
+         </div>
+         <div class="contact-channels-card">
+          <div class="contact-channels-head">
+            <span class="contact-channels-title">Canais extras no perfil</span>
+            <span class="contact-channels-sub">Pausar oculta do público sem apagar</span>
+          </div>
+
+          <div class="channel-row is-off" id="rowGmail">
+            <div class="channel-row-top">
+              <div>
+                <span class="channel-name">Gmail / E-mail</span>
+                <span class="channel-state" id="stateGmail">Oculto</span>
+              </div>
+              <label class="switch" aria-label="Mostrar Gmail no perfil">
+                <input type="checkbox" id="contactEmailEnabled" onchange="atualizarEstadoCanal('gmail', true)" />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <input type="email" id="contactEmail" placeholder="contato@gmail.com" oninput="aoDigitarCanal('gmail')" />
+            </div>
+          </div>
+
+          <div class="channel-row is-off" id="rowTelegram">
+            <div class="channel-row-top">
+              <div>
+                <span class="channel-name">Telegram</span>
+                <span class="channel-state" id="stateTelegram">Oculto</span>
+              </div>
+              <label class="switch" aria-label="Mostrar Telegram no perfil">
+                <input type="checkbox" id="telegramEnabled" onchange="atualizarEstadoCanal('telegram', true)" />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <input type="text" id="telegramHandle" placeholder="@seuusuario" oninput="aoDigitarCanal('telegram')" />
+            </div>
+          </div>
         </div>
+
 
         <label class="privacy-check-box" for="hidePublicLocation">
           <input type="checkbox" id="hidePublicLocation" onchange="alternarCamposLocalizacao()" />
@@ -2356,6 +2499,15 @@
           document.getElementById('stageName').value = c.stage_name || '';
           document.getElementById('age').value = c.age || '';
           document.getElementById('whatsapp').value = c.whatsapp || '';
+          document.getElementById('contactEmail').value = c.contact_email || '';
+          document.getElementById('contactEmailEnabled').checked = Boolean(c.contact_email_enabled && c.contact_email);
+          canalTocadoManual.gmail = Boolean(c.contact_email);
+          atualizarEstadoCanal('gmail', false);
+
+          document.getElementById('telegramHandle').value = c.telegram_handle ? '@' + normalizarTelegram(c.telegram_handle) : '';
+          document.getElementById('telegramEnabled').checked = Boolean(c.telegram_enabled && c.telegram_handle);
+          canalTocadoManual.telegram = Boolean(c.telegram_handle);
+          atualizarEstadoCanal('telegram', false);
           document.getElementById('specialtyTag').value = c.specialty_tag || '';
           document.getElementById('neighborhood').value = c.neighborhood || '';
           document.getElementById('city').value = c.city || '';
@@ -2536,8 +2688,29 @@
 
       const servicesTags = getSelectedChips('servicesChips');
       const paymentMethods = getSelectedChips('paymentChips');
+      const contactEmail = document.getElementById('contactEmail').value.trim().toLowerCase();
+      const contactEmailEnabled = Boolean(document.getElementById('contactEmailEnabled')?.checked) && Boolean(contactEmail);
+      const telegramHandle = normalizarTelegram(document.getElementById('telegramHandle').value);
+      const telegramEnabled = Boolean(document.getElementById('telegramEnabled')?.checked) && Boolean(telegramHandle);
+
+      if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+        alert('Informe um Gmail/e-mail válido.');
+        btn.innerText = 'Guardar Alterações';
+        btn.disabled = false;
+        return;
+      }
+      if (telegramHandle && !/^[a-zA-Z0-9_]{5,32}$/.test(telegramHandle)) {
+        alert('Telegram inválido: use apenas o @usuario (5 a 32 letras, números ou _).');
+        btn.innerText = 'Guardar Alterações';
+        btn.disabled = false;
+        return;
+      }
 
       const payload = {
+        contact_email: contactEmail || null,
+        contact_email_enabled: contactEmailEnabled,
+        telegram_handle: telegramHandle || null,
+        telegram_enabled: telegramEnabled,
         stage_name: document.getElementById('stageName').value.trim(),
         age: document.getElementById('age').value ? Number(document.getElementById('age').value) : null,
         whatsapp: document.getElementById('whatsapp').value.replace(/\D/g, ''),
@@ -2712,6 +2885,48 @@
         ? 'Vídeo excluído com sucesso'
         : 'Mídia removida';
       carregarGaleria();
+    }
+
+
+    const canalTocadoManual = { gmail: false, telegram: false };
+
+    function normalizarTelegram(raw) {
+      let v = String(raw || '').trim();
+      v = v.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '');
+      v = v.replace(/^@+/, '').split(/[/?#]/)[0].trim();
+      return v;
+    }
+
+    function atualizarEstadoCanal(canal, foiManual = false) {
+      if (foiManual) canalTocadoManual[canal] = true;
+
+      const isGmail = canal === 'gmail';
+      const chk = document.getElementById(isGmail ? 'contactEmailEnabled' : 'telegramEnabled');
+      const row = document.getElementById(isGmail ? 'rowGmail' : 'rowTelegram');
+      const badge = document.getElementById(isGmail ? 'stateGmail' : 'stateTelegram');
+      const on = Boolean(chk?.checked);
+
+      if (row) {
+        row.classList.toggle('is-on', on);
+        row.classList.toggle('is-off', !on);
+      }
+      if (badge) badge.textContent = on ? 'Visível' : 'Oculto';
+    }
+
+    function aoDigitarCanal(canal) {
+      const isGmail = canal === 'gmail';
+      const inp = document.getElementById(isGmail ? 'contactEmail' : 'telegramHandle');
+      const chk = document.getElementById(isGmail ? 'contactEmailEnabled' : 'telegramEnabled');
+      const temValor = Boolean(inp?.value.trim());
+
+      if (!canalTocadoManual[canal] && chk) {
+        chk.checked = temValor;
+      }
+      if (!temValor && chk) {
+        chk.checked = false;
+        canalTocadoManual[canal] = false;
+      }
+      atualizarEstadoCanal(canal, false);
     }
 
     carregarDados();

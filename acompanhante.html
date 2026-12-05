@@ -425,8 +425,10 @@
       gap: 12px;
       margin-top: 16px;
     }
-    @media(min-width:640px){
-      .cta-buttons-grid { grid-template-columns: 1fr 1fr auto; }
+    @media (min-width: 640px) {
+      .cta-buttons-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+      }
     }
     .btn-cta-wa {
       display: flex;
@@ -1208,6 +1210,13 @@
       <a href="/r/wa/{{SLUG}}" target="_blank" class="btn-cta-wa">
         💬 Chamar no WhatsApp
       </a>
+      <a id="btnContactGmail" href="#" style="display:none;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,0.08);border:1px solid var(--border-strong);color:#fff;font-size:14px;font-weight:800;padding:14px;border-radius:14px;text-decoration:none;">
+        ✉️ Gmail
+      </a>
+      <a id="btnContactTelegram" href="#" target="_blank" rel="noopener noreferrer" style="display:none;align-items:center;justify-content:center;gap:8px;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.45);color:#e0f2fe;font-size:14px;font-weight:800;padding:14px;border-radius:14px;text-decoration:none;">
+        ✈️ Telegram
+      </a>
+
       <a href="/vip/{{SLUG}}" class="btn-cta-vip">
         🔥 Ver Clube VIP (Conteúdo Exclusivo)
       </a>
@@ -1403,54 +1412,10 @@
       </div>
 
       <div class="sec-heading" style="margin-top:8px;">
-        <span>Avaliações (<span class="rev-count-label">9</span>)</span>
+        <span>Avaliações (<span class="rev-count-label">0</span>)</span>
         <span style="font-size:12px;color:var(--text-muted);">⇅ Mais recentes</span>
       </div>
-
-      <div class="comments-list" id="comments-list">
-        <div class="comment-card">
-          <div class="comment-user-row">
-            <div class="comment-avatar">RF</div>
-            <div>
-              <strong style="font-size:14px;color:#fff;display:block;">Rafael Faria</strong>
-              <span style="font-size:11px;color:var(--text-muted);display:block;">Membro verificado</span>
-              <span class="super-badge">🏅 Super avaliador • 40 avaliações</span>
-            </div>
-          </div>
-          <div style="font-size:12px;font-weight:700;color:#fff;">
-            5 ★ Muito satisfeito • <span style="font-weight:500;color:var(--text-muted);">há 3 dias</span>
-          </div>
-          <div class="comment-title">Uma experiência extraordinária</div>
-          <div class="comment-text">
-            Atendimento incrível! Desde o primeiro contato transmite confiança, acolhimento e total discrição. Recomendo muito!
-          </div>
-          <div class="comment-footer-detail">
-            <span>📷 Fotos reais:</span>
-            <span style="color:#facc15;">5 ★★★★★</span>
-          </div>
-        </div>
-
-        <div class="comment-card">
-          <div class="comment-user-row">
-            <div class="comment-avatar" style="background:rgba(56, 189, 248, 0.2);border-color:rgba(56, 189, 248, 0.4);color:#7dd3fc;">LM</div>
-            <div>
-              <strong style="font-size:14px;color:#fff;display:block;">Lucas Mendes</strong>
-              <span style="font-size:11px;color:var(--text-muted);display:block;">Cliente verificado</span>
-              <span class="super-badge">🏅 Super avaliador • 18 avaliações</span>
-            </div>
-          </div>
-          <div style="font-size:12px;font-weight:700;color:#fff;">
-            5 ★ Muito satisfeito • <span style="font-weight:500;color:var(--text-muted);">há 2 semanas</span>
-          </div>
-          <div class="comment-title">Experiência única e super pontual</div>
-          <div class="comment-text">
-            Tudo impecável, organizado e de muita qualidade. Com certeza voltarei mais vezes.
-          </div>
-          <div class="comment-footer-detail">
-            <span>📷 Fotos reais:</span>
-            <span style="color:#facc15;">5 ★★★★★</span>
-          </div>
-        </div>
+<div class="comments-list" id="comments-list">
       </div>
     </section>
   </div>
@@ -1484,13 +1449,50 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    async function hydrateExtraContactChannels() {
+      if (!profileSlug) return;
+      try {
+        const res = await fetch('/api/portal/vitrine-data?city=' + encodeURIComponent(rawCity || ''));
+        if (!res.ok) return;
+        const data = await res.json();
+        const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+        const prof = profiles.find(p => p.slug === profileSlug);
+        if (!prof) return;
+
+        const gmailBtn = document.getElementById('btnContactGmail');
+        if (gmailBtn && prof.contact_email_enabled && prof.contact_email) {
+          const cleanMail = String(prof.contact_email).trim();
+          if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanMail)) {
+            gmailBtn.href = 'mailto:' + encodeURIComponent(cleanMail);
+            gmailBtn.title = cleanMail;
+            gmailBtn.style.display = 'flex';
+          }
+        }
+
+        const tgBtn = document.getElementById('btnContactTelegram');
+        if (tgBtn && prof.telegram_enabled && prof.telegram_handle) {
+          const cleanHandle = String(prof.telegram_handle)
+            .trim()
+            .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
+            .replace(/^@+/, '')
+            .split(/[/?#]/)[0]
+            .trim();
+          if (/^[a-zA-Z0-9_]{5,32}$/.test(cleanHandle)) {
+            tgBtn.href = 'https://t.me/' + encodeURIComponent(cleanHandle);
+            tgBtn.title = '@' + cleanHandle;
+            tgBtn.style.display = 'flex';
+          }
+        }
+      } catch (_) {}
+    }
+
     const mediaItems = JSON.parse('{{MEDIA_JSON}}' || '[]');
     const profileSlug = '{{SLUG}}';
     const creatorNumericId = Number('{{CREATOR_ID}}') || 0;
     const rawNeighborhood = '{{NEIGHBORHOOD}}'.replace(/^\{\{.*\}\}$/, '').trim();
     const rawCity = '{{CITY}}'.replace(/^\{\{.*\}\}$/, '').trim();
     const rawState = '{{STATE}}'.replace(/^\{\{.*\}\}$/, '').trim();
-    let baseReviewsCount = 9;
+   
     let activeVideoCleanup = null;
 
     function slugifyPt(str) {
@@ -1757,19 +1759,52 @@
       `;
     }
 
+    function atualizarResumoAvaliacoes(approved) {
+      const lista = Array.isArray(approved) ? approved : [];
+      const total = lista.length;
+
+      document.querySelectorAll('.rev-count-label').forEach((el) => {
+        el.innerText = String(total);
+      });
+
+      const miniSnippet = document.querySelector('.review-snippet');
+      if (miniSnippet) {
+        if (total > 0) {
+          const primeira = lista[0];
+          const nota = Number(primeira.stars || 5).toFixed(1);
+          const resumo = String(primeira.comment || primeira.title || 'Avaliação aprovada').trim();
+          miniSnippet.textContent = `★ ${nota} ${resumo}`;
+        } else {
+          miniSnippet.textContent = 'Nenhuma avaliação aprovada ainda.';
+        }
+      }
+    }
+
     async function loadApprovedReviews() {
+      const list = document.getElementById('comments-list');
       try {
         const res = await fetch('/api/portal/creators/' + encodeURIComponent(profileSlug) + '/reviews');
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (list) list.innerHTML = '';
+          atualizarResumoAvaliacoes([]);
+          return;
+        }
         const data = await res.json();
         const approved = Array.isArray(data.reviews) ? data.reviews : [];
-        if (approved.length > 0) {
-          const list = document.getElementById('comments-list');
-          list.insertAdjacentHTML('afterbegin', approved.map(renderCommentCard).join(''));
-          const total = baseReviewsCount + approved.length;
-          document.querySelectorAll('.rev-count-label').forEach(el => el.innerText = total);
+
+        atualizarResumoAvaliacoes(approved);
+
+        if (!list) return;
+        if (approved.length === 0) {
+          list.innerHTML = '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px 0;">Ainda não há avaliações aprovadas neste perfil.</p>';
+          return;
         }
-      } catch (_) {}
+
+        list.innerHTML = approved.map(renderCommentCard).join('');
+      } catch (_) {
+        if (list) list.innerHTML = '';
+        atualizarResumoAvaliacoes([]);
+      }
     }
 
     async function submitReview() {
@@ -1804,6 +1839,7 @@
     initProfileRegionMap();
     loadCityProfilesAndNeighborhoods();
     loadApprovedReviews();
+    hydrateExtraContactChannels();
   </script>
 </body>
 </html>

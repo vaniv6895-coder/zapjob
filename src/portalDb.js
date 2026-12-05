@@ -61,6 +61,10 @@ export async function initPortalDB() {
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS audio_url TEXT;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS verification_video_url TEXT;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS verification_token VARCHAR(128);
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS contact_email TEXT;
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS contact_email_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS telegram_handle TEXT;
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS telegram_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 
     CREATE TABLE IF NOT EXISTS model_verifications (
       id SERIAL PRIMARY KEY,
@@ -244,7 +248,8 @@ export async function getCreatorById(creatorId) {
             profile_type, whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
             payment_methods, custom_rates, vip_monthly_price, vip_anchor_price, vip_plans, schedule_start, schedule_end,
             height, weight, physical_tags, services_tags, bio, avatar_url, cover_url, audio_url,
-            verification_video_url, verification_token, subscription_price, verified, active, tier, featured_until,
+            verification_video_url, verification_token, contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
+            subscription_price, verified, active, tier, featured_until,
             last_boost_at, created_at
      FROM creator_accounts
      WHERE id = $1`,
@@ -259,7 +264,8 @@ export async function getCreatorBySlug(slug) {
             profile_type, whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
             payment_methods, custom_rates, vip_monthly_price, vip_anchor_price, vip_plans, schedule_start, schedule_end,
             height, weight, physical_tags, services_tags, bio, avatar_url, cover_url, audio_url,
-            verification_video_url, subscription_price, verified, active, tier, featured_until, last_boost_at
+            verification_video_url, contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
+            subscription_price, verified, active, tier, featured_until, last_boost_at
      FROM creator_accounts
      WHERE slug = $1
        AND active = TRUE
@@ -307,6 +313,10 @@ export async function updateCreatorProfile(creatorId, fields) {
     'audio_url',
     'verification_video_url',
     'verification_token',
+    'contact_email',
+    'contact_email_enabled',
+    'telegram_handle',
+    'telegram_enabled',
     'mp_access_token',
     'subscription_price',
     'vip_monthly_price',
@@ -439,6 +449,7 @@ export async function getHomeRanking({
   const res = await pool.query(
     `SELECT
        id, slug, stage_name, specialty_tag, neighborhood, city, state, country, whatsapp,
+       contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
        fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
        bio, avatar_url, cover_url, subscription_price, vip_monthly_price, vip_anchor_price, vip_plans,
        tier, featured_until, last_boost_at,
