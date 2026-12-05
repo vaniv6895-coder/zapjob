@@ -58,6 +58,8 @@ export async function initPortalDB() {
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS weight TEXT;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS physical_tags JSONB DEFAULT '[]'::jsonb;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS services_tags JSONB DEFAULT '[]'::jsonb;
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS amenities_tags JSONB DEFAULT '[]'::jsonb;
+    ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS perks_tags JSONB DEFAULT '[]'::jsonb;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS audio_url TEXT;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS verification_video_url TEXT;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS verification_token VARCHAR(128);
@@ -247,7 +249,7 @@ export async function getCreatorById(creatorId) {
     `SELECT id, email, slug, stage_name, age, specialty_tag, neighborhood, city, state, country, has_location,
             profile_type, whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
             payment_methods, custom_rates, vip_monthly_price, vip_anchor_price, vip_plans, schedule_start, schedule_end,
-            height, weight, physical_tags, services_tags, bio, avatar_url, cover_url, audio_url,
+            height, weight, physical_tags, services_tags, amenities_tags, perks_tags, bio, avatar_url, cover_url, audio_url,
             verification_video_url, verification_token, contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
             subscription_price, verified, active, tier, featured_until,
             last_boost_at, created_at
@@ -263,7 +265,7 @@ export async function getCreatorBySlug(slug) {
     `SELECT id, slug, stage_name, age, specialty_tag, neighborhood, city, state, country, has_location,
             profile_type, whatsapp, fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
             payment_methods, custom_rates, vip_monthly_price, vip_anchor_price, vip_plans, schedule_start, schedule_end,
-            height, weight, physical_tags, services_tags, bio, avatar_url, cover_url, audio_url,
+            height, weight, physical_tags, services_tags, amenities_tags, perks_tags, bio, avatar_url, cover_url, audio_url,
             verification_video_url, contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
             subscription_price, verified, active, tier, featured_until, last_boost_at
      FROM creator_accounts
@@ -307,6 +309,8 @@ export async function updateCreatorProfile(creatorId, fields) {
     'weight',
     'physical_tags',
     'services_tags',
+    'amenities_tags',
+    'perks_tags',
     'bio',
     'avatar_url',
     'cover_url',
@@ -324,7 +328,14 @@ export async function updateCreatorProfile(creatorId, fields) {
     'vip_plans',
   ];
 
-  const jsonArrayFields = new Set(['physical_tags', 'services_tags', 'payment_methods', 'custom_rates']);
+  const jsonArrayFields = new Set([
+    'physical_tags',
+    'services_tags',
+    'amenities_tags',
+    'perks_tags',
+    'payment_methods',
+    'custom_rates',
+  ]);
   const sets = [];
   const values = [];
   let idx = 1;
@@ -450,6 +461,7 @@ export async function getHomeRanking({
     `SELECT
        id, slug, stage_name, specialty_tag, neighborhood, city, state, country, whatsapp,
        contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
+       amenities_tags, perks_tags,
        fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
        bio, avatar_url, cover_url, audio_url, subscription_price, vip_monthly_price, vip_anchor_price, vip_plans,
        tier, featured_until, last_boost_at,
