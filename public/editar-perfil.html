@@ -1345,6 +1345,32 @@
           </div>
         </div>
 
+        <div class="field">
+          <label>Comodidades do Local <span style="font-weight:400;color:var(--text-muted);margin-left:6px;">(informadas por quem anuncia)</span></label>
+          <div class="chips-group" id="amenitiesChips">
+            <button type="button" class="chip" data-val="Chuveiro">Chuveiro</button>
+            <button type="button" class="chip" data-val="Ar-condicionado">Ar-condicionado</button>
+            <button type="button" class="chip" data-val="Wi-Fi">Wi-Fi</button>
+            <button type="button" class="chip" data-val="Frigobar">Frigobar</button>
+            <button type="button" class="chip" data-val="Toalhas limpas">Toalhas limpas</button>
+            <button type="button" class="chip" data-val="Preservativos">Preservativos</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Vantagens e Segurança <span style="font-weight:400;color:var(--text-muted);margin-left:6px;">(informadas por quem anuncia)</span></label>
+          <div class="chips-group" id="perksChips">
+            <button type="button" class="chip" data-val="Sem portaria / cadastro">Sem portaria / cadastro</button>
+            <button type="button" class="chip" data-val="Rua pouco movimentada">Rua pouco movimentada</button>
+            <button type="button" class="chip" data-val="Local discreto">Local discreto</button>
+            <button type="button" class="chip" data-val="Sem recepção, eu abro a porta">Sem recepção, eu abro a porta</button>
+            <button type="button" class="chip" data-val="Atendo sozinha, sem agência">Atendo sozinha, sem agência</button>
+            <button type="button" class="chip" data-val="Sem pagamento antecipado no local">Sem pagamento antecipado no local</button>
+            <button type="button" class="chip" data-val="Pode ir embora se não for a mesma das fotos">Pode ir embora se não for a mesma das fotos</button>
+          </div>
+        </div>
+
+
         <div class="grid-2">
           <div class="field">
             <label for="scheduleStart">Início do Expediente</label>
@@ -2591,6 +2617,8 @@
 
           if (Array.isArray(c.physical_tags)) setSelectedChips('physicalChips', c.physical_tags);
           if (Array.isArray(c.services_tags)) setSelectedChips('servicesChips', c.services_tags);
+          if (Array.isArray(c.amenities_tags)) setSelectedChips('amenitiesChips', c.amenities_tags);
+          if (Array.isArray(c.perks_tags)) setSelectedChips('perksChips', c.perks_tags);
           setSelectedChips('paymentChips', Array.isArray(c.payment_methods) ? c.payment_methods : ['Dinheiro', 'Pix']);
 
           document.getElementById('avatarUrl').value = c.avatar_url || '';
@@ -2731,6 +2759,8 @@
       }
 
       const servicesTags = getSelectedChips('servicesChips');
+      const amenitiesTags = isOnlyVipCreator ? [] : getSelectedChips('amenitiesChips');
+      const perksTags = isOnlyVipCreator ? [] : getSelectedChips('perksChips');
       const paymentMethods = getSelectedChips('paymentChips');
       const contactEmail = document.getElementById('contactEmail').value.trim().toLowerCase();
       const contactEmailEnabled = Boolean(document.getElementById('contactEmailEnabled')?.checked) && Boolean(contactEmail);
@@ -2777,6 +2807,8 @@
         weight: w,
         physical_tags: physicalTags,
         services_tags: servicesTags,
+        amenities_tags: amenitiesTags,
+        perks_tags: perksTags,
         bio: document.getElementById('bio').value.trim(),
         avatar_url: document.getElementById('avatarUrl').value || null,
         cover_url: document.getElementById('coverUrl').value || null,
