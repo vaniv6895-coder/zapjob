@@ -8,31 +8,32 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-page: #09090b;
-      --glass-card: rgba(16, 16, 24, 0.62);
-      --glass-elevated: rgba(24, 24, 34, 0.78);
-      --border: rgba(255, 255, 255, 0.16);
-      --border-strong: rgba(255, 255, 255, 0.34);
+      --bg: #0c0d10;
+      --surface: rgba(20, 22, 28, 0.86);
+      --surface-solid: #16181f;
+      --surface-2: rgba(34, 37, 46, 0.88);
+      --line: rgba(255, 255, 255, 0.10);
+      --line-strong: rgba(255, 255, 255, 0.22);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
       --accent: #e11d48;
-      --accent-2: #9333ea;
-      --gold: #facc15;
-      --text-primary: #fafafa;
-      --text-secondary: #d4d4d8;
-      --text-muted: #a1a1aa;
-      --green: #10b981;
+      --accent-soft: rgba(225, 29, 72, 0.16);
+      --green: #34d399;
+      --white: #ffffff;
+      --ink: #0c0d10;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { max-width: 100%; overflow-x: hidden; }
     body {
-      background: transparent;
-      color: var(--text-primary);
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      padding-bottom: 80px;
+      padding-bottom: 64px;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Vídeo de Fundo + Camada Cinematográfica */
     .bg-video-layer {
       position: fixed;
       inset: 0;
@@ -41,8 +42,8 @@
       object-fit: cover;
       z-index: -2;
       pointer-events: none;
-      opacity: 0.72;
-      filter: saturate(1.15) contrast(1.06);
+      opacity: 0.34;
+      filter: saturate(1.05) contrast(1.04);
     }
     .bg-video-scrim {
       position: fixed;
@@ -50,265 +51,403 @@
       z-index: -1;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(9, 9, 11, 0.78) 0%, rgba(9, 9, 11, 0.42) 32%, rgba(9, 9, 11, 0.92) 78%, #09090b 100%);
+        radial-gradient(900px 420px at 80% 0%, rgba(225, 29, 72, 0.14), transparent 60%),
+        linear-gradient(180deg, rgba(12, 13, 16, 0.82) 0%, rgba(12, 13, 16, 0.72) 38%, rgba(12, 13, 16, 0.96) 80%, #0c0d10 100%);
     }
 
-    /* Barra Superior Flutuante */
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      gap: 16px;
+    }
+
+    /* Topbar inspirada no catálogo limpo */
     .topbar {
-      background: rgba(10, 10, 16, 0.56);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      padding: 12px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       position: sticky;
-      top: 0;
+      top: 10px;
       z-index: 40;
       display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: rgba(18, 20, 26, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 10px 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+    }
+    @media (min-width: 768px) {
+      .topbar {
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      padding-right: 4px;
+    }
+    .brand-logo-img {
+      height: 36px;
+      width: auto;
+      max-width: 140px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .search-input {
+      flex: 1 1 180px;
+      min-width: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--line-strong); }
+
+    .pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 8px 14px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .pill:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .pill.active {
+      background: var(--white);
+      color: var(--ink);
+    }
+
+    .user-box {
+      margin-left: auto;
+      display: flex;
       align-items: center;
       gap: 10px;
     }
-    .nav-pill {
-      text-decoration: none;
-      color: var(--text-primary);
-      font-weight: 700;
+    .avatar-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #27272f, #3f2432);
+      border: 1px solid var(--line-strong);
+      color: #fff;
       font-size: 12.5px;
-      padding: 7px 14px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      transition: background 0.15s, border-color 0.15s;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .user-meta {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+    }
+    .user-nick {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
     }
-    .nav-pill:hover {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: var(--border-strong);
+    .user-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-
-    /* Logo Grande em 100px no Topo */
-    .brand-hero-header {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px 14px 12px;
-      text-align: center;
-    }
-    .brand-logo-img {
-      height: 100px;
-      width: auto;
-      max-width: min(360px, 85vw);
-      object-fit: contain;
-      display: block;
-      filter: drop-shadow(0 6px 22px rgba(255, 255, 255, 0.28));
-    }
-
-    .container { max-width: 1040px; margin: 0 auto; padding: 0 14px; }
 
     .stripe-notice {
       display: none;
-      background: rgba(16, 185, 129, 0.16);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.45);
       color: #6ee7b7;
       border-radius: 16px;
-      padding: 13px 16px;
+      padding: 12px 16px;
       font-size: 12.5px;
       font-weight: 800;
-      margin-bottom: 18px;
       text-align: center;
     }
     .stripe-notice.show { display: block; }
 
-    /* Banner Hero Estilo Streaming / Netflix */
-    .netflix-billboard {
-      position: relative;
-      border-radius: 24px;
-      overflow: hidden;
-      min-height: 290px;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      background:
-        linear-gradient(90deg, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.72) 55%, rgba(225, 29, 72, 0.22) 100%),
-        linear-gradient(180deg, rgba(16, 16, 24, 0.35) 0%, rgba(9, 9, 11, 0.96) 100%);
-      backdrop-filter: blur(18px) saturate(155%);
-      -webkit-backdrop-filter: blur(18px) saturate(155%);
-      border: 1px solid var(--border);
-      border-top-color: var(--border-strong);
-      padding: 24px 20px;
-      margin-bottom: 24px;
-      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.68);
+    /* Grade principal: coluna lateral + destaque/catálogo */
+    .workspace {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
     }
-    @media(min-width: 640px) {
-      .netflix-billboard { min-height: 330px; padding: 32px 30px; }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .side-col { order: 2; }
     }
 
-    .billboard-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      width: fit-content;
-      font-size: 10.5px;
-      font-weight: 900;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #fde047;
-      background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.38);
-      padding: 4px 11px;
-      border-radius: 6px;
-      margin-bottom: 10px;
+    .side-col {
+      display: grid;
+      gap: 16px;
     }
-    .billboard-title {
-      font-size: 26px;
-      font-weight: 900;
-      line-height: 1.12;
-      letter-spacing: -0.025em;
-      color: #fff;
-      max-width: 580px;
-    }
-    @media(min-width: 640px) {
-      .billboard-title { font-size: 34px; }
-    }
-    .billboard-desc {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-top: 8px;
-      max-width: 520px;
-      line-height: 1.5;
+    .main-col {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
     }
 
-    .billboard-cta-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 18px;
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
     }
-    .btn-netflix-play {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #ffffff;
-      color: #09090b;
-      text-decoration: none;
-      font-size: 13.5px;
-      font-weight: 900;
-      padding: 12px 22px;
-      border-radius: 8px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-      transition: transform 0.15s, background 0.15s;
-    }
-    .btn-netflix-play:hover { transform: scale(1.02); background: #f4f4f5; }
-
-    .btn-netflix-secondary {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(12px);
-      color: #fff;
-      text-decoration: none;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      font-size: 13px;
-      font-weight: 800;
-      padding: 12px 18px;
-      border-radius: 8px;
-      transition: background 0.15s;
-    }
-    .btn-netflix-secondary:hover { background: rgba(255, 255, 255, 0.22); }
-
-    .fan-id-strip {
+    .panel-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 20px;
-      background: rgba(9, 9, 13, 0.72);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 11px 14px;
-      border-radius: 12px;
+      gap: 8px;
     }
-    .fan-code-val {
-      font-size: 14px;
-      font-weight: 900;
-      color: #fda4af;
-      letter-spacing: 0.06em;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .btn-copy {
-      background: linear-gradient(135deg, #f43f5e, #9333ea);
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
       color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-family: inherit;
+      letter-spacing: -0.01em;
+    }
+    .panel-link {
       font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    /* Fileiras Estilo Catálogo Netflix */
-    .catalog-row-block {
-      margin-bottom: 26px;
-    }
-    .catalog-row-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-      padding: 0 2px;
-    }
-    .catalog-row-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: #fff;
-      letter-spacing: -0.015em;
-    }
-    .catalog-row-link {
-      font-size: 12px;
       font-weight: 700;
       color: #fda4af;
       text-decoration: none;
     }
 
-    .netflix-rail {
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      padding: 4px 2px 12px;
-      scrollbar-width: none;
-    }
-    .netflix-rail::-webkit-scrollbar { display: none; }
-
-    .poster-card {
-      flex: 0 0 156px;
-      border-radius: 14px;
+    /* Destaque principal */
+    .hero-billboard {
+      position: relative;
+      border-radius: 24px;
       overflow: hidden;
-      background: rgba(14, 14, 20, 0.82);
-      border: 1px solid var(--border);
+      min-height: 300px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      display: grid;
+      align-content: end;
+      gap: 10px;
+      background:
+        linear-gradient(90deg, rgba(12, 13, 16, 0.94) 0%, rgba(12, 13, 16, 0.72) 56%, rgba(225, 29, 72, 0.18) 100%),
+        linear-gradient(180deg, rgba(20, 22, 28, 0.25) 0%, rgba(12, 13, 16, 0.95) 100%);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.52);
+    }
+    .hero-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      opacity: 0.36;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: 10px;
+      max-width: 560px;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e4e4e7;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .tag.hot {
+      color: #fecdd3;
+      background: var(--accent-soft);
+      border-color: rgba(225, 29, 72, 0.38);
+    }
+    .hero-title {
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #fff;
+    }
+    .hero-desc {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #d4d4d8;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 18px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--line-strong);
+    }
+    .btn.primary {
+      background: var(--white);
+      color: var(--ink);
+      border-color: transparent;
+    }
+    .btn.primary:hover {
+      background: #e4e4e7;
+      transform: translateY(-1px);
+    }
+    .btn.accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn.accent:hover {
+      background: #f43f5e;
+    }
+    .btn.sm {
+      padding: 7px 12px;
+      font-size: 11.5px;
+    }
+
+    /* Lista lateral (Ativos + Avulsos 1x) */
+    .side-list {
+      display: grid;
+      gap: 10px;
+    }
+    .mini-item {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+    .mini-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      object-fit: cover;
+      object-position: center top;
+      background: #232630;
+    }
+    .mini-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .play-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--line);
+      color: #fff;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .play-dot:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Grade de posters */
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+      gap: 14px;
+    }
+    .poster-card {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--surface-solid);
+      border: 1px solid var(--line);
       display: flex;
       flex-direction: column;
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.52);
-      transition: transform 0.22s ease, border-color 0.22s ease;
-    }
-    @media(min-width: 640px) {
-      .poster-card { flex: 0 0 186px; }
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
     .poster-card:hover {
-      transform: scale(1.03);
-      border-color: var(--border-strong);
-      z-index: 2;
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
     }
     .poster-img-wrap {
       position: relative;
-      aspect-ratio: 2 / 3;
+      aspect-ratio: 3 / 4;
       width: 100%;
       overflow: hidden;
-      background: #101018;
+      background: #1b1e26;
     }
     .poster-img-wrap img {
       width: 100%;
@@ -317,27 +456,38 @@
       object-position: center top;
       display: block;
     }
+    .poster-img-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 45%, rgba(12, 13, 16, 0.88) 100%);
+      pointer-events: none;
+    }
     .poster-badge {
       position: absolute;
-      top: 8px;
-      left: 8px;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
       font-size: 9.5px;
       font-weight: 900;
-      padding: 3px 8px;
-      border-radius: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
       letter-spacing: 0.04em;
     }
-    .status-active { background: #e11d48; color: #fff; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.5); }
-    .status-inactive { background: rgba(15, 15, 22, 0.85); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .status-active { background: var(--accent); color: #fff; }
+    .status-inactive {
+      background: rgba(12, 13, 16, 0.82);
+      color: #d4d4d8;
+      border: 1px solid var(--line);
+    }
 
-    .poster-footer {
-      padding: 10px 11px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+    .poster-body {
+      padding: 12px;
+      display: grid;
+      gap: 6px;
     }
     .poster-name {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: #fff;
       white-space: nowrap;
@@ -345,191 +495,208 @@
       text-overflow: ellipsis;
     }
     .poster-sub {
-      font-size: 10.5px;
-      color: var(--text-muted);
+      font-size: 11.5px;
+      color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .btn-poster-watch {
+    .poster-foot {
       margin-top: 4px;
-      display: block;
-      text-align: center;
-      text-decoration: none;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #fff;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 7px 10px;
-      border-radius: 8px;
-      transition: background 0.15s;
-    }
-    .btn-poster-watch:hover { background: var(--accent); border-color: var(--accent); }
-
-    /* Cards em Vidro Real para Desbloqueados e Apelido */
-    .card {
-      background: var(--glass-card);
-      backdrop-filter: blur(18px) saturate(150%);
-      -webkit-backdrop-filter: blur(18px) saturate(150%);
-      border: 1px solid var(--border);
-      border-top-color: rgba(255, 255, 255, 0.25);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 20px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
-    .unlock-row-item {
+    /* Bloco de ID + Apelido */
+    .id-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      background: rgba(10, 10, 16, 0.68);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+    .fan-code-val {
+      font-size: 13px;
+      font-weight: 900;
+      color: #fda4af;
+      letter-spacing: 0.05em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     .nick-form {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 12px;
     }
     .nick-input {
       flex: 1 1 180px;
       min-width: 0;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
       padding: 10px 12px;
       color: #fff;
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 13px;
       outline: none;
     }
     .nick-input:focus { border-color: #fb7185; }
     .nick-input:disabled {
       background: rgba(16, 185, 129, 0.08);
-      border-color: rgba(16, 185, 129, 0.35);
-      color: #e2e8f0;
-      opacity: 0.95;
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #e4e4e7;
       cursor: not-allowed;
     }
-    .btn-save-nick {
-      background: linear-gradient(135deg, #e11d48, #9333ea);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-save-nick:disabled { opacity: 0.6; cursor: not-allowed; }
     .nick-feedback {
       font-size: 12px;
-      margin-top: 8px;
       min-height: 16px;
       font-weight: 600;
+      color: var(--muted);
+    }
+    .empty-msg {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
     }
   </style>
 </head>
 <body>
-  <!-- Vídeo de Fundo + Camada Cinematográfica -->
-  <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
+  <video class="bg-video-layer" autoplay muted loop playsinline preload="metadata">
     <source src="/video%20de%20fundo.mp4" type="video/mp4" />
   </video>
   <div class="bg-video-scrim"></div>
 
-  <header class="topbar">
-    <a href="/vitrine" class="nav-pill">← Vitrine</a>
-    <a href="/cliente" class="nav-pill">Conta</a>
-  </header>
+  <div class="shell">
+    <header class="topbar">
+      <a href="/vitrine" class="brand-link">
+        <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+      </a>
 
-  <!-- Logo em 100px no Topo -->
-  <div class="brand-hero-header">
-    <a href="/vitrine" style="text-decoration:none;">
-      <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
-    </a>
-  </div>
+      <input
+        id="catalogSearch"
+        class="search-input"
+        type="search"
+        placeholder="Buscar criadora, cidade ou conteúdo..."
+        oninput="filtrarCatalogo()"
+      />
 
-  <main class="container">
+      <nav class="pills" aria-label="Navegação">
+        <button type="button" class="pill active" data-filter="all" onclick="setFiltro('all', this)">Clube VIP</button>
+        <button type="button" class="pill" data-filter="active" onclick="setFiltro('active', this)">Ativos</button>
+        <a href="/vitrine" class="pill">Vitrine</a>
+        <a href="/reels" class="pill">Reels</a>
+      </nav>
+
+      <div class="user-box">
+        <div class="avatar-badge" id="avatarInitials">VV</div>
+        <div class="user-meta">
+          <div class="user-nick" id="headerNickname">Assinante</div>
+          <div class="user-sub" id="headerFanCode">FAN-VIP</div>
+        </div>
+      </div>
+    </header>
+
     <div id="stripeConfirmBanner" class="stripe-notice">
-      ✅ Pagamento internacional confirmado! Seu acesso foi atualizado no catálogo.
+      Pagamento internacional confirmado. Seu acesso foi atualizado no catálogo.
     </div>
 
-    <!-- Banner Principal Estilo Netflix -->
-    <section class="netflix-billboard">
-      <span class="billboard-kicker">✦ VELVETVIP ORIGINAL • SUA CENTRAL VIP</span>
-      <h1 id="fanGreeting" class="billboard-title">Seu Catálogo VIP</h1>
-      <p id="billboardSubdesc" class="billboard-desc">
-        Acesse seus Clubes VIP ativos, revire conteúdos desbloqueados e gerencie seu perfil neste aparelho.
-      </p>
+    <div class="workspace">
+      <aside class="side-col">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Desbloqueados (1x)</h2>
+            <span class="panel-link" id="unlocksCount">0</span>
+          </div>
+          <div id="fanUnlocksList" class="side-list">
+            <p class="empty-msg">Carregando desbloqueios...</p>
+          </div>
+        </section>
 
-      <div id="heroFeaturedAction" class="billboard-cta-row">
-        <a href="/vitrine" class="btn-netflix-play">▶ Explorar Catálogo</a>
-        <a href="/reels" class="btn-netflix-secondary">🎬 Ver Reels</a>
-      </div>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Sua conta</h2>
+            <a href="/cliente" class="panel-link">Abrir</a>
+          </div>
+          <div class="id-row">
+            <div>
+              <span style="font-size:10px;color:var(--muted);display:block;font-weight:800;">ID DO ASSINANTE</span>
+              <strong id="fanCodeDisplay" class="fan-code-val">Carregando...</strong>
+            </div>
+            <button type="button" id="btnCopyFanId" class="btn sm" onclick="copiarFanId()">Copiar</button>
+          </div>
+        </section>
+      </aside>
 
-      <div class="fan-id-strip">
-        <div>
-          <span style="font-size:10px;color:var(--text-muted);display:block;font-weight:800;">ID DO ASSINANTE</span>
-          <strong id="fanCodeDisplay" class="fan-code-val">Carregando...</strong>
-        </div>
-        <button type="button" class="btn-copy" onclick="copiarFanId()">Copiar ID</button>
-      </div>
-    </section>
+      <main class="main-col">
+        <section class="hero-billboard">
+          <img id="heroBgImg" class="hero-bg-img" alt="" />
+          <div class="hero-content">
+            <div class="tag-row">
+              <span class="tag hot">Clube VIP</span>
+              <span class="tag" id="heroCityTag">Catálogo privado</span>
+            </div>
+            <h1 id="fanGreeting" class="hero-title">Seu Catálogo VIP</h1>
+            <p id="billboardSubdesc" class="hero-desc">
+              Acesse seus Clubes VIP ativos e conteúdos avulsos liberados neste aparelho.
+            </p>
+            <div id="heroFeaturedAction" class="hero-actions">
+              <a href="/vitrine" class="btn primary">▶ Explorar Vitrine</a>
+              <a href="/reels" class="btn">Ver Reels</a>
+            </div>
+          </div>
+        </section>
 
-    <!-- Fileira 1: Continuar no Clube VIP -->
-    <section class="catalog-row-block">
-      <div class="catalog-row-head">
-        <h2 class="catalog-row-title">Continuar no Clube VIP</h2>
-        <a href="/vitrine" class="catalog-row-link">Ver tudo →</a>
-      </div>
-      <div id="fanSubsList" class="netflix-rail">
-        <p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">Carregando seu catálogo...</p>
-      </div>
-    </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Continuar no Clube VIP</h2>
+            <a href="/vitrine" class="panel-link">Ver vitrine →</a>
+          </div>
+          <div id="fanSubsList" class="poster-grid">
+            <p class="empty-msg">Carregando seu catálogo...</p>
+          </div>
+        </section>
 
-    <!-- Desbloqueados Avulsos 1x -->
-    <section class="card">
-      <h2 style="font-size:16px;font-weight:800;margin-bottom:4px;">🔥 Desbloqueados Recentemente (1x)</h2>
-      <p style="font-size:12px;color:var(--text-muted);">Conteúdos avulsos liberados neste aparelho</p>
-      <div id="fanUnlocksList">
-        <p style="font-size:12.5px;color:var(--text-muted);margin-top:8px;">Carregando desbloqueios...</p>
-      </div>
-    </section>
-
-    <!-- Apelido Permanente -->
-    <section class="card" id="nicknameCard">
-      <h2 style="font-size:15px;font-weight:800;margin-bottom:4px;">🔒 Como você quer ser chamado?</h2>
-      <p id="nickSubtitle" style="font-size:12px;color:var(--text-muted);">Seu nome só pode ser definido uma única vez e ficará salvo para sempre</p>
-      <form class="nick-form" onsubmit="salvarApelidoPainel(event)">
-        <input
-          type="text"
-          id="panelNicknameInput"
-          class="nick-input"
-          maxlength="60"
-          required
-          placeholder="Ex: João, Marcos, Rei VIP..."
-        />
-        <button type="submit" id="btnSavePanelNick" class="btn-save-nick">Salvar Apelido</button>
-      </form>
-      <p id="nickFeedback" class="nick-feedback" style="color:var(--text-muted);"></p>
-    </section>
-  </main>
+        <section class="panel" id="nicknameCard">
+          <div>
+            <h2 class="panel-title">Como você quer ser chamado?</h2>
+            <p id="nickSubtitle" class="empty-msg" style="margin-top:4px;">
+              Se não escolher agora, usamos um apelido automático. Ao salvar, ele fica fixo.
+            </p>
+          </div>
+          <form class="nick-form" onsubmit="salvarApelidoPainel(event)">
+            <input
+              type="text"
+              id="panelNicknameInput"
+              class="nick-input"
+              maxlength="60"
+              required
+              placeholder="Ex: NoiteLobo42, Marcos..."
+            />
+            <button type="submit" id="btnSavePanelNick" class="btn accent">Salvar apelido</button>
+          </form>
+          <p id="nickFeedback" class="nick-feedback"></p>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <script src="/device-id.js"></script>
   <script>
     const FAN_STORAGE_KEY = 'vip_fan_profile';
     const FAN_NICK_LOCKED_KEY = 'vip_fan_nickname_locked_name';
+    const ADJ = ['Noite', 'Vibe', 'Pulso', 'Brisa', 'Neon', 'Foco', 'Sombra', 'Ritmo'];
+    const NOUN = ['Lobo', 'Corvo', 'Vega', 'Atlas', 'Kairo', 'Orion', 'Draco', 'Zeno'];
+
     let activeFanCode = '';
+    let allSubs = [];
+    let allUnlocks = [];
+    let activeFilter = 'all';
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, (m) => ({
@@ -539,6 +706,31 @@
         '"': '&quot;',
         "'": '&#39;'
       }[m]));
+    }
+
+    function buildAutoIdentity(seedSource) {
+      const clean = String(seedSource || 'vip').split('@')[0].toLowerCase().trim() || 'vip';
+      let hash = 0;
+      for (let i = 0; i < clean.length; i++) {
+        hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+      }
+      const adj = ADJ[hash % ADJ.length];
+      const noun = NOUN[(hash >>> 4) % NOUN.length];
+      const num = String((hash % 90) + 10);
+      return {
+        nickname: `${adj}${noun}${num}`,
+        initials: `${adj[0]}${noun[0]}`.toUpperCase(),
+      };
+    }
+
+    function getInitials(label) {
+      const clean = String(label || '').trim();
+      if (!clean) return 'VV';
+      const parts = clean.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      const caps = clean.match(/[A-Z]/g);
+      if (caps && caps.length >= 2) return (caps[0] + caps[1]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase();
     }
 
     function readLockedNickname() {
@@ -564,16 +756,9 @@
         const lockedNick = readLockedNickname();
         if (parsed) {
           const resolvedNick = String(parsed.nickname || parsed.full_name || lockedNick || '').trim();
-          return {
-            ...parsed,
-            nickname: resolvedNick,
-            full_name: resolvedNick,
-          };
+          return { ...parsed, nickname: resolvedNick, full_name: resolvedNick };
         }
-        if (lockedNick) {
-          return { nickname: lockedNick, full_name: lockedNick };
-        }
-        return null;
+        return lockedNick ? { nickname: lockedNick, full_name: lockedNick } : null;
       } catch {
         const lockedNick = readLockedNickname();
         return lockedNick ? { nickname: lockedNick, full_name: lockedNick } : null;
@@ -588,20 +773,16 @@
       ).trim();
       const mergedCode = String(fan.fan_code || current.fan_code || activeFanCode || '').trim();
 
-      if (mergedNick) {
-        lockNicknamePermanently(mergedNick);
-      }
-
-      const nextObj = {
-        ...current,
-        ...fan,
-        fan_code: mergedCode || fan.fan_code || current.fan_code || '',
-        nickname: mergedNick,
-        full_name: mergedNick,
-      };
+      if (mergedNick) lockNicknamePermanently(mergedNick);
 
       try {
-        localStorage.setItem(FAN_STORAGE_KEY, JSON.stringify(nextObj));
+        localStorage.setItem(FAN_STORAGE_KEY, JSON.stringify({
+          ...current,
+          ...fan,
+          fan_code: mergedCode || fan.fan_code || current.fan_code || '',
+          nickname: mergedNick,
+          full_name: mergedNick,
+        }));
       } catch {}
     }
 
@@ -611,7 +792,6 @@
       const btn = document.getElementById('btnSavePanelNick');
       const sub = document.getElementById('nickSubtitle');
       const fb = document.getElementById('nickFeedback');
-
       if (!input || !btn) return;
 
       if (cleanNick) {
@@ -619,20 +799,15 @@
         input.disabled = true;
         btn.style.display = 'none';
         btn.disabled = true;
-        if (sub) {
-          sub.innerText = 'Nome definido uma única vez e salvo permanentemente.';
-        }
+        if (sub) sub.innerText = 'Apelido definido uma única vez e salvo permanentemente.';
         if (fb && !fb.innerText) {
           fb.style.color = '#34d399';
-          fb.innerText = '🔒 Nome bloqueado e salvo para sempre.';
+          fb.innerText = 'Apelido bloqueado e salvo neste perfil.';
         }
       } else {
         input.disabled = false;
-        btn.style.display = 'inline-block';
+        btn.style.display = 'inline-flex';
         btn.disabled = false;
-        if (sub) {
-          sub.innerText = 'Seu nome só pode ser definido uma única vez e ficará salvo para sempre';
-        }
       }
     }
 
@@ -640,24 +815,29 @@
       const saved = readSavedFan();
       const code = (fan && fan.fan_code) || (saved && saved.fan_code) || fallbackCode || 'FAN-VIP';
       activeFanCode = code;
-      document.getElementById('fanCodeDisplay').innerText = code;
 
-      const nick = String(
+      const explicitNick = String(
         (fan && (fan.nickname || fan.full_name)) ||
         (saved && (saved.nickname || saved.full_name)) ||
         readLockedNickname() ||
         ''
       ).trim();
 
-      if (nick) {
-        lockNicknamePermanently(nick);
-      }
+      const auto = buildAutoIdentity((fan && fan.contact_identifier) || (saved && saved.contact_identifier) || code);
+      const displayNick = explicitNick || auto.nickname;
+      const initials = explicitNick ? getInitials(explicitNick) : auto.initials;
 
-      syncNicknameLockState(nick);
+      document.getElementById('fanCodeDisplay').innerText = code;
+      document.getElementById('headerFanCode').innerText = code;
+      document.getElementById('headerNickname').innerText = displayNick;
+      document.getElementById('avatarInitials').innerText = initials;
+
+      if (explicitNick) lockNicknamePermanently(explicitNick);
+      syncNicknameLockState(explicitNick);
 
       const greeting = document.getElementById('fanGreeting');
-      if (greeting) {
-        greeting.innerText = nick ? `Olá, ${nick}` : 'Seu Catálogo VIP';
+      if (greeting && !allSubs.length) {
+        greeting.innerText = `Olá, ${displayNick}`;
       }
     }
 
@@ -672,8 +852,7 @@
           writeSavedFan(parsed);
           params.delete('fan_auth');
           const qs = params.toString();
-          const cleanUrl = window.location.pathname + (qs ? '?' + qs : '');
-          window.history.replaceState({}, '', cleanUrl);
+          window.history.replaceState({}, '', window.location.pathname + (qs ? '?' + qs : ''));
           return readSavedFan();
         }
       } catch {}
@@ -699,8 +878,7 @@
           const res = await fetch('/api/vip/stripe-confirm?' + qs.toString());
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.paid) {
-            const banner = document.getElementById('stripeConfirmBanner');
-            if (banner) banner.classList.add('show');
+            document.getElementById('stripeConfirmBanner')?.classList.add('show');
           }
         } catch {}
         window.history.replaceState({}, '', window.location.pathname);
@@ -709,16 +887,106 @@
 
     function copiarFanId() {
       const code = document.getElementById('fanCodeDisplay')?.innerText || '';
+      const btn = document.getElementById('btnCopyFanId');
       if (!code || code === 'Carregando...') return;
       navigator.clipboard?.writeText(code);
-      alert('ID de Fã copiado: ' + code);
+      if (btn) {
+        const old = btn.innerText;
+        btn.innerText = 'Copiado';
+        setTimeout(() => { btn.innerText = old; }, 1400);
+      }
+    }
+
+    function isSubActive(s) {
+      return s.status === 'active' && (!s.expires_at || new Date(s.expires_at) > new Date());
+    }
+
+    function setFiltro(filter, el) {
+      activeFilter = filter;
+      document.querySelectorAll('.pill[data-filter]').forEach((b) => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      filtrarCatalogo();
+    }
+
+    function filtrarCatalogo() {
+      const q = String(document.getElementById('catalogSearch')?.value || '').trim().toLowerCase();
+
+      const subsFiltered = allSubs.filter((s) => {
+        if (activeFilter === 'active' && !isSubActive(s)) return false;
+        if (!q) return true;
+        return `${s.creator_name || ''} ${s.creator_city || ''}`.toLowerCase().includes(q);
+      });
+
+      const unlocksFiltered = allUnlocks.filter((u) => {
+        if (!q) return true;
+        return `${u.caption || ''} ${u.item_title || ''} ${u.creator_name || ''}`.toLowerCase().includes(q);
+      });
+
+      renderSubs(subsFiltered);
+      renderUnlocks(unlocksFiltered);
+    }
+
+    function renderSubs(subs) {
+      const subsBox = document.getElementById('fanSubsList');
+      if (!subs.length) {
+        subsBox.innerHTML = '<p class="empty-msg">Nenhuma assinatura VIP encontrada para esse filtro.</p>';
+        return;
+      }
+
+      subsBox.innerHTML = subs.map((s) => {
+        const active = isSubActive(s);
+        const expStr = s.expires_at ? 'Até ' + new Date(s.expires_at).toLocaleDateString('pt-BR') : 'Ativo';
+        const vipHref = s.creator_slug ? '/vip/' + encodeURIComponent(s.creator_slug) : '/vitrine';
+        return `
+          <article class="poster-card">
+            <div class="poster-img-wrap">
+              <img src="${escapeHtml(s.creator_avatar || 'https://placehold.co/300x400/16181f/a1a1aa?text=VelvetVIP')}" alt="${escapeHtml(s.creator_name || 'Criadora VIP')}" loading="lazy" />
+              <span class="poster-badge ${active ? 'status-active' : 'status-inactive'}">
+                ${active ? 'ATIVO' : 'ENCERRADA'}
+              </span>
+            </div>
+            <div class="poster-body">
+              <div class="poster-name">${escapeHtml(s.creator_name || 'Criadora VIP')}</div>
+              <div class="poster-sub">${escapeHtml(s.creator_city || 'Brasil')} · ${escapeHtml(expStr)}</div>
+              <div class="poster-foot">
+                <a class="btn primary sm" style="width:100%;" href="${vipHref}">▶ Assistir</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderUnlocks(unlocks) {
+      const unlocksBox = document.getElementById('fanUnlocksList');
+      const countEl = document.getElementById('unlocksCount');
+      if (countEl) countEl.innerText = String(unlocks.length);
+
+      if (!unlocks.length) {
+        unlocksBox.innerHTML = '<p class="empty-msg">Nenhum conteúdo avulso 1x registrado.</p>';
+        return;
+      }
+
+      unlocksBox.innerHTML = unlocks.map((u) => {
+        const dt = u.created_at ? new Date(u.created_at).toLocaleDateString('pt-BR') : '';
+        const price = `R$ ${Number(u.amount || u.price || 0).toFixed(2).replace('.', ',')}`;
+        const vipHref = u.creator_slug ? '/vip/' + encodeURIComponent(u.creator_slug) : '/vitrine';
+        return `
+          <div class="mini-item">
+            <img class="mini-thumb" src="${escapeHtml(u.creator_avatar || u.thumb_url || 'https://placehold.co/120x120/16181f/a1a1aa?text=VIP')}" alt="" loading="lazy" />
+            <div style="min-width:0;">
+              <div class="mini-title">${escapeHtml(u.caption || u.item_title || 'Conteúdo Avulso VIP')}</div>
+              <div class="mini-sub">${escapeHtml(u.creator_name || 'Criadora')} · ${escapeHtml(dt || price)}</div>
+            </div>
+            <a class="play-dot" href="${vipHref}" aria-label="Abrir">▶</a>
+          </div>
+        `;
+      }).join('');
     }
 
     async function salvarApelidoPainel(e) {
       e.preventDefault();
-      if (readLockedNickname()) {
-        return;
-      }
+      if (readLockedNickname()) return;
 
       const input = document.getElementById('panelNicknameInput');
       const btn = document.getElementById('btnSavePanelNick');
@@ -743,12 +1011,10 @@
       if (typeof window.getDeviceHash === 'function') {
         deviceHash = await window.getDeviceHash().catch(() => '');
       }
-      if (!deviceHash) {
-        deviceHash = localStorage.getItem('vip_device_hash') || '';
-      }
+      if (!deviceHash) deviceHash = localStorage.getItem('vip_device_hash') || '';
 
       btn.disabled = true;
-      fb.style.color = '#94a3b8';
+      fb.style.color = '#a1a1aa';
       fb.innerText = 'Salvando apelido...';
 
       writeSavedFan({
@@ -783,14 +1049,14 @@
           });
           applyFanIdentityToUI(readSavedFan(), codeToSave);
           fb.style.color = '#34d399';
-          fb.innerText = '🔒 Apelido salvo permanentemente e bloqueado para alterações.';
+          fb.innerText = 'Apelido salvo permanentemente e bloqueado para alterações.';
         } else {
           fb.style.color = '#34d399';
-          fb.innerText = '🔒 Apelido salvo neste aparelho.';
+          fb.innerText = 'Apelido salvo neste aparelho.';
         }
       } catch {
         fb.style.color = '#34d399';
-        fb.innerText = '🔒 Apelido salvo neste aparelho.';
+        fb.innerText = 'Apelido salvo neste aparelho.';
       } finally {
         btn.disabled = false;
       }
@@ -801,24 +1067,21 @@
 
       const fromUrl = consumeUrlFanAuth();
       const savedFan = fromUrl || readSavedFan();
-      if (savedFan) {
-        applyFanIdentityToUI(savedFan);
-      }
+      if (savedFan) applyFanIdentityToUI(savedFan);
 
       let deviceHash = '';
       if (typeof window.getDeviceHash === 'function') {
         deviceHash = await window.getDeviceHash();
       }
-      if (!deviceHash) {
-        deviceHash = localStorage.getItem('vip_device_hash') || 'local-device';
-      }
+      if (!deviceHash) deviceHash = localStorage.getItem('vip_device_hash') || 'local-device';
 
       const res = await fetch('/api/vip/fan-panel?deviceHash=' + encodeURIComponent(deviceHash));
       const currentSaved = readSavedFan();
+
       if (!res.ok) {
         applyFanIdentityToUI(currentSaved, currentSaved?.fan_code || 'FAN-VIP');
-        document.getElementById('fanSubsList').innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">Nenhuma assinatura encontrada ainda.</p>';
-        document.getElementById('fanUnlocksList').innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);margin-top:8px;">Nenhum conteúdo avulso encontrado.</p>';
+        renderSubs([]);
+        renderUnlocks([]);
         return;
       }
 
@@ -831,77 +1094,31 @@
         nickname: apiNick || currentSaved?.nickname || readLockedNickname() || '',
         full_name: apiNick || currentSaved?.full_name || readLockedNickname() || '',
       };
-      if (mergedFan.nickname || mergedFan.fan_code) {
-        writeSavedFan(mergedFan);
-      }
+
+      if (mergedFan.nickname || mergedFan.fan_code) writeSavedFan(mergedFan);
+
+      allSubs = data.subscriptions || [];
+      allUnlocks = data.unlocks || [];
       applyFanIdentityToUI(readSavedFan() || mergedFan, data.fanCode || 'FAN-VIP');
 
-      const subs = data.subscriptions || [];
-      const subsBox = document.getElementById('fanSubsList');
-      const heroAction = document.getElementById('heroFeaturedAction');
-      const billboardTitle = document.getElementById('fanGreeting');
-      const billboardDesc = document.getElementById('billboardSubdesc');
-
-      if (!subs.length) {
-        subsBox.innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">Você ainda não possui assinatura VIP ativa neste aparelho.</p>';
-      } else {
-        const firstActive = subs.find((s) => s.status === 'active' && (!s.expires_at || new Date(s.expires_at) > new Date())) || subs[0];
+      if (allSubs.length) {
+        const firstActive = allSubs.find(isSubActive) || allSubs[0];
         if (firstActive && firstActive.creator_slug) {
-          if (billboardTitle) {
-            billboardTitle.innerText = firstActive.creator_name || 'Seu Catálogo VIP';
+          document.getElementById('fanGreeting').innerText = firstActive.creator_name || 'Seu Catálogo VIP';
+          document.getElementById('heroCityTag').innerText = firstActive.creator_city || 'Destaque';
+          document.getElementById('billboardSubdesc').innerText =
+            `Assinatura VIP em ${firstActive.creator_city || 'destaque'} · Acesse seus conteúdos exclusivos.`;
+          if (firstActive.creator_avatar) {
+            document.getElementById('heroBgImg').src = firstActive.creator_avatar;
           }
-          if (billboardDesc) {
-            billboardDesc.innerText = `Assinatura VIP em ${firstActive.creator_city || 'destaque'} • Acesse agora seus conteúdos exclusivos sem censura.`;
-          }
-          if (heroAction) {
-            heroAction.innerHTML = `
-              <a href="/vip/${encodeURIComponent(firstActive.creator_slug)}" class="btn-netflix-play">▶ Continuar Assistindo</a>
-              <a href="/vitrine" class="btn-netflix-secondary">Explorar Vitrine</a>
-            `;
-          }
+          document.getElementById('heroFeaturedAction').innerHTML = `
+            <a href="/vip/${encodeURIComponent(firstActive.creator_slug)}" class="btn primary">▶ Continuar Assistindo</a>
+            <a href="/vitrine" class="btn">Explorar Vitrine</a>
+          `;
         }
-
-        subsBox.innerHTML = subs.map((s) => {
-          const isActive = s.status === 'active' && (!s.expires_at || new Date(s.expires_at) > new Date());
-          const expStr = s.expires_at ? 'Até ' + new Date(s.expires_at).toLocaleDateString('pt-BR') : 'Ativo';
-          const vipHref = s.creator_slug ? '/vip/' + encodeURIComponent(s.creator_slug) : '/vitrine';
-          return `
-            <div class="poster-card">
-              <div class="poster-img-wrap">
-                <img src="${escapeHtml(s.creator_avatar || 'https://placehold.co/300x450/121218/a1a1aa?text=VelvetVIP')}" alt="${escapeHtml(s.creator_name || 'Criadora VIP')}" loading="lazy" />
-                <span class="poster-badge ${isActive ? 'status-active' : 'status-inactive'}">
-                  ${isActive ? 'TOP VIP' : 'ENCERRADA'}
-                </span>
-              </div>
-              <div class="poster-footer">
-                <div class="poster-name">${escapeHtml(s.creator_name || 'Criadora VIP')}</div>
-                <div class="poster-sub">${escapeHtml(s.creator_city || 'Brasil')} • ${escapeHtml(expStr)}</div>
-                <a class="btn-poster-watch" href="${vipHref}">▶ Assistir</a>
-              </div>
-            </div>
-          `;
-        }).join('');
       }
 
-      const unlocks = data.unlocks || [];
-      const unlocksBox = document.getElementById('fanUnlocksList');
-      if (!unlocks.length) {
-        unlocksBox.innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);margin-top:8px;">Nenhum conteúdo avulso 1x registrado.</p>';
-      } else {
-        unlocksBox.innerHTML = unlocks.map((u) => {
-          const dt = u.created_at ? new Date(u.created_at).toLocaleDateString('pt-BR') : '';
-          const vipHref = u.creator_slug ? '/vip/' + encodeURIComponent(u.creator_slug) : '/vitrine';
-          return `
-            <div class="unlock-row-item">
-              <div style="min-width:0;">
-                <strong style="display:block;font-size:13px;color:#fff;">${escapeHtml(u.caption || u.item_title || 'Conteúdo Avulso VIP')}</strong>
-                <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.creator_name || 'Criadora')} • ${escapeHtml(dt)} • R$ ${Number(u.amount || u.price || 0).toFixed(2).replace('.', ',')}</span>
-              </div>
-              <a class="btn-poster-watch" href="${vipHref}" style="padding:8px 14px;margin-top:0;">▶ Abrir</a>
-            </div>
-          `;
-        }).join('');
-      }
+      filtrarCatalogo();
     }
 
     carregarPainelCliente();
