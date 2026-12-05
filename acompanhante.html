@@ -418,7 +418,7 @@
       color: var(--text-secondary);
     }
 
-    /* Botões Principais Lado a Lado */
+    /* Botões Principais Lado a Lado + Ícones de Contato */
     .cta-buttons-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -446,6 +446,35 @@
       transition: transform 0.15s, filter 0.15s;
     }
     .btn-cta-wa:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn-contact-icon {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(18, 18, 26, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 14px;
+      text-decoration: none;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .btn-contact-icon:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: #fff;
+      transform: translateY(-1px);
+    }
+    .contact-icon-img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      border-radius: 6px;
+      display: block;
+      flex-shrink: 0;
+    }
     .btn-cta-vip {
       display: flex;
       align-items: center;
@@ -1205,16 +1234,19 @@
     <!-- Barra de Áudio com Ondas -->
     {{AUDIO_INJECTION}}
 
-    <!-- Botões Principais: WhatsApp + Clube VIP -->
+    <!-- Botões Principais: WhatsApp + Gmail + Telegram + Clube VIP -->
     <div class="cta-buttons-grid">
-      <a href="/r/wa/{{SLUG}}" target="_blank" class="btn-cta-wa">
-        💬 Chamar no WhatsApp
+      <a id="btnContactWhatsapp" href="/r/wa/{{SLUG}}" target="_blank" class="btn-cta-wa">
+        <img src="/zap.png" alt="WhatsApp" class="contact-icon-img" />
+        <span>Chamar no WhatsApp</span>
       </a>
-      <a id="btnContactGmail" href="#" style="display:none;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,0.08);border:1px solid var(--border-strong);color:#fff;font-size:14px;font-weight:800;padding:14px;border-radius:14px;text-decoration:none;">
-        ✉️ Gmail
+      <a id="btnContactGmail" href="#" class="btn-contact-icon">
+        <img src="/gmail.png" alt="Gmail" class="contact-icon-img" />
+        <span>Gmail</span>
       </a>
-      <a id="btnContactTelegram" href="#" target="_blank" rel="noopener noreferrer" style="display:none;align-items:center;justify-content:center;gap:8px;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.45);color:#e0f2fe;font-size:14px;font-weight:800;padding:14px;border-radius:14px;text-decoration:none;">
-        ✈️ Telegram
+      <a id="btnContactTelegram" href="#" target="_blank" rel="noopener noreferrer" class="btn-contact-icon">
+        <img src="/telegram.png" alt="Telegram" class="contact-icon-img" />
+        <span>Telegram</span>
       </a>
 
       <a href="/vip/{{SLUG}}" class="btn-cta-vip">
@@ -1415,7 +1447,7 @@
         <span>Avaliações (<span class="rev-count-label">0</span>)</span>
         <span style="font-size:12px;color:var(--text-muted);">⇅ Mais recentes</span>
       </div>
-<div class="comments-list" id="comments-list">
+      <div class="comments-list" id="comments-list">
       </div>
     </section>
   </div>
@@ -1423,7 +1455,8 @@
   <!-- Barra Fixa Mobile -->
   <div class="mobile-bottom-bar">
     <a href="/r/wa/{{SLUG}}" target="_blank" class="btn-cta-wa" style="flex:1;padding:12px 8px;font-size:13px;">
-      💬 WhatsApp
+      <img src="/zap.png" alt="WhatsApp" class="contact-icon-img" />
+      <span>WhatsApp</span>
     </a>
     <a href="/vip/{{SLUG}}" class="btn-cta-vip" style="flex:1;padding:12px 8px;font-size:13px;">
       🔥 Clube VIP
@@ -1449,6 +1482,15 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    const mediaItems = JSON.parse('{{MEDIA_JSON}}' || '[]');
+    const profileSlug = '{{SLUG}}';
+    const creatorNumericId = Number('{{CREATOR_ID}}') || 0;
+    const rawNeighborhood = '{{NEIGHBORHOOD}}'.replace(/^\{\{.*\}\}$/, '').trim();
+    const rawCity = '{{CITY}}'.replace(/^\{\{.*\}\}$/, '').trim();
+    const rawState = '{{STATE}}'.replace(/^\{\{.*\}\}$/, '').trim();
+
+    let activeVideoCleanup = null;
+
     async function hydrateExtraContactChannels() {
       if (!profileSlug) return;
       try {
@@ -1458,6 +1500,11 @@
         const profiles = Array.isArray(data.profiles) ? data.profiles : [];
         const prof = profiles.find(p => p.slug === profileSlug);
         if (!prof) return;
+
+        const waBtn = document.getElementById('btnContactWhatsapp');
+        if (waBtn && !String(prof.whatsapp || '').trim()) {
+          waBtn.style.display = 'none';
+        }
 
         const gmailBtn = document.getElementById('btnContactGmail');
         if (gmailBtn && prof.contact_email_enabled && prof.contact_email) {
@@ -1485,15 +1532,6 @@
         }
       } catch (_) {}
     }
-
-    const mediaItems = JSON.parse('{{MEDIA_JSON}}' || '[]');
-    const profileSlug = '{{SLUG}}';
-    const creatorNumericId = Number('{{CREATOR_ID}}') || 0;
-    const rawNeighborhood = '{{NEIGHBORHOOD}}'.replace(/^\{\{.*\}\}$/, '').trim();
-    const rawCity = '{{CITY}}'.replace(/^\{\{.*\}\}$/, '').trim();
-    const rawState = '{{STATE}}'.replace(/^\{\{.*\}\}$/, '').trim();
-   
-    let activeVideoCleanup = null;
 
     function slugifyPt(str) {
       return String(str || '')
