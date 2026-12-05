@@ -7,6 +7,38 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    .edit-channel-ico {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      border-radius: 5px;
+      vertical-align: middle;
+      margin-right: 6px;
+      display: inline-block;
+    }
+    .edit-icons-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .edit-preview-chip {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+
     :root {
       color-scheme: dark;
       --bg-page: #09090b;
@@ -346,7 +378,8 @@
     .field { margin-bottom: 16px; }
     .field:last-child { margin-bottom: 0; }
     .field label {
-      display: block;
+      display: flex;
+      align-items: center;
       font-size: 12px;
       font-weight: 600;
       color: var(--text-secondary);
@@ -439,6 +472,8 @@
       gap: 10px;
     }
     .channel-name {
+      display: inline-flex;
+      align-items: center;
       font-size: 13px;
       font-weight: 700;
       color: var(--text-primary);
@@ -1150,8 +1185,11 @@
 
         <div class="grid-2">
           <div class="field">
-            <label for="whatsapp">WhatsApp (com DDD)</label>
-            <input type="text" id="whatsapp" placeholder="Seu número com DDD" />
+            <label for="whatsapp">
+              <img src="/zap.png" alt="WhatsApp" class="edit-channel-ico" />
+              WhatsApp (com DDD)
+            </label>
+            <input type="text" id="whatsapp" placeholder="Seu número com DDD" oninput="atualizarPreviewCanaisEdicao()" />
           </div>
           <div class="field" id="hasLocationField">
             <label for="hasLocation">Local de Atendimento</label>
@@ -1179,7 +1217,7 @@
           <div class="channel-row is-off" id="rowGmail">
             <div class="channel-row-top">
               <div>
-                <span class="channel-name">Gmail / E-mail</span>
+                <span class="channel-name"><img src="/gmail.png" alt="Gmail" class="edit-channel-ico" />Gmail / E-mail</span>
                 <span class="channel-state" id="stateGmail">Oculto</span>
               </div>
               <label class="switch" aria-label="Mostrar Gmail no perfil">
@@ -1195,7 +1233,7 @@
           <div class="channel-row is-off" id="rowTelegram">
             <div class="channel-row-top">
               <div>
-                <span class="channel-name">Telegram</span>
+                <span class="channel-name"><img src="/telegram.png" alt="Telegram" class="edit-channel-ico" />Telegram</span>
                 <span class="channel-state" id="stateTelegram">Oculto</span>
               </div>
               <label class="switch" aria-label="Mostrar Telegram no perfil">
@@ -1206,6 +1244,22 @@
             <div class="field" style="margin-bottom:0;">
               <input type="text" id="telegramHandle" placeholder="@seuusuario" oninput="aoDigitarCanal('telegram')" />
             </div>
+          </div>
+
+          <div class="edit-icons-preview" id="editIconsPreview">
+            <span>Ícones no perfil:</span>
+            <span class="edit-preview-chip" id="prevChipZap">
+              <img src="/zap.png" alt="WhatsApp" class="edit-channel-ico" style="margin-right:0;" />
+              WhatsApp
+            </span>
+            <span class="edit-preview-chip" id="prevChipGmail">
+              <img src="/gmail.png" alt="Gmail" class="edit-channel-ico" style="margin-right:0;" />
+              Gmail
+            </span>
+            <span class="edit-preview-chip" id="prevChipTelegram">
+              <img src="/telegram.png" alt="Telegram" class="edit-channel-ico" style="margin-right:0;" />
+              Telegram
+            </span>
           </div>
         </div>
 
@@ -1604,7 +1658,6 @@
       const val = String(sel.value || '').trim();
       const hasLocationSelected = VALID_ATTENDANCE_LOCATIONS.has(val);
 
-      // Perfil novo sem local e sem vídeo fica desativado até definir o local e enviar o vídeo
       if (!hasVideo) {
         sel.disabled = false;
         if (hint) {
@@ -2501,6 +2554,7 @@
           document.getElementById('telegramEnabled').checked = Boolean(c.telegram_enabled && c.telegram_handle);
           canalTocadoManual.telegram = Boolean(c.telegram_handle);
           atualizarEstadoCanal('telegram', false);
+          atualizarPreviewCanaisEdicao();
           document.getElementById('specialtyTag').value = c.specialty_tag || '';
           document.getElementById('neighborhood').value = c.neighborhood || '';
           document.getElementById('city').value = c.city || '';
@@ -2657,7 +2711,6 @@
       const rawLoc = document.getElementById('hasLocation')?.value || '';
       const hasVideo = temVideoVerificacaoAtivo();
 
-      // Só grava local de atendimento quando houver local selecionado E vídeo de verificação enviado
       const loc = isOnlyVipCreator
         ? 'Apenas virtual / VIP'
         : (VALID_ATTENDANCE_LOCATIONS.has(rawLoc) && hasVideo ? rawLoc : '');
@@ -2890,6 +2943,22 @@
       return v;
     }
 
+    function atualizarPreviewCanaisEdicao() {
+      const zapVal = (document.getElementById('whatsapp')?.value || '').replace(/\D/g, '');
+      const mailVal = (document.getElementById('contactEmail')?.value || '').trim();
+      const mailOn = Boolean(document.getElementById('contactEmailEnabled')?.checked) && Boolean(mailVal);
+      const tgVal = normalizarTelegram(document.getElementById('telegramHandle')?.value || '');
+      const tgOn = Boolean(document.getElementById('telegramEnabled')?.checked) && Boolean(tgVal);
+
+      const chipZap = document.getElementById('prevChipZap');
+      const chipMail = document.getElementById('prevChipGmail');
+      const chipTg = document.getElementById('prevChipTelegram');
+
+      if (chipZap) chipZap.style.display = zapVal.length >= 10 ? 'inline-flex' : 'none';
+      if (chipMail) chipMail.style.display = mailOn ? 'inline-flex' : 'none';
+      if (chipTg) chipTg.style.display = tgOn ? 'inline-flex' : 'none';
+    }
+
     function atualizarEstadoCanal(canal, foiManual = false) {
       if (foiManual) canalTocadoManual[canal] = true;
 
@@ -2904,6 +2973,7 @@
         row.classList.toggle('is-off', !on);
       }
       if (badge) badge.textContent = on ? 'Visível' : 'Oculto';
+      atualizarPreviewCanaisEdicao();
     }
 
     function aoDigitarCanal(canal) {

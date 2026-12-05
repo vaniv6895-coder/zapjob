@@ -1506,11 +1506,11 @@
           waBtn.style.display = 'none';
         }
 
-        const gmailBtn = document.getElementById('btnContactGmail');
+       const gmailBtn = document.getElementById('btnContactGmail');
         if (gmailBtn && prof.contact_email_enabled && prof.contact_email) {
           const cleanMail = String(prof.contact_email).trim();
           if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanMail)) {
-            gmailBtn.href = 'mailto:' + encodeURIComponent(cleanMail);
+            gmailBtn.href = '/r/mail/' + encodeURIComponent(profileSlug);
             gmailBtn.title = cleanMail;
             gmailBtn.style.display = 'flex';
           }
@@ -1525,7 +1525,7 @@
             .split(/[/?#]/)[0]
             .trim();
           if (/^[a-zA-Z0-9_]{5,32}$/.test(cleanHandle)) {
-            tgBtn.href = 'https://t.me/' + encodeURIComponent(cleanHandle);
+            tgBtn.href = '/r/tg/' + encodeURIComponent(profileSlug);
             tgBtn.title = '@' + cleanHandle;
             tgBtn.style.display = 'flex';
           }
@@ -1541,7 +1541,7 @@
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
     }
-
+    
     async function initProfileRegionMap() {
       const mapCard = document.getElementById('sec-mapa-regiao');
       const pill = document.getElementById('mapRegionPill');

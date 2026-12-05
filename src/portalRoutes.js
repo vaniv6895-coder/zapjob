@@ -1770,15 +1770,73 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     }
   });
 
+  function buildCreatorContactPayload(req, creator) {
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    const forwardedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const baseUrl = (
+      process.env.PUBLIC_URL ||
+      (forwardedHost ? `${forwardedProto || 'https'}://${forwardedHost}` : 'https://zapjob-production.up.railway.app')
+    ).replace(/\/$/, '');
+
+    const routeBase = creator.profile_type === 'conteudo' ? '/vip/' : '/acompanhante/';
+    const profileUrl = `${baseUrl}${routeBase}${encodeURIComponent(creator.slug)}`;
+
+    const rateCandidates = [
+      [creator.fifteen_min_rate, '15 min'],
+      [creator.half_hour_rate, '30 min'],
+      [creator.hourly_rate, '1h'],
+      [creator.two_hours_rate, '2h'],
+      [creator.overnight_rate, 'pernoite'],
+    ];
+    const picked = rateCandidates.find(([v]) => Number(v) > 0);
+    const valorTexto = picked
+      ? ` (R$ ${Number(picked[0]).toFixed(0)} / ${picked[1]})`
+      : '';
+
+    const message = `Olá, ${creator.stage_name}! Vi seu anúncio no ${BRAND_NAME}${valorTexto}:\n${profileUrl}\n\nEstá atendendo hoje?`;
+    const subject = `${creator.stage_name} — contato via ${BRAND_NAME}${valorTexto}`;
+    return { profileUrl, message, subject };
+  }
+
   app.get('/r/wa/:slug', async (req, reply) => {
     const creator = await getCreatorBySlug(req.params.slug);
-    if (!creator || !creator.whatsapp) {
+    if (!creator || !creator.whatsapp) return reply.redirect('/vitrine');
+    await trackProfileEvent(creator.id, 'whatsapp_click');
+
+    const { message } = buildCreatorContactPayload(req, creator);
+    const digits = String(creator.whatsapp).replace(/\D/g, '');
+    const waNumber = digits.startsWith('55') && digits.length >= 12 ? digits : `55${digits}`;
+    return reply.redirect(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`);
+  });
+
+  app.get('/r/tg/:slug', async (req, reply) => {
+    const creator = await getCreatorBySlug(req.params.slug);
+    const handle = String(creator?.telegram_handle || '')
+      .trim()
+      .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
+      .replace(/^@+/, '')
+      .split(/[/?#]/)[0]
+      .trim();
+
+    if (!creator || !creator.telegram_enabled || !/^[a-zA-Z0-9_]{5,32}$/.test(handle)) {
       return reply.redirect('/vitrine');
     }
-    await trackProfileEvent(creator.id, 'whatsapp_click');
-    const cleanPhone = String(creator.whatsapp).replace(/\D/g, '').replace(/^55/, '');
-    const msg = encodeURIComponent(`Oi ${creator.stage_name}, vi teu perfil no ${BRAND_NAME}!`);
-    return reply.redirect(`https://wa.me/55${cleanPhone}?text=${msg}`);
+
+    const { message } = buildCreatorContactPayload(req, creator);
+    return reply.redirect(`https://t.me/${encodeURIComponent(handle)}?text=${encodeURIComponent(message)}`);
+  });
+
+  app.get('/r/mail/:slug', async (req, reply) => {
+    const creator = await getCreatorBySlug(req.params.slug);
+    const email = String(creator?.contact_email || '').trim();
+    if (!creator || !creator.contact_email_enabled || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return reply.redirect('/vitrine');
+    }
+
+    const { subject, message } = buildCreatorContactPayload(req, creator);
+    return reply.redirect(
+      `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`
+    );
   });
 
   app.get('/api/portal/vitrine-data', async (req, reply) => {

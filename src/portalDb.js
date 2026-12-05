@@ -451,7 +451,7 @@ export async function getHomeRanking({
        id, slug, stage_name, specialty_tag, neighborhood, city, state, country, whatsapp,
        contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
        fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,
-       bio, avatar_url, cover_url, subscription_price, vip_monthly_price, vip_anchor_price, vip_plans,
+       bio, avatar_url, cover_url, audio_url, subscription_price, vip_monthly_price, vip_anchor_price, vip_plans,
        tier, featured_until, last_boost_at,
        (featured_until IS NOT NULL AND featured_until > NOW()) AS is_featured,
        CASE
