@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Área do Cliente VIP — Garota VIP</title>
+  <title>Área do Cliente VIP — VelvetVIP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -32,26 +32,37 @@
     }
 
     .topbar {
-      padding: 14px 18px;
+      padding: 10px 18px;
+      min-height: 58px;
       border-bottom: 1px solid var(--border);
       background: rgba(9, 9, 11, 0.85);
       backdrop-filter: blur(12px);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
     }
     .topbar a {
       color: var(--muted);
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
+      white-space: nowrap;
     }
     .topbar a:hover { color: #fff; }
-    .brand { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
-    .brand span {
-      background: linear-gradient(135deg, #fb7185, #c084fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .brand-logo-img {
+      height: 36px;
+      width: auto;
+      max-width: 165px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 2px 10px rgba(255, 255, 255, 0.24));
     }
 
     .wrap {
@@ -219,7 +230,9 @@
 
   <header class="topbar">
     <a href="/vitrine">← Voltar para Vitrine</a>
-    <div class="brand">GAROTA <span>VIP</span></div>
+    <a href="/vitrine" class="brand">
+      <img src="/logo.png" alt="VelvetVIP" class="brand-logo-img" />
+    </a>
     <a href="/meu-vip">Painel Fã</a>
   </header>
 
