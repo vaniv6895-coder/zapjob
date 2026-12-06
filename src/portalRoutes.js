@@ -339,8 +339,20 @@ async function ensureCreatorWithdrawalsTable() {
   `).catch(() => {});
 }
 
+async function ensurePpvUnlocksSchema() {
+  await pool.query(`
+    ALTER TABLE ppv_unlocks
+      ADD COLUMN IF NOT EXISTS price NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS buyer_identifier TEXT,
+      ADD COLUMN IF NOT EXISTS fan_nickname TEXT,
+      ADD COLUMN IF NOT EXISTS fan_code TEXT,
+      ADD COLUMN IF NOT EXISTS item_title TEXT,
+      ADD COLUMN IF NOT EXISTS mp_payment_id VARCHAR(60);
+  `).catch(() => {});
+}
+
 async function getCreatorVipBalanceAndSales(creatorId) {
-  await ensureCreatorWithdrawalsTable();
+  await Promise.all([ensureCreatorWithdrawalsTable(), ensurePpvUnlocksSchema()]);
 
   const [subsRes, ppvRes, wdSumRes, wdListRes, salesRes] = await Promise.all([
     pool.query(
@@ -470,6 +482,7 @@ export function registerPortalRoutes(app) {
   app.__portalRoutesRegistered = true;
 
   ensureCreatorWithdrawalsTable();
+  ensurePpvUnlocksSchema();
 
   pool.query(`
     ALTER TABLE creator_media
