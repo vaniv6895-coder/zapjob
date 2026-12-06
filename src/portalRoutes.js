@@ -1852,6 +1852,62 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     );
   });
 
+  function normalizeCountryIso(raw) {
+  const s = String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+  if (!s) return '';
+  if (s.length === 2) return s.toUpperCase();
+
+  const map = {
+    brasil: 'BR',
+    brazil: 'BR',
+    'united states': 'US',
+    'united states of america': 'US',
+    usa: 'US',
+    estadosunidos: 'US',
+    portugal: 'PT',
+    mexico: 'MX',
+    espana: 'ES',
+    spain: 'ES',
+    argentina: 'AR',
+    colombia: 'CO',
+    chile: 'CL',
+    canada: 'CA',
+    germany: 'DE',
+    alemanha: 'DE',
+    france: 'FR',
+    franca: 'FR',
+    'united kingdom': 'GB',
+    uk: 'GB',
+    'reino unido': 'GB',
+    italy: 'IT',
+    italia: 'IT',
+  };
+
+  return map[s] || s.slice(0, 2).toUpperCase();
+}
+
+function detectVisitorCountryIso(req) {
+  if (req.query?.country) return normalizeCountryIso(req.query.country);
+
+  const headerCountry =
+    req.headers['cf-ipcountry'] ||
+    req.headers['x-country'] ||
+    req.headers['x-vercel-ip-country'] ||
+    req.headers['x-geo-country'] ||
+    '';
+
+  const iso = normalizeCountryIso(headerCountry);
+  if (iso && iso !== 'XX' && iso !== 'T1') return iso;
+
+  return 'BR';
+}
+
+
   app.get('/api/portal/vitrine-data', async (req, reply) => {
     const neighborhood = req.query.neighborhood
       ? String(req.query.neighborhood).trim()
@@ -1869,6 +1925,11 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       : (req.headers['cf-ipcountry'] ? String(req.headers['cf-ipcountry']).trim() : 'Brasil');
 
     let profiles = await getHomeRanking({ neighborhood, city, state, country, limit: 80 });
+
+    const visitorCountryIso = detectVisitorCountryIso(req);
+    profiles = profiles.filter(
+      (p) => normalizeCountryIso(p.country || 'Brasil') === visitorCountryIso
+    );
 
     const [mediaCountsRes, recentVideosRes, recentStoriesRes, extraAttrsRes] = await Promise.all([
       pool.query(`
@@ -1972,7 +2033,9 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
       },
     ];
 
-    const reels = recentVideosRes.rows.length > 0 ? recentVideosRes.rows : demoReels;
+    const allowedSlugs = new Set(profiles.map((p) => p.slug));
+    const countryVideos = recentVideosRes.rows.filter((r) => allowedSlugs.has(r.slug));
+    const reels = countryVideos.length > 0 ? countryVideos : (visitorCountryIso === 'BR' ? demoReels : []);
     return reply.send({
       ok: true,
       regionContext: {
