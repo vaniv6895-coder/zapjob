@@ -683,6 +683,142 @@
       background: rgba(16, 185, 129, 0.18);
       border: 1px solid rgba(16, 185, 129, 0.45);
     }
+
+    /* Visual Compacto estilo Vitrine / Grade 3 Colunas */
+    .vip-hero-brand {
+      padding: 10px 12px 8px;
+    }
+    .vip-brand-capsule {
+      padding: 8px 18px;
+      border-radius: 18px;
+    }
+    .brand-logo-img {
+      height: 54px;
+      max-width: 148px;
+    }
+    .vip-hero-sub {
+      margin-top: 5px;
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+    }
+    .cover-shell {
+      padding: 0 12px;
+    }
+    .cover-wrap {
+      height: 148px;
+      border-radius: 18px;
+    }
+    @media (min-width: 600px) {
+      .cover-wrap { height: 176px; }
+    }
+    .profile-head {
+      margin: -34px 12px 14px;
+      padding: 0 14px 16px;
+      border-radius: 18px;
+    }
+    .avatar-ring {
+      width: 76px;
+      height: 76px;
+    }
+    .stage-name {
+      font-size: 19px;
+    }
+    .profile-action-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+    .btn-primary-action {
+      padding: 11px 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48, #9333ea);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-secondary-action {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sub-card {
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 15px;
+    }
+    .msg-box-card {
+      margin: 0 12px 14px;
+      padding: 13px;
+      border-radius: 16px;
+    }
+    .feed-list {
+      padding: 0 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .post-card {
+      margin-bottom: 0;
+      border-radius: 8px;
+      background: #111116;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+      display: flex;
+      flex-direction: column;
+    }
+    .post-head {
+      display: none;
+    }
+    .post-caption {
+      display: none;
+    }
+    .media-slot {
+      aspect-ratio: 3 / 4;
+      margin: 0;
+      border-radius: 8px;
+      border: none;
+      width: 100%;
+    }
+    .lock-overlay {
+      padding: 8px;
+      background: linear-gradient(180deg, rgba(9, 9, 11, 0.08) 32%, rgba(9, 9, 11, 0.88) 100%);
+      justify-content: flex-end;
+    }
+    .lock-icon {
+      width: 28px;
+      height: 28px;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .lock-title {
+      display: none;
+    }
+    .lock-desc {
+      display: none;
+    }
+    .ppv-btn {
+      padding: 6px 7px;
+      border-radius: 8px;
+      font-size: 10px;
+      line-height: 1.2;
+      width: 100%;
+    }
+    .post-foot {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -751,6 +887,18 @@
       </h1>
       <p class="sub-meta" id="vip-meta">@perfil</p>
       <p class="bio-text" id="vip-bio">Conteúdo exclusivo, bastidores e ensaios especiais para assinantes VIP.</p>
+
+      <div class="profile-action-row">
+        <button type="button" class="btn-primary-action" onclick="document.querySelector('.sub-card')?.scrollIntoView({ behavior: 'smooth' })">
+          👑 Ver Planos VIP
+        </button>
+        <button type="button" class="btn-secondary-action" onclick="document.getElementById('vip-chat-section')?.scrollIntoView({ behavior: 'smooth' })">
+          💬 Chat
+        </button>
+        <button type="button" class="btn-secondary-action" onclick="compartilharPerfilVip()" aria-label="Compartilhar">
+          ↗
+        </button>
+      </div>
 
       <!-- Áudio de Apresentação da Criadora VIP -->
       <div id="vipVoiceBox" class="vip-voice-card">
@@ -948,6 +1096,16 @@
     let activeSlug = (rawPathSlug && rawPathSlug.toLowerCase() !== 'clube-vip.html')
       ? rawPathSlug
       : (savedCreatorSlug || 'demo');
+
+    function compartilharPerfilVip() {
+      const shareUrl = window.location.href;
+      if (navigator.share) {
+        navigator.share({ title: document.title, url: shareUrl }).catch(() => {});
+        return;
+      }
+      navigator.clipboard?.writeText(shareUrl).catch(() => {});
+      setActionFeedback('🔗 Link do perfil copiado.');
+    }
 
     function setActionFeedback(msg, isError = false) {
       const el = document.getElementById('vipActionFeedback');
@@ -1321,47 +1479,19 @@
       feedEl.innerHTML = posts.map((p, idx) => {
         const displayPrice = convertPostPrice(p.price, activeCurrency);
         const btnLabel = activeCurrency === 'BRL'
-          ? `Ver Agora (1x) — ${formatMoney(displayPrice)}`
-          : `Unlock Now (1x) — ${formatMoney(displayPrice)}`;
+          ? `1x • ${formatMoney(displayPrice)}`
+          : `1x • ${formatMoney(displayPrice)}`;
 
         return `
           <article class="post-card">
-            <div class="post-head">
-              <div class="post-author">
-                <img src="${avatarSrc}" />
-                <div>
-                  <strong style="display:flex;align-items:center;gap:5px;font-size:14px;color:#fff;">
-                    ${creator.stage_name} <span class="verified-dot" style="width:15px;height:15px;font-size:9px;">✓</span>
-                  </strong>
-                  <span style="font-size:11px;color:#fda4af;font-weight:800;">
-                    ${p.allow_subscription !== false ? '👑 Assinantes VIP ou 🔥 Avulso 1x' : '🔥 Somente Visualização Única (1x)'}
-                  </span>
-                </div>
-              </div>
-              <span style="font-size:11px;color:var(--text-muted);font-weight:700;">Hoje</span>
-            </div>
-
-            <p class="post-caption">${p.caption || 'Conteúdo exclusivo disponível no Clube VIP.'}</p>
-
             <div id="vip-media-slot-${p.id}" class="media-slot">
               <img class="blur-bg" src="${withCacheBust(p.preview_url || creator.avatar_url)}" />
               <div class="lock-overlay">
-                <div class="lock-icon">${p.media_type === 'video' ? '🎬' : '🔒'}</div>
-                <strong style="font-size:16.5px;margin-bottom:6px;color:#fff;">
-                  ${p.media_type === 'video' ? 'Vídeo Exclusivo VIP' : 'Ensaio Exclusivo VIP'}
-                </strong>
-                <span style="font-size:12px;color:var(--text-secondary);max-width:275px;line-height:1.45;margin-bottom:18px;">
-                  Conteúdo protegido contra print. Liberação imediata no seu aparelho.
-                </span>
+                <div class="lock-icon">${p.media_type === 'video' ? '▶' : '🔒'}</div>
                 <button id="ppv-btn-${p.id}" type="button" class="ppv-btn" onclick="comprarPostUnico(${p.id}, ${Number(displayPrice).toFixed(2)})">
                   ${btnLabel}
                 </button>
               </div>
-            </div>
-
-            <div class="post-foot">
-              <span>🔥 ${p.likes || 340 + idx * 58} curtidas</span>
-              <span>🛡️ Anti-Print Ativo</span>
             </div>
           </article>
         `;
