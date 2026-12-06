@@ -1572,7 +1572,6 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     if (body.state !== undefined) body.state = sanitizeText(body.state, 10)?.toUpperCase();
     if (body.country !== undefined) body.country = sanitizeText(body.country, 60);
 
-
     if (body.contact_email !== undefined) {
       const rawEmail = String(body.contact_email || '').trim().toLowerCase();
       if (!rawEmail) {
@@ -1853,60 +1852,115 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
   });
 
   function normalizeCountryIso(raw) {
-  const s = String(raw || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
+    const s = String(raw || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
 
-  if (!s) return '';
-  if (s.length === 2) return s.toUpperCase();
+    if (!s) return '';
+    if (s.length === 2) return s.toUpperCase();
 
-  const map = {
-    brasil: 'BR',
-    brazil: 'BR',
-    'united states': 'US',
-    'united states of america': 'US',
-    usa: 'US',
-    estadosunidos: 'US',
-    portugal: 'PT',
-    mexico: 'MX',
-    espana: 'ES',
-    spain: 'ES',
-    argentina: 'AR',
-    colombia: 'CO',
-    chile: 'CL',
-    canada: 'CA',
-    germany: 'DE',
-    alemanha: 'DE',
-    france: 'FR',
-    franca: 'FR',
-    'united kingdom': 'GB',
-    uk: 'GB',
-    'reino unido': 'GB',
-    italy: 'IT',
-    italia: 'IT',
-  };
+    const map = {
+      brasil: 'BR',
+      brazil: 'BR',
+      'united states': 'US',
+      'united states of america': 'US',
+      usa: 'US',
+      estadosunidos: 'US',
+      portugal: 'PT',
+      mexico: 'MX',
+      espana: 'ES',
+      spain: 'ES',
+      argentina: 'AR',
+      colombia: 'CO',
+      chile: 'CL',
+      canada: 'CA',
+      germany: 'DE',
+      alemanha: 'DE',
+      france: 'FR',
+      franca: 'FR',
+      'united kingdom': 'GB',
+      uk: 'GB',
+      'reino unido': 'GB',
+      italy: 'IT',
+      italia: 'IT',
+    };
 
-  return map[s] || s.slice(0, 2).toUpperCase();
-}
+    return map[s] || s.slice(0, 2).toUpperCase();
+  }
 
-function detectVisitorCountryIso(req) {
-  if (req.query?.country) return normalizeCountryIso(req.query.country);
+  const ipCountryCache = new Map();
+  const IP_GEO_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
-  const headerCountry =
-    req.headers['cf-ipcountry'] ||
-    req.headers['x-country'] ||
-    req.headers['x-vercel-ip-country'] ||
-    req.headers['x-geo-country'] ||
-    '';
+  function extractClientIp(req) {
+    const xff = String(req.headers['x-forwarded-for'] || '').trim();
+    if (xff) {
+      const first = xff.split(',')[0].trim();
+      if (first) return first.replace(/^::ffff:/i, '');
+    }
+    const realIp = String(req.headers['x-real-ip'] || '').trim();
+    if (realIp) return realIp.replace(/^::ffff:/i, '');
+    return String(req.ip || '').replace(/^::ffff:/i, '').trim();
+  }
 
-  const iso = normalizeCountryIso(headerCountry);
-  if (iso && iso !== 'XX' && iso !== 'T1') return iso;
+  function isPrivateOrLocalIp(ip) {
+    const clean = String(ip || '').trim().toLowerCase();
+    if (!clean || clean === '::1' || clean === 'localhost') return true;
+    if (clean.startsWith('127.') || clean.startsWith('10.') || clean.startsWith('192.168.') || clean.startsWith('0.')) {
+      return true;
+    }
+    if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(clean)) return true;
+    if (clean.startsWith('fc') || clean.startsWith('fd') || clean.startsWith('fe80:')) return true;
+    return false;
+  }
 
-  return 'BR';
-}
+  async function resolveCountryIsoFromIp(ip) {
+    if (!ip || isPrivateOrLocalIp(ip)) return '';
 
+    const cached = ipCountryCache.get(ip);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.iso;
+    }
+
+    try {
+      const res = await axios.get(`https://ipapi.co/${encodeURIComponent(ip)}/country/`, {
+        timeout: 2500,
+        responseType: 'text',
+      });
+      const iso = normalizeCountryIso(res.data);
+      if (iso && iso.length === 2) {
+        ipCountryCache.set(ip, { iso, expiresAt: Date.now() + IP_GEO_CACHE_TTL_MS });
+        return iso;
+      }
+    } catch (_) {}
+
+    return '';
+  }
+
+  async function detectVisitorCountryIso(req) {
+    if (req.query?.country) return normalizeCountryIso(req.query.country);
+
+    const headerCountry =
+      req.headers['cf-ipcountry'] ||
+      req.headers['x-country'] ||
+      req.headers['x-vercel-ip-country'] ||
+      req.headers['x-geo-country'] ||
+      '';
+
+    const headerIso = normalizeCountryIso(headerCountry);
+    if (headerIso && headerIso !== 'XX' && headerIso !== 'T1') {
+      return headerIso;
+    }
+
+    const clientIp = extractClientIp(req);
+    const ipIso = await resolveCountryIsoFromIp(clientIp);
+    if (ipIso) {
+      return ipIso;
+    }
+
+    return 'BR';
+  }
 
   app.get('/api/portal/vitrine-data', async (req, reply) => {
     const neighborhood = req.query.neighborhood
@@ -1926,7 +1980,7 @@ function detectVisitorCountryIso(req) {
 
     let profiles = await getHomeRanking({ neighborhood, city, state, country, limit: 80 });
 
-    const visitorCountryIso = detectVisitorCountryIso(req);
+    const visitorCountryIso = await detectVisitorCountryIso(req);
     profiles = profiles.filter(
       (p) => normalizeCountryIso(p.country || 'Brasil') === visitorCountryIso
     );
@@ -1974,9 +2028,6 @@ function detectVisitorCountryIso(req) {
         SELECT id, age, height, has_location, profile_type, physical_tags, services_tags
         FROM creator_accounts
       `),
-     
-
-
     ]);
 
     const mediaMap = new Map();
@@ -2023,9 +2074,6 @@ function detectVisitorCountryIso(req) {
         linkLabel: stMedia?.link_label || '',
       };
     });
-
-   
-        
 
     const allowedSlugs = new Set(profiles.map((p) => p.slug));
     const countryVideos = recentVideosRes.rows.filter((r) => allowedSlugs.has(r.slug));
