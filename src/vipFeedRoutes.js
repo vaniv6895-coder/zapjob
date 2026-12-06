@@ -963,6 +963,98 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
     return reply.send({ paid: Boolean(res.rows[0]?.paid) });
   });
 
+  async function handleConsumeOnce(req, reply) {
+    try {
+      await ensureVipTables();
+      const body = req.body || {};
+      const postIdRaw = Number(body.postId ?? body.post_id ?? req.query?.postId ?? req.query?.post_id);
+      const unlockIdRaw = Number(body.unlockId ?? body.unlock_id ?? req.query?.unlockId ?? req.query?.unlock_id);
+      const cleanDev = sanitizePlainText(body.deviceHash ?? body.device_hash ?? req.query?.deviceHash, 128);
+
+      if ((!Number.isInteger(postIdRaw) || postIdRaw <= 0) && (!Number.isInteger(unlockIdRaw) || unlockIdRaw <= 0)) {
+        return reply.status(400).send({ ok: false, error: 'postId ou unlockId inválido.' });
+      }
+      if (!cleanDev) {
+        return reply.status(400).send({ ok: false, error: 'deviceHash obrigatório.' });
+      }
+
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+
+        let unlockRow = null;
+        if (Number.isInteger(unlockIdRaw) && unlockIdRaw > 0) {
+          const r = await client.query(
+            `SELECT u.id, u.post_id, u.paid, u.views_used, u.max_views,
+                    p.media_url, p.media_type, p.caption
+             FROM ppv_unlocks u
+             JOIN vip_posts p ON p.id = u.post_id
+             WHERE u.id = $1 AND u.device_hash = $2
+             FOR UPDATE`,
+            [unlockIdRaw, cleanDev]
+          );
+          unlockRow = r.rows[0] || null;
+        } else {
+          const r = await client.query(
+            `SELECT u.id, u.post_id, u.paid, u.views_used, u.max_views,
+                    p.media_url, p.media_type, p.caption
+             FROM ppv_unlocks u
+             JOIN vip_posts p ON p.id = u.post_id
+             WHERE u.post_id = $1 AND u.device_hash = $2 AND u.paid = TRUE
+             ORDER BY u.id DESC
+             LIMIT 1
+             FOR UPDATE`,
+            [postIdRaw, cleanDev]
+          );
+          unlockRow = r.rows[0] || null;
+        }
+
+        if (!unlockRow || !unlockRow.paid) {
+          await client.query('ROLLBACK');
+          return reply.status(403).send({ ok: false, error: 'Pagamento ainda não confirmado para este conteúdo.' });
+        }
+
+        const used = Number(unlockRow.views_used || 0);
+        const maxViews = Number(unlockRow.max_views || 1);
+        if (used >= maxViews) {
+          await client.query('ROLLBACK');
+          return reply.status(410).send({ ok: false, error: 'Este conteúdo de visualização única já foi aberto.' });
+        }
+
+        await client.query(
+          `UPDATE ppv_unlocks
+           SET views_used = views_used + 1
+           WHERE id = $1`,
+          [unlockRow.id]
+        );
+
+        await client.query('COMMIT');
+
+        return reply.send({
+          ok: true,
+          postId: unlockRow.post_id,
+          unlockId: unlockRow.id,
+          mediaUrl: unlockRow.media_url,
+          mediaType: unlockRow.media_type,
+          caption: unlockRow.caption || '',
+          viewsUsed: used + 1,
+          maxViews,
+        });
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    } catch (err) {
+      app.log.error(err, '[VIP] Erro ao consumir conteúdo avulso');
+      return reply.status(500).send({ ok: false, error: 'Erro ao liberar conteúdo.' });
+    }
+  }
+
+  app.post('/api/vip/consume-once', handleConsumeOnce);
+  app.post('/api/portal/vip/consume-once', handleConsumeOnce);
+
   app.post('/api/vip/paxum-checkout', async (req, reply) => {
     const businessEmail = String(process.env.PAXUM_BUSINESS_EMAIL || '').trim();
     const sharedSecret = String(process.env.PAXUM_SHARED_SECRET || '').trim();
