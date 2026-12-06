@@ -1029,6 +1029,48 @@
       return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(url || ''));
     }
 
+    function hasAuthenticatedFanAccount() {
+      const fan = getSavedFanProfile();
+      return Boolean(fan && String(fan.fan_code || '').trim());
+    }
+
+    function redirectToFanAccountForPurchase(pendingAction) {
+      try {
+        const currentUrl = window.location.pathname + window.location.search;
+        sessionStorage.setItem('vip_pending_return_to', currentUrl);
+        if (pendingAction) {
+          sessionStorage.setItem('vip_pending_vip_action', JSON.stringify(pendingAction));
+        }
+      } catch {}
+      const target = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.href = `/cliente?returnTo=${target}`;
+    }
+
+    async function retomarAcaoVipPendenteSeHouver() {
+      if (!hasAuthenticatedFanAccount()) return;
+      let raw = null;
+      try {
+        raw = sessionStorage.getItem('vip_pending_vip_action');
+        if (raw) sessionStorage.removeItem('vip_pending_vip_action');
+      } catch {}
+      if (!raw) return;
+
+      let action = null;
+      try { action = JSON.parse(raw); } catch { return; }
+      if (!action || !action.type) return;
+
+      if (action.type === 'subscribe') {
+        if (action.planKey && Array.isArray(window.__vipPlansList)) {
+          const found = window.__vipPlansList.find(p => p.key === action.planKey);
+          if (found) selectedPlan = found;
+          atualizarBotaoAssinatura();
+        }
+        await assinarPlanoSelecionado({ skipAuthCheck: true });
+      } else if (action.type === 'ppv' && action.postId) {
+        await comprarPostUnico(action.postId, action.price, { skipAuthCheck: true });
+      }
+    }
+
     function getSavedFanProfile() {
       try {
         const raw = localStorage.getItem('vip_fan_profile');
@@ -1149,6 +1191,7 @@
       document.getElementById('dev-badge').innerText = 'ID: ' + hash.slice(0, 6).toUpperCase();
       if (CREATOR_ID > 0) await verificarAssinaturaAtiva(hash);
       await confirmarRetornoPaxumVipSeHouver(hash);
+      await retomarAcaoVipPendenteSeHouver();
     });
 
     function renderizarFundoVip(creator, posts = []) {
@@ -1599,7 +1642,15 @@
       setActionFeedback(`🏦 Bank details for ${curr} displayed below.`);
     }
 
-    async function assinarPlanoSelecionado() {
+    async function assinarPlanoSelecionado(opts = {}) {
+      if (!opts.skipAuthCheck && !hasAuthenticatedFanAccount()) {
+        redirectToFanAccountForPurchase({
+          type: 'subscribe',
+          planKey: selectedPlan?.key || 'm1',
+          amount: selectedPlan?.por,
+        });
+        return;
+      }
       if (activeCurrency !== 'BRL') {
         await exibirDadosBancariosWise({
           title: `VIP Subscription — ${selectedPlan.label}`,
@@ -1672,7 +1723,15 @@
       }
     }
 
-    async function comprarPostUnico(postId, price) {
+    async function comprarPostUnico(postId, price, opts = {}) {
+      if (!opts.skipAuthCheck && !hasAuthenticatedFanAccount()) {
+        redirectToFanAccountForPurchase({
+          type: 'ppv',
+          postId,
+          price,
+        });
+        return;
+      }
       if (activeCurrency !== 'BRL') {
         await exibirDadosBancariosWise({
           title: `Unlock Single Post #${postId}`,
