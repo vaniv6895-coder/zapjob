@@ -1065,7 +1065,6 @@
       display: block;
     }
 
-
     /* Faixa VelvetFans — só criadoras de conteúdo */
     .vf-shelf {
       margin: 26px 0 24px;
@@ -1163,7 +1162,6 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-
   </style>
 </head>
 <body>
@@ -1343,7 +1341,10 @@
 
     <h1 class="section-h1" id="vitrine-heading">Criadoras de Conteúdo e Acompanhantes <span id="city-title"></span></h1>
     <div class="grid" id="profiles-grid">
-      <section class="vf-shelf" id="velvetfans-shelf" aria-label="VelvetFans">
+      <div class="empty-box">Carregando modelos...</div>
+    </div>
+
+    <section class="vf-shelf" id="velvetfans-shelf" aria-label="VelvetFans">
       <div class="vf-head">
         <div>
           <div class="vf-brand">velvet<span>fans</span></div>
@@ -1353,8 +1354,6 @@
       </div>
       <div class="vf-rail" id="velvetfans-rail"></div>
     </section>
-      <div class="empty-box">Carregando modelos...</div>
-    </div>
 
     <!-- Reels Bombando -->
     <section class="hot-reels-section">
@@ -1632,10 +1631,12 @@
     function isEscortProfile(p) {
       const pType = String(p?.profile_type || '').trim().toLowerCase();
       const loc = String(p?.has_location || '').trim().toLowerCase();
-      if (pType === 'conteudo' || loc === 'apenas virtual / vip' || loc === 'apenas virtual' || loc === 'vip') {
+      if (pType === 'conteudo') return false;
+      if (pType === 'acompanhante') return true;
+      if (loc === 'apenas virtual / vip' || loc === 'apenas virtual' || loc === 'vip') {
         return false;
       }
-      return pType === 'acompanhante' || Boolean(loc) || Boolean(String(p?.city || '').trim());
+      return Boolean(loc) || Boolean(String(p?.city || '').trim());
     }
 
     function formatEscortLocation(p) {
@@ -1728,6 +1729,10 @@
       const data = await res.json();
       const geoData = geoRes && geoRes.ok ? await geoRes.json().catch(() => null) : null;
 
+      if (!currentCountry && data?.regionContext?.country) {
+        currentCountry = data.regionContext.country;
+      }
+
       let profiles = data.profiles || [];
       if (geoData && Array.isArray(geoData.items) && geoData.items.length > 0) {
         const bySlug = new Map(profiles.map(p => [p.slug, p]));
@@ -1751,44 +1756,6 @@
       renderProfiles();
       renderReels(reels);
       renderVelvetFansShelf(reels);
-
-
-
-    function renderVelvetFansShelf(reels = []) {
-      const shelf = document.getElementById('velvetfans-shelf');
-      const rail = document.getElementById('velvetfans-rail');
-      if (!shelf || !rail) return;
-
-      const creators = allProfiles.filter((p) => !isEscortProfile(p));
-      if (!creators.length) {
-        shelf.classList.remove('open');
-        rail.innerHTML = '';
-        return;
-      }
-
-      const videoBySlug = new Map();
-      for (const r of reels) {
-        if (r && r.slug && r.public_url && !videoBySlug.has(r.slug)) {
-          videoBySlug.set(r.slug, r.public_url);
-        }
-      }
-
-      rail.innerHTML = creators.slice(0, 15).map((c) => {
-        const cover = c.cover_url || c.avatar_url || 'https://placehold.co/400x600/121216/71717a?text=VIP';
-        const videoUrl = videoBySlug.get(c.slug) || '';
-        const name = escapeHtml(c.stage_name);
-
-        return `
-          <a href="/vip/${encodeURIComponent(c.slug)}" class="vf-card">
-            <img src="${cover}" alt="${name}" loading="lazy" />
-            ${videoUrl ? `<video src="${videoUrl}#t=0.5" muted playsinline loop preload="none" onmouseover="this.play().catch(()=>{})" onmouseout="this.pause()"></video>` : ''}
-            <span class="vf-name">${name}</span>
-          </a>`;
-      }).join('');
-
-      shelf.classList.add('open');
-    }
-
     }
 
     function renderStories() {
@@ -2055,11 +2022,16 @@
 
       const grid = document.getElementById('profiles-grid');
       if (!list.length) {
-        const placeLabel = currentNeighborhood && currentCity ? `${currentNeighborhood}, ${currentCity}` : currentCity;
+        const placeLabel = currentNeighborhood && currentCity
+          ? `${currentNeighborhood}, ${currentCity}`
+          : (currentCity || currentCountry || '');
         grid.innerHTML = `
           <div class="empty-box">
-            <p style="font-size:15px;margin-bottom:16px">Nenhum perfil ativo encontrado${placeLabel ? ' em <strong>' + escapeHtml(placeLabel) + '</strong>' : ''} com esses filtros.</p>
-            <a href="/filtros" style="display:inline-block;background:var(--accent);color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700;font-size:13px;">Alterar Filtros</a>
+            <p style="font-size:15px;margin-bottom:16px">Nenhum perfil ativo encontrado${placeLabel ? ' em <strong>' + escapeHtml(placeLabel) + '</strong>' : ''}.</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <a href="/meu-vip" onclick="abrirCadastroClienteVitrine(event)" style="display:inline-block;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700;font-size:13px;">Clube VIP</a>
+              <a href="/minha-conta" style="display:inline-block;background:rgba(255,255,255,0.12);border:1px solid var(--border);color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700;font-size:13px;">Anunciar</a>
+            </div>
           </div>`;
         return;
       }
@@ -2149,7 +2121,14 @@
     }
 
     function renderReels(reels) {
+      const section = document.querySelector('.hot-reels-section');
       const row = document.getElementById('hot-reels-row');
+      if (!reels || !reels.length) {
+        row.innerHTML = '';
+        if (section) section.style.display = 'none';
+        return;
+      }
+      if (section) section.style.display = '';
       row.innerHTML = reels.map((v, idx) => {
         const escort = isEscortProfile(v);
         const reelLoc = escort ? [v.city, v.state].filter(Boolean).join(' - ') : 'Criadora VIP';
