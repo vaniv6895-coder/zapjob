@@ -344,6 +344,73 @@
       background: rgba(225, 91, 100, 0.06);
     }
 
+    .staged-box {
+      margin-top: 12px;
+      background: #0c0c10;
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .staged-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .staged-thumb {
+      width: 64px;
+      height: 80px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #1b1b22;
+      flex-shrink: 0;
+    }
+    .staged-choice-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .choice-pill {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .choice-pill.active {
+      border-color: var(--pink);
+      background: rgba(225, 91, 100, 0.16);
+    }
+    .staged-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-publish {
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-publish:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .progress-wrap {
       margin-top: 12px;
       background: #0c0c10;
@@ -656,7 +723,7 @@
         </span>
         <h2 style="font-size:16px;font-weight:800;">Estas fotos e vídeos vão aparecer exclusivamente para os seus assinantes</h2>
         <p style="font-size:12px;color:#d1d5db;margin-top:4px;line-height:1.45;">
-          Pode comentar/editar a legenda e apagar suas fotos ou vídeos até <strong>24 horas</strong> após a publicação.
+          Escolha o arquivo primeiro, defina se vai para assinantes ou avulso (1x), escreva o comentário e só então publique.
         </p>
       </div>
       <div class="price-pill">
@@ -667,31 +734,58 @@
 
     <section class="glass-card">
       <h3 style="font-size:15px;font-weight:800;">📤 Enviar Novo Vídeo ou Foto para a Galeria</h3>
-      <p style="font-size:12px;color:var(--muted);margin-top:2px;">Envio direto para o storage com barra de progresso real (MP4, MOV, JPG, PNG).</p>
-
-      <div class="form-3col">
-        <div>
-          <label class="lbl" for="uploadAccessType">Tipo de Acesso</label>
-          <select id="uploadAccessType" class="inp">
-            <option value="subscriber">🔒 Exclusivo Assinantes (Incluso)</option>
-            <option value="ppv">💎 Conteúdo Avulso (Compra 1x)</option>
-          </select>
-        </div>
-        <div>
-          <label class="lbl" for="uploadCaption">Legenda / Comentário</label>
-          <input id="uploadCaption" type="text" class="inp" placeholder="Ex: Ensaio exclusivo no quarto 🔥" />
-        </div>
-        <div>
-          <label class="lbl" for="uploadPrice">Valor Avulso (R$ opcional)</label>
-          <input id="uploadPrice" type="text" inputmode="decimal" class="inp" placeholder="Ex: 19,90 (ou 0,00)" />
-        </div>
-      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:2px;">Nada é enviado ao escolher o arquivo — revise comentário e destino antes de publicar.</p>
 
       <div id="dropZone" onclick="document.getElementById('galleryMediaInput').click()" class="drop-area">
         <div style="font-size:22px;margin-bottom:4px;">🎬📷</div>
         <div style="font-size:13.5px;font-weight:800;">Toque aqui para escolher um Vídeo ou Foto</div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Formatos aceites: MP4, MOV, WEBM, JPG, PNG</div>
-        <input id="galleryMediaInput" type="file" accept="image/*,video/*" class="hidden" onchange="handleMediaFileSelected(this.files[0]); this.value='';" />
+        <input id="galleryMediaInput" type="file" accept="image/*,video/*" class="hidden" onchange="stageMediaFile(this.files[0]); this.value='';" />
+      </div>
+
+      <div id="stagedComposer" class="staged-box hidden">
+        <div class="staged-top">
+          <div id="stagedPreviewWrap"></div>
+          <div style="min-width:0;flex:1;">
+            <div id="stagedFileName" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+            <div id="stagedFileMeta" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="lbl" id="stagedAudienceQuestion">Onde este arquivo vai entrar?</label>
+          <div class="staged-choice-row">
+            <button type="button" id="choiceSubscriberBtn" class="choice-pill active" onclick="setUploadAccessType('subscriber')">
+              🔒 Para assinantes
+              <span style="display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:2px;">Incluso no plano mensal</span>
+            </button>
+            <button type="button" id="choicePpvBtn" class="choice-pill" onclick="setUploadAccessType('ppv')">
+              💎 Avulso (1x)
+              <span style="display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:2px;">Compra separada</span>
+            </button>
+          </div>
+          <select id="uploadAccessType" class="hidden" aria-hidden="true">
+            <option value="subscriber">subscriber</option>
+            <option value="ppv">ppv</option>
+          </select>
+        </div>
+
+        <div class="form-3col" style="margin-top:0;">
+          <div style="grid-column:span 2;">
+            <label class="lbl" for="uploadCaption">Comentário / Legenda</label>
+            <input id="uploadCaption" type="text" class="inp" placeholder="Ex: Ensaio exclusivo no quarto 🔥" />
+          </div>
+          <div id="uploadPriceWrap" class="hidden">
+            <label class="lbl" for="uploadPrice">Valor Avulso (R$)</label>
+            <input id="uploadPrice" type="text" inputmode="decimal" class="inp" placeholder="Ex: 19,90" />
+          </div>
+        </div>
+
+        <div class="staged-actions">
+          <button type="button" class="top-btn" onclick="document.getElementById('galleryMediaInput').click()">Trocar arquivo</button>
+          <button type="button" class="top-btn" onclick="clearStagedMedia()">Cancelar</button>
+          <button type="button" id="btnPublishStaged" class="btn-publish" onclick="publishStagedMedia()">Publicar agora</button>
+        </div>
       </div>
 
       <div id="uploadProgressBox" class="progress-wrap hidden">
@@ -808,6 +902,9 @@
     let customCollections = [];
     let openCommentPostId = null;
     let isUploading = false;
+    let stagedFile = null;
+    let stagedIsVideo = false;
+    let stagedPreviewUrl = '';
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({
@@ -842,6 +939,93 @@
       if (!post.created_at) return true;
       const diffMs = Date.now() - new Date(post.created_at).getTime();
       return diffMs <= 24 * 60 * 60 * 1000;
+    }
+
+    function setUploadAccessType(mode) {
+      const normalized = mode === 'ppv' ? 'ppv' : 'subscriber';
+      document.getElementById('uploadAccessType').value = normalized;
+      document.getElementById('choiceSubscriberBtn').classList.toggle('active', normalized === 'subscriber');
+      document.getElementById('choicePpvBtn').classList.toggle('active', normalized === 'ppv');
+      document.getElementById('uploadPriceWrap').classList.toggle('hidden', normalized !== 'ppv');
+      if (normalized !== 'ppv') {
+        document.getElementById('uploadPrice').value = '';
+      }
+    }
+
+    function stageMediaFile(rawFile) {
+      if (!rawFile) return;
+      if (isUploading) {
+        alert('Já existe um envio em andamento. Aguarde concluir.');
+        return;
+      }
+
+      const isVideo =
+        String(rawFile.type || '').startsWith('video/') ||
+        /\.(mp4|mov|webm|m4v|avi)$/i.test(rawFile.name);
+      const isImage =
+        String(rawFile.type || '').startsWith('image/') ||
+        /\.(jpg|jpeg|png|webp|gif)$/i.test(rawFile.name);
+
+      if (!isVideo && !isImage) {
+        setProgress(true, 'Envie apenas vídeos (MP4, MOV) ou fotos (JPG, PNG).', 0, true);
+        return;
+      }
+
+      if (stagedPreviewUrl) {
+        URL.revokeObjectURL(stagedPreviewUrl);
+        stagedPreviewUrl = '';
+      }
+
+      stagedFile = rawFile;
+      stagedIsVideo = isVideo;
+      stagedPreviewUrl = URL.createObjectURL(rawFile);
+
+      const previewWrap = document.getElementById('stagedPreviewWrap');
+      previewWrap.innerHTML = isVideo
+        ? `<video src="${stagedPreviewUrl}" class="staged-thumb" muted playsinline preload="metadata"></video>`
+        : `<img src="${stagedPreviewUrl}" class="staged-thumb" alt="Prévia" />`;
+
+      const sizeMb = (rawFile.size / (1024 * 1024)).toFixed(1);
+      document.getElementById('stagedFileName').textContent = rawFile.name;
+      document.getElementById('stagedFileMeta').textContent = `${isVideo ? 'Vídeo' : 'Foto'} • ${sizeMb} MB`;
+      document.getElementById('stagedAudienceQuestion').textContent = isVideo
+        ? 'Este vídeo vai para assinantes ou avulso (1x)?'
+        : 'Esta foto vai para assinantes ou avulso (1x)?';
+
+      setProgress(false);
+      document.getElementById('stagedComposer').classList.remove('hidden');
+      document.getElementById('uploadCaption').focus();
+    }
+
+    function clearStagedMedia() {
+      if (stagedPreviewUrl) {
+        URL.revokeObjectURL(stagedPreviewUrl);
+        stagedPreviewUrl = '';
+      }
+      stagedFile = null;
+      stagedIsVideo = false;
+      document.getElementById('stagedPreviewWrap').innerHTML = '';
+      document.getElementById('stagedComposer').classList.add('hidden');
+      document.getElementById('uploadCaption').value = '';
+      document.getElementById('uploadPrice').value = '';
+      setUploadAccessType('subscriber');
+    }
+
+    async function publishStagedMedia() {
+      if (!stagedFile) {
+        alert('Escolha uma foto ou vídeo primeiro.');
+        return;
+      }
+      const accessType = document.getElementById('uploadAccessType').value;
+      if (accessType === 'ppv') {
+        const price = parsePriceInput(document.getElementById('uploadPrice').value);
+        if (price <= 0) {
+          alert('Informe um valor maior que R$ 0,00 para venda avulsa (1x).');
+          document.getElementById('uploadPrice').focus();
+          return;
+        }
+      }
+      await handleMediaFileSelected(stagedFile, stagedIsVideo);
     }
 
     function renderMosaic(containerId, items) {
@@ -1081,7 +1265,7 @@
       });
     }
 
-    async function handleMediaFileSelected(rawFile) {
+    async function handleMediaFileSelected(rawFile, isVideo) {
       if (!rawFile) return;
       if (!token) {
         alert('Faça login na sua conta de modelo primeiro.');
@@ -1093,25 +1277,15 @@
         return;
       }
 
-      const isVideo =
-        String(rawFile.type || '').startsWith('video/') ||
-        /\.(mp4|mov|webm|m4v|avi)$/i.test(rawFile.name);
-      const isImage =
-        String(rawFile.type || '').startsWith('image/') ||
-        /\.(jpg|jpeg|png|webp|gif)$/i.test(rawFile.name);
-
-      if (!isVideo && !isImage) {
-        setProgress(true, 'Envie apenas vídeos (MP4, MOV) ou fotos (JPG, PNG).', 0, true);
-        return;
-      }
-
       const accessType = document.getElementById('uploadAccessType').value;
       const allowSubscription = accessType === 'subscriber';
       const visibility = allowSubscription ? 'subscriber' : 'public';
       const caption = document.getElementById('uploadCaption').value.trim();
-      const price = parsePriceInput(document.getElementById('uploadPrice').value);
+      const price = allowSubscription ? 0 : parsePriceInput(document.getElementById('uploadPrice').value);
 
+      const publishBtn = document.getElementById('btnPublishStaged');
       isUploading = true;
+      if (publishBtn) publishBtn.disabled = true;
 
       try {
         let fileToUpload = rawFile;
@@ -1213,8 +1387,7 @@
           throw new Error(errPost.error || 'Erro ao guardar post na galeria');
         }
 
-        document.getElementById('uploadCaption').value = '';
-        document.getElementById('uploadPrice').value = '';
+        clearStagedMedia();
         setProgress(true, `✅ ${isVideo ? 'Vídeo' : 'Foto'} publicado(a) com sucesso!`, 100, false);
 
         await loadAllData();
@@ -1224,6 +1397,7 @@
         setProgress(true, err?.message || 'Erro ao enviar arquivo.', 0, true);
       } finally {
         isUploading = false;
+        if (publishBtn) publishBtn.disabled = false;
       }
     }
 
@@ -1410,8 +1584,10 @@
         const earnData = earnRes && earnRes.ok ? await earnRes.json() : null;
 
         if (meData.creator) {
-          document.getElementById('creatorHeaderInfo').textContent =
-            `${meData.creator.stage_name} • ${meData.creator.city}-${meData.creator.state}`;
+          const loc = [meData.creator.city, meData.creator.state].filter(Boolean).join('-');
+          document.getElementById('creatorHeaderInfo').textContent = loc
+            ? `${meData.creator.stage_name} • ${loc}`
+            : meData.creator.stage_name;
           document.getElementById('monthlyPriceLabel').textContent =
             formatBRL(meData.creator.vip_monthly_price || 25.99) + '/mês';
           document.getElementById('publicLinkBox').innerHTML =
@@ -1471,6 +1647,7 @@
       }
     }
 
+    setUploadAccessType('subscriber');
     loadAllData();
   </script>
 </body>
