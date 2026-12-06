@@ -368,6 +368,29 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+    .mode-switch-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mode-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-pill:hover { border-color: var(--border-bright); color: #fff; }
+    .mode-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fda4af;
+    }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -1168,7 +1191,10 @@
             <span style="font-size:10.5px;color:var(--text-muted);display:block;font-weight:700;letter-spacing:0.05em;">MODO DA CONTA</span>
             <strong id="activeModeTitle" style="font-size:13.5px;color:#fff;">🔥 Acompanhante (Atendimento Presencial)</strong>
           </div>
-          <a href="/escolher" class="btn-secondary" style="text-decoration:none;font-size:12px;">Trocar modo ↗</a>
+          <div class="mode-switch-pills">
+            <button type="button" class="mode-pill" id="modeBtnConteudo" onclick="selecionarCategoriaRapida('conteudo')">Criadora VIP</button>
+            <button type="button" class="mode-pill active" id="modeBtnAcompanhante" onclick="selecionarCategoriaRapida('acompanhante')">Acompanhante</button>
+          </div>
           <input type="hidden" id="profileTypeMode" value="acompanhante" />
         </div>
 
@@ -1193,7 +1219,7 @@
           </div>
           <div class="field" id="hasLocationField">
             <label for="hasLocation">Local de Atendimento</label>
-             <select id="hasLocation" onchange="atualizarEstadoLocalAtendimento()">
+            <select id="hasLocation" onchange="atualizarEstadoLocalAtendimento()">
               <option value="" data-i18n="loc_disabled">Desativado (selecione após enviar o vídeo)</option>
               <option value="Com local próprio" data-key="local_proprio" data-i18n="loc_own">Com local próprio</option>
               <option value="Motel / Hotel" data-key="motel_hotel" data-i18n="loc_motel">Motel / Hotel</option>
@@ -1261,6 +1287,25 @@
               Telegram
             </span>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="country">País da vitrine</label>
+          <select id="country">
+            <option value="Brasil">Brasil</option>
+            <option value="United States">United States</option>
+            <option value="Portugal">Portugal</option>
+            <option value="España">España</option>
+            <option value="México">México</option>
+            <option value="Argentina">Argentina</option>
+            <option value="Colombia">Colombia</option>
+            <option value="Chile">Chile</option>
+            <option value="Canada">Canada</option>
+            <option value="United Kingdom">United Kingdom</option>
+            <option value="Germany">Germany</option>
+            <option value="France">France</option>
+            <option value="Italy">Italy</option>
+          </select>
         </div>
 
         <div class="grid-3" id="locationFieldsGrid">
@@ -1369,7 +1414,6 @@
             <button type="button" class="chip" data-val="Pode ir embora se não for a mesma das fotos">Pode ir embora se não for a mesma das fotos</button>
           </div>
         </div>
-
 
         <div class="grid-2">
           <div class="field">
@@ -1664,6 +1708,51 @@
       return Boolean((document.getElementById('verificationVideoUrl')?.value || '').trim());
     }
 
+    function normalizarPaisSelect(raw) {
+      const s = String(raw || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+      const map = {
+        br: 'Brasil',
+        brasil: 'Brasil',
+        brazil: 'Brasil',
+        us: 'United States',
+        usa: 'United States',
+        'united states': 'United States',
+        'united states of america': 'United States',
+        pt: 'Portugal',
+        portugal: 'Portugal',
+        es: 'España',
+        espana: 'España',
+        spain: 'España',
+        mx: 'México',
+        mexico: 'México',
+        ar: 'Argentina',
+        argentina: 'Argentina',
+        co: 'Colombia',
+        colombia: 'Colombia',
+        cl: 'Chile',
+        chile: 'Chile',
+        ca: 'Canada',
+        canada: 'Canada',
+        gb: 'United Kingdom',
+        uk: 'United Kingdom',
+        'united kingdom': 'United Kingdom',
+        de: 'Germany',
+        germany: 'Germany',
+        alemanha: 'Germany',
+        fr: 'France',
+        france: 'France',
+        franca: 'France',
+        it: 'Italy',
+        italy: 'Italy',
+        italia: 'Italy',
+      };
+      return map[s] || 'Brasil';
+    }
+
     function atualizarEstadoLocalAtendimento() {
       const sel = document.getElementById('hasLocation');
       const hint = document.getElementById('hasLocationHint');
@@ -1708,11 +1797,12 @@
     }
 
     function selecionarCategoriaRapida(modo) {
+      const normalized = modo === 'acompanhante' ? 'acompanhante' : 'conteudo';
       const modeInput = document.getElementById('profileTypeMode');
       const sel = document.getElementById('hasLocation');
-      if (modeInput) modeInput.value = modo;
+      if (modeInput) modeInput.value = normalized;
 
-      if (sel && modo === 'conteudo') {
+      if (sel && normalized === 'conteudo') {
         sel.value = '';
       }
 
@@ -1723,12 +1813,15 @@
 
     function atualizarModoPerfilPorLocal() {
       const modeInput = document.getElementById('profileTypeMode');
-      const modo = modeInput?.value || 'acompanhante';
+      const modo = modeInput?.value === 'acompanhante' ? 'acompanhante' : 'conteudo';
       if (modeInput) modeInput.value = modo;
 
       const isOnlyVipCreator = modo === 'conteudo';
-      const hasEscort = modo === 'acompanhante' || modo === 'ambos';
-      const showVipStudio = modo === 'conteudo' || modo === 'ambos';
+      const hasEscort = modo === 'acompanhante';
+      const showVipStudio = modo === 'conteudo';
+
+      document.getElementById('modeBtnConteudo')?.classList.toggle('active', isOnlyVipCreator);
+      document.getElementById('modeBtnAcompanhante')?.classList.toggle('active', hasEscort);
 
       const hasLocationField = document.getElementById('hasLocationField');
       if (hasLocationField) hasLocationField.style.display = hasEscort ? 'block' : 'none';
@@ -1739,10 +1832,8 @@
         btnVipTop.style.display = showVipStudio ? 'inline-flex' : 'none';
       }
       if (modeTitleEl) {
-        modeTitleEl.textContent = modo === 'conteudo'
+        modeTitleEl.textContent = isOnlyVipCreator
           ? '💎 Criadora de Conteúdo (Clube VIP)'
-          : modo === 'ambos'
-          ? '👑 Acompanhante + Clube VIP'
           : '🔥 Acompanhante (Atendimento Presencial)';
       }
 
@@ -2582,6 +2673,7 @@
           atualizarEstadoCanal('telegram', false);
           atualizarPreviewCanaisEdicao();
           document.getElementById('specialtyTag').value = c.specialty_tag || '';
+          document.getElementById('country').value = normalizarPaisSelect(c.country || 'Brasil');
           document.getElementById('neighborhood').value = c.neighborhood || '';
           document.getElementById('city').value = c.city || '';
           document.getElementById('stateUf').value = c.state || '';
@@ -2599,15 +2691,12 @@
           if (tipoQuery === 'conteudo' || tipoQuery === 'acompanhante') {
             document.getElementById('hasLocation').value = tipoQuery === 'conteudo' ? '' : savedLoc;
             selecionarCategoriaRapida(tipoQuery);
-          } else if (c.profile_type === 'ambos') {
-            document.getElementById('profileTypeMode').value = 'ambos';
-            document.getElementById('hasLocation').value = savedLoc;
-          } else if (c.has_location === 'Apenas virtual / VIP' || c.profile_type === 'conteudo') {
-            document.getElementById('profileTypeMode').value = 'conteudo';
-            document.getElementById('hasLocation').value = '';
-          } else {
+          } else if (c.profile_type === 'acompanhante') {
             document.getElementById('profileTypeMode').value = 'acompanhante';
             document.getElementById('hasLocation').value = savedLoc;
+          } else {
+            document.getElementById('profileTypeMode').value = 'conteudo';
+            document.getElementById('hasLocation').value = '';
           }
 
           if (c.schedule_start) document.getElementById('scheduleStart').value = c.schedule_start;
@@ -2659,11 +2748,13 @@
     }
 
     function verPerfilPublico() {
-      if (creatorSlug) {
-        window.open('/acompanhante/' + encodeURIComponent(creatorSlug), '_blank');
-      } else {
+      if (!creatorSlug) {
         window.location.href = '/vitrine';
+        return;
       }
+      const modo = document.getElementById('profileTypeMode')?.value || 'conteudo';
+      const base = modo === 'acompanhante' ? '/acompanhante/' : '/vip/';
+      window.open(base + encodeURIComponent(creatorSlug), '_blank');
     }
 
     async function uploadArquivoUnico(tipo, file) {
@@ -2734,7 +2825,9 @@
       const h = document.getElementById('height').value.trim();
       const w = document.getElementById('weight').value.trim();
 
-      const selectedMode = document.getElementById('profileTypeMode')?.value || 'acompanhante';
+      const selectedMode = document.getElementById('profileTypeMode')?.value === 'acompanhante'
+        ? 'acompanhante'
+        : 'conteudo';
       const isOnlyVipCreator = selectedMode === 'conteudo';
       const rawLoc = document.getElementById('hasLocation')?.value || '';
       const hasVideo = temVideoVerificacaoAtivo();
@@ -2747,6 +2840,7 @@
       if (w) physicalTags.unshift(w);
       if (loc) physicalTags.push(loc);
 
+      const cleanCountry = normalizarPaisSelect(document.getElementById('country')?.value || 'Brasil');
       const cleanNeighborhood = document.getElementById('neighborhood').value.trim();
       const cleanCity = document.getElementById('city').value.trim();
       const cleanState = (document.getElementById('stateUf')?.value || '').trim().toUpperCase();
@@ -2789,6 +2883,7 @@
         age: document.getElementById('age').value ? Number(document.getElementById('age').value) : null,
         whatsapp: document.getElementById('whatsapp').value.replace(/\D/g, ''),
         specialty_tag: document.getElementById('specialtyTag').value.trim(),
+        country: cleanCountry,
         neighborhood: cleanNeighborhood,
         city: cleanCity,
         state: cleanState,
