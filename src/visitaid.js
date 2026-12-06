@@ -351,9 +351,15 @@ export function registerTelemetryRoutes(app, pool) {
     }
   });
 
+  function sanitizeInternalFanReturnTo(raw, fallback = '/meu-vip') {
+    const val = String(raw || '').trim();
+    if (!val.startsWith('/') || val.startsWith('//')) return fallback;
+    return val;
+  }
+
   app.get('/api/auth/google/fan', async (req, reply) => {
     const clientId = process.env.GOOGLE_CLIENT_ID || '';
-    const returnTo = String(req.query.returnTo || '/meu-vip');
+    const returnTo = sanitizeInternalFanReturnTo(req.query.returnTo, '/meu-vip');
     if (!clientId) {
       return reply.redirect(`/meu-vip?google_setup=1&returnTo=${encodeURIComponent(returnTo)}`);
     }
@@ -377,7 +383,7 @@ export function registerTelemetryRoutes(app, pool) {
       let returnTo = '/meu-vip';
       try {
         const parsed = JSON.parse(Buffer.from(String(req.query.state || ''), 'base64url').toString('utf8'));
-        if (parsed.returnTo) returnTo = parsed.returnTo;
+        if (parsed.returnTo) returnTo = sanitizeInternalFanReturnTo(parsed.returnTo, '/meu-vip');
       } catch {}
 
       const redirectUri = buildFanGoogleRedirectUri(req);
@@ -415,9 +421,34 @@ export function registerTelemetryRoutes(app, pool) {
       );
 
       const fan = dbRes.rows[0];
+      const compactFan = {
+        id: fan?.id || null,
+        fan_code: fan?.fan_code || '',
+        nickname: fan?.nickname || '',
+        full_name: fan?.full_name || '',
+        contact_identifier: fan?.contact_identifier || '',
+      };
+      const isHttps = String(req.headers['x-forwarded-proto'] || req.protocol || '').includes('https');
+      reply.header(
+        'Set-Cookie',
+        `vip_fan_profile=${encodeURIComponent(JSON.stringify(compactFan))}; Path=/; Max-Age=2592000; SameSite=Lax${isHttps ? '; Secure' : ''}`
+      );
+
+      let finalTarget = returnTo;
+      const hasNickname = Boolean(String(fan?.nickname || '').trim());
+      if (hasNickname && finalTarget.startsWith('/cliente')) {
+        try {
+          const parsedUrl = new URL(finalTarget, 'http://localhost');
+          const innerReturn = parsedUrl.searchParams.get('returnTo');
+          if (innerReturn) {
+            finalTarget = sanitizeInternalFanReturnTo(innerReturn, '/meu-vip');
+          }
+        } catch {}
+      }
+
       const fanB64 = Buffer.from(JSON.stringify(fan)).toString('base64url');
-      const sep = returnTo.includes('?') ? '&' : '?';
-      return reply.redirect(`${returnTo}${sep}fan_auth=${encodeURIComponent(fanB64)}`);
+      const sep = finalTarget.includes('?') ? '&' : '?';
+      return reply.redirect(`${finalTarget}${sep}fan_auth=${encodeURIComponent(fanB64)}`);
     } catch {
       return reply.redirect('/meu-vip?erro=google');
     }

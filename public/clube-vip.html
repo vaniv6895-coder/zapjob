@@ -1361,7 +1361,37 @@
       }
     }
 
+    function hidratarFanAuthNaUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fanAuth = params.get('fan_auth');
+        if (!fanAuth) return;
+
+        const json = atob(fanAuth.replace(/-/g, '+').replace(/_/g, '/'));
+        const fan = JSON.parse(json);
+        if (!fan || !fan.fan_code) return;
+
+        localStorage.setItem('vip_fan_profile', JSON.stringify(fan));
+
+        const compact = {
+          id: fan?.id || null,
+          fan_code: fan?.fan_code || '',
+          nickname: fan?.nickname || '',
+          full_name: fan?.full_name || '',
+          contact_identifier: fan?.contact_identifier || ''
+        };
+        const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `vip_fan_profile=${encodeURIComponent(JSON.stringify(compact))}; path=/; max-age=2592000; SameSite=Lax${secure}`;
+
+        params.delete('fan_auth');
+        const cleanQuery = params.toString();
+        const cleanUrl = window.location.pathname + (cleanQuery ? '?' + cleanQuery : '');
+        window.history.replaceState({}, '', cleanUrl);
+      } catch {}
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
+      hidratarFanAuthNaUrl();
       atualizarEstadoChatVip(false);
       preencherApelidoChatVip();
       await inicializarContextoMoeda();
