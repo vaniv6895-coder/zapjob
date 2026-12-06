@@ -340,7 +340,12 @@
   <script src="/device-id.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
-    const returnTo = params.get('returnTo') || '/meu-vip';
+    function sanitizeReturnTo(raw) {
+      const val = String(raw || '').trim();
+      if (!val.startsWith('/') || val.startsWith('//')) return '/meu-vip';
+      return val;
+    }
+    const returnTo = sanitizeReturnTo(params.get('returnTo'));
     let authMode = 'register';
     let currentFan = null;
 
@@ -396,7 +401,7 @@
 
     function entrarComGoogle() {
       const target = encodeURIComponent('/cliente?returnTo=' + encodeURIComponent(returnTo));
-      window.location.href = `/api/auth/google/fan?returnTo=${target}`;
+      window.location.replace(`/api/auth/google/fan?returnTo=${target}`);
     }
 
     function mostrarEtapaApelido(fan) {
