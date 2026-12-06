@@ -459,7 +459,7 @@ export async function getHomeRanking({
 
   const res = await pool.query(
     `SELECT
-       id, slug, stage_name, specialty_tag, neighborhood, city, state, country, whatsapp,
+       id, slug, stage_name, specialty_tag, neighborhood, city, state, country, profile_type, whatsapp,
        contact_email, contact_email_enabled, telegram_handle, telegram_enabled,
        amenities_tags, perks_tags,
        fifteen_min_rate, half_hour_rate, hourly_rate, two_hours_rate, overnight_rate,

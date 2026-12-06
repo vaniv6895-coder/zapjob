@@ -1947,7 +1947,11 @@ function detectVisitorCountryIso(req) {
         WHERE m.media_type = 'video'
           AND m.visibility IN ('public', 'preview')
           AND c.active = TRUE AND c.verified = TRUE
-          AND COALESCE(TRIM(c.verification_video_url), '') <> ''
+          AND (
+          COALESCE(TRIM(c.verification_video_url), '') <> ''
+          OR COALESCE(c.profile_type, 'conteudo') = 'conteudo'
+          OR LOWER(COALESCE(c.has_location, '')) IN ('apenas virtual / vip', 'apenas virtual', 'vip')
+        )
         ORDER BY m.created_at DESC
         LIMIT 20
       `),
@@ -1959,13 +1963,20 @@ function detectVisitorCountryIso(req) {
         WHERE m.visibility = 'public'
           AND m.created_at >= NOW() - INTERVAL '24 hours'
           AND c.active = TRUE AND c.verified = TRUE
-          AND COALESCE(TRIM(c.verification_video_url), '') <> ''
+          AND (
+          COALESCE(TRIM(c.verification_video_url), '') <> ''
+          OR COALESCE(c.profile_type, 'conteudo') = 'conteudo'
+          OR LOWER(COALESCE(c.has_location, '')) IN ('apenas virtual / vip', 'apenas virtual', 'vip')
+        )
         ORDER BY m.creator_id, m.created_at DESC
       `).catch(() => ({ rows: [] })),
       pool.query(`
-        SELECT id, age, height, has_location, physical_tags, services_tags
+        SELECT id, age, height, has_location, profile_type, physical_tags, services_tags
         FROM creator_accounts
       `),
+     
+
+
     ]);
 
     const mediaMap = new Map();
@@ -1986,6 +1997,7 @@ function detectVisitorCountryIso(req) {
         age: p.age ?? extra.age ?? null,
         height: p.height || extra.height || '',
         has_location: p.has_location || extra.has_location || '',
+        profile_type: p.profile_type || extra.profile_type || 'conteudo',
         physical_tags: Array.isArray(p.physical_tags) ? p.physical_tags : (extra.physical_tags || []),
         services_tags: Array.isArray(p.services_tags) ? p.services_tags : (extra.services_tags || []),
         total_media: mediaMap.get(p.id)?.total_media || 0,
@@ -2012,37 +2024,19 @@ function detectVisitorCountryIso(req) {
       };
     });
 
-    const demoReels = [
-      {
-        id: 1,
-        public_url: 'https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-light-1282-large.mp4',
-        caption: 'Bastidores do ensaio de hoje à noite 🔥 vem conferir...',
-        stage_name: 'Isabela Ferraz',
-        slug: 'isabela-ferraz',
-        city: 'Várzea Grande',
-        state: 'MT',
-      },
-      {
-        id: 2,
-        public_url: 'https://assets.mixkit.co/videos/preview/mixkit-woman-posing-for-camera-in-studio-34420-large.mp4',
-        caption: 'Look novo esperando por você no meu VIP 💎',
-        stage_name: 'Valentina Luxo',
-        slug: 'valentina-luxo',
-        city: 'Cuiabá',
-        state: 'MT',
-      },
-    ];
+   
+        
 
     const allowedSlugs = new Set(profiles.map((p) => p.slug));
     const countryVideos = recentVideosRes.rows.filter((r) => allowedSlugs.has(r.slug));
-    const reels = countryVideos.length > 0 ? countryVideos : (visitorCountryIso === 'BR' ? demoReels : []);
+    const reels = countryVideos;
     return reply.send({
       ok: true,
       regionContext: {
         neighborhood: neighborhood || null,
         city: city || null,
         state: state || null,
-        country: country || 'Brasil',
+        country: visitorCountryIso,
       },
       profiles,
       stories,
