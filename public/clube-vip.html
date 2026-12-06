@@ -1306,9 +1306,24 @@
       if (isVipSubscriber) preencherApelidoChatVip();
     }
 
+    function getUrlCurrencyOverride() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = String(params.get('currency') || params.get('moeda') || '').trim().toUpperCase();
+        return CURRENCY_META[raw] ? raw : '';
+      } catch {
+        return '';
+      }
+    }
+
     async function inicializarContextoMoeda() {
+      const fromUrl = getUrlCurrencyOverride();
       const saved = localStorage.getItem('vip_selected_currency');
-      if (saved && CURRENCY_META[saved]) {
+
+      if (fromUrl) {
+        activeCurrency = fromUrl;
+        localStorage.setItem('vip_selected_currency', fromUrl);
+      } else if (saved && CURRENCY_META[saved]) {
         activeCurrency = saved;
       } else {
         try {
@@ -1390,7 +1405,7 @@
       } catch {}
     }
 
-    
+
 
     window.addEventListener('DOMContentLoaded', async () => {
       hidratarFanAuthNaUrl();
@@ -1611,9 +1626,10 @@
         } catch {}
       }
 
+        const hasUrlCurrency = Boolean(getUrlCurrencyOverride());
       const savedManualCurr = localStorage.getItem('vip_selected_currency');
       const creatorConfiguredCurr = creator?.vip_plans?.currency;
-      if (!savedManualCurr && creatorConfiguredCurr && CURRENCY_META[creatorConfiguredCurr]) {
+      if (!hasUrlCurrency && !savedManualCurr && creatorConfiguredCurr && CURRENCY_META[creatorConfiguredCurr]) {
         activeCurrency = creatorConfiguredCurr;
         const sel = document.getElementById('currencySelector');
         if (sel) sel.value = activeCurrency;
