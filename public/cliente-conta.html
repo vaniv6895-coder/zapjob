@@ -349,18 +349,56 @@
     let authMode = 'register';
     let currentFan = null;
 
+  function readFanCookie() {
+      try {
+        const prefix = 'vip_fan_profile=';
+        const parts = document.cookie ? document.cookie.split('; ') : [];
+        for (const part of parts) {
+          if (part.startsWith(prefix)) {
+            const parsed = JSON.parse(decodeURIComponent(part.slice(prefix.length)));
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        }
+      } catch {}
+      return null;
+    }
+
+    function writeFanCookie(fan) {
+      try {
+        const compact = {
+          id: fan?.id || null,
+          fan_code: fan?.fan_code || '',
+          nickname: fan?.nickname || '',
+          full_name: fan?.full_name || '',
+          contact_identifier: fan?.contact_identifier || ''
+        };
+        const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `vip_fan_profile=${encodeURIComponent(JSON.stringify(compact))}; path=/; max-age=2592000; SameSite=Lax${secure}`;
+      } catch {}
+    }
+
     function getSavedFan() {
       try {
         const raw = localStorage.getItem('vip_fan_profile');
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.fan_code) return parsed;
+        }
+      } catch {}
+      const fromCookie = readFanCookie();
+      if (fromCookie && fromCookie.fan_code) {
+        try { localStorage.setItem('vip_fan_profile', JSON.stringify(fromCookie)); } catch {}
+        return fromCookie;
       }
+      return null;
     }
 
     function saveFan(fan) {
       currentFan = fan;
-      localStorage.setItem('vip_fan_profile', JSON.stringify(fan));
+      try {
+        localStorage.setItem('vip_fan_profile', JSON.stringify(fan));
+      } catch {}
+      writeFanCookie(fan);
     }
 
     (function initPage() {
