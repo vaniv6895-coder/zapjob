@@ -1064,6 +1064,106 @@
       border-radius: 10px;
       display: block;
     }
+
+
+    /* Faixa VelvetFans — só criadoras de conteúdo */
+    .vf-shelf {
+      margin: 26px 0 24px;
+      display: none;
+    }
+    .vf-shelf.open { display: block; }
+    .vf-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .vf-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+      line-height: 1;
+    }
+    .vf-brand span { color: #fb7185; }
+    .vf-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 5px;
+    }
+    .vf-more {
+      border: 0;
+      background: transparent;
+      color: #fb7185;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .vf-rail {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      padding-bottom: 4px;
+    }
+    .vf-rail::-webkit-scrollbar { display: none; }
+    .vf-card {
+      position: relative;
+      flex: 0 0 42%;
+      min-width: 148px;
+      max-width: 210px;
+      aspect-ratio: 2 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #121216;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      scroll-snap-align: start;
+      text-decoration: none;
+      display: block;
+    }
+    .vf-card img,
+    .vf-card video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+    .vf-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 52%, rgba(0, 0, 0, 0.88) 100%);
+      pointer-events: none;
+    }
+    .vf-name {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 11px;
+      z-index: 2;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
   </style>
 </head>
 <body>
@@ -1243,6 +1343,16 @@
 
     <h1 class="section-h1" id="vitrine-heading">Criadoras de Conteúdo e Acompanhantes <span id="city-title"></span></h1>
     <div class="grid" id="profiles-grid">
+      <section class="vf-shelf" id="velvetfans-shelf" aria-label="VelvetFans">
+      <div class="vf-head">
+        <div>
+          <div class="vf-brand">velvet<span>fans</span></div>
+          <p class="vf-sub">Criadores de conteúdo em destaque</p>
+        </div>
+        <button type="button" class="vf-more" onclick="setFilter('conteudo')">Ver todas →</button>
+      </div>
+      <div class="vf-rail" id="velvetfans-rail"></div>
+    </section>
       <div class="empty-box">Carregando modelos...</div>
     </div>
 
@@ -1640,6 +1750,45 @@
       renderStories();
       renderProfiles();
       renderReels(reels);
+      renderVelvetFansShelf(reels);
+
+
+
+    function renderVelvetFansShelf(reels = []) {
+      const shelf = document.getElementById('velvetfans-shelf');
+      const rail = document.getElementById('velvetfans-rail');
+      if (!shelf || !rail) return;
+
+      const creators = allProfiles.filter((p) => !isEscortProfile(p));
+      if (!creators.length) {
+        shelf.classList.remove('open');
+        rail.innerHTML = '';
+        return;
+      }
+
+      const videoBySlug = new Map();
+      for (const r of reels) {
+        if (r && r.slug && r.public_url && !videoBySlug.has(r.slug)) {
+          videoBySlug.set(r.slug, r.public_url);
+        }
+      }
+
+      rail.innerHTML = creators.slice(0, 15).map((c) => {
+        const cover = c.cover_url || c.avatar_url || 'https://placehold.co/400x600/121216/71717a?text=VIP';
+        const videoUrl = videoBySlug.get(c.slug) || '';
+        const name = escapeHtml(c.stage_name);
+
+        return `
+          <a href="/vip/${encodeURIComponent(c.slug)}" class="vf-card">
+            <img src="${cover}" alt="${name}" loading="lazy" />
+            ${videoUrl ? `<video src="${videoUrl}#t=0.5" muted playsinline loop preload="none" onmouseover="this.play().catch(()=>{})" onmouseout="this.pause()"></video>` : ''}
+            <span class="vf-name">${name}</span>
+          </a>`;
+      }).join('');
+
+      shelf.classList.add('open');
+    }
+
     }
 
     function renderStories() {
@@ -2022,6 +2171,41 @@
           bindVideoRetentionTracker(vidEl, { mediaId, creatorId });
         }
       });
+    }
+
+    function renderVelvetFansShelf(reels = []) {
+      const shelf = document.getElementById('velvetfans-shelf');
+      const rail = document.getElementById('velvetfans-rail');
+      if (!shelf || !rail) return;
+
+      const creators = allProfiles.filter((p) => !isEscortProfile(p));
+      if (!creators.length) {
+        shelf.classList.remove('open');
+        rail.innerHTML = '';
+        return;
+      }
+
+      const videoBySlug = new Map();
+      for (const r of reels) {
+        if (r && r.slug && r.public_url && !videoBySlug.has(r.slug)) {
+          videoBySlug.set(r.slug, r.public_url);
+        }
+      }
+
+      rail.innerHTML = creators.slice(0, 15).map((c) => {
+        const cover = c.cover_url || c.avatar_url || 'https://placehold.co/400x600/121216/71717a?text=VIP';
+        const videoUrl = videoBySlug.get(c.slug) || '';
+        const name = escapeHtml(c.stage_name);
+
+        return `
+          <a href="/vip/${encodeURIComponent(c.slug)}" class="vf-card">
+            <img src="${cover}" alt="${name}" loading="lazy" />
+            ${videoUrl ? `<video src="${videoUrl}#t=0.5" muted playsinline loop preload="none" onmouseover="this.play().catch(()=>{})" onmouseout="this.pause()"></video>` : ''}
+            <span class="vf-name">${name}</span>
+          </a>`;
+      }).join('');
+
+      shelf.classList.add('open');
     }
 
     carregarVitrine();
