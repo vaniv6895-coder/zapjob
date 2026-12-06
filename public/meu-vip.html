@@ -114,11 +114,23 @@
       white-space: nowrap;
       text-decoration: none;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
     }
     .chip.active {
       background: #fff;
       color: #000;
       border-color: #fff;
+    }
+    .chip-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
     }
 
     .search-wrap { display: none; }
@@ -215,14 +227,62 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
     }
 
+    .creators-wrap {
+      display: grid;
+      gap: 22px;
+    }
+    .creator-shelf {
+      display: grid;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .creator-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .creator-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .creator-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .creator-name {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .creator-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
     .row-section {
       display: grid;
       gap: 10px;
     }
     .row-title {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: -0.015em;
+      color: #e4e4e7;
     }
     .rail {
       display: flex;
@@ -412,6 +472,7 @@
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
+      white-space: nowrap;
     }
     .btn-mini:disabled { opacity: 0.35; cursor: not-allowed; }
 
@@ -493,6 +554,8 @@
       <a href="/vitrine" class="chip">Vitrine</a>
     </nav>
 
+    <nav id="creatorChips" class="chip-row" aria-label="Criadoras" style="display:none;"></nav>
+
     <div id="searchWrap" class="search-wrap">
       <input
         id="catalogSearch"
@@ -516,18 +579,8 @@
       </div>
     </section>
 
-    <section class="row-section" id="secVideos">
-      <h2 class="row-title">Vídeo</h2>
-      <div id="videosRail" class="rail">
-        <p class="empty-rail">Carregando vídeos...</p>
-      </div>
-    </section>
-
-    <section class="row-section" id="secFotos">
-      <h2 class="row-title">Galeria de fotos exclusivo</h2>
-      <div id="fotosRail" class="rail">
-        <p class="empty-rail">Carregando galeria...</p>
-      </div>
+    <section id="creatorsContainer" class="creators-wrap" aria-live="polite">
+      <p class="empty-rail">Carregando catálogo...</p>
     </section>
   </div>
 
@@ -571,9 +624,12 @@
   <script src="/device-id.js"></script>
   <script>
     const FAN_STORAGE_KEY = 'vip_fan_profile';
+    const DEFAULT_AVATAR = 'https://placehold.co/120x120/141416/a1a1aa?text=VIP';
+    const DEFAULT_THUMB = 'https://placehold.co/300x450/141416/a1a1aa?text=VIP';
 
-    let videoItems = [];
-    let photoItems = [];
+    let creatorGroups = [];
+    let activeCreatorKey = 'all';
+    let activeSection = 'all';
     let featuredItem = null;
     let galleryPhotos = [];
     let galleryIndex = 0;
@@ -582,6 +638,36 @@
       return String(s || '').replace(/[&<>"']/g, (m) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
+    }
+
+    function readFanCookie() {
+      try {
+        const prefix = `${FAN_STORAGE_KEY}=`;
+        const parts = document.cookie ? document.cookie.split('; ') : [];
+        for (const part of parts) {
+          if (part.startsWith(prefix)) {
+            const parsed = JSON.parse(decodeURIComponent(part.slice(prefix.length)));
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        }
+      } catch {}
+      return null;
+    }
+
+    function getSavedFan() {
+      try {
+        const raw = localStorage.getItem(FAN_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.fan_code) return parsed;
+        }
+      } catch {}
+      const fromCookie = readFanCookie();
+      if (fromCookie && fromCookie.fan_code) {
+        try { localStorage.setItem(FAN_STORAGE_KEY, JSON.stringify(fromCookie)); } catch {}
+        return fromCookie;
+      }
+      return null;
     }
 
     function stripGmailDomain(value) {
@@ -607,8 +693,7 @@
     }
 
     function applyIdentity(fan, fallbackCode) {
-      let saved = null;
-      try { saved = JSON.parse(localStorage.getItem(FAN_STORAGE_KEY) || 'null'); } catch {}
+      const saved = getSavedFan();
 
       const rawSource =
         (fan && (fan.email || fan.contact_identifier || fan.gmail || fan.nickname || fan.full_name)) ||
@@ -646,10 +731,17 @@
     }
 
     function filtrarSecao(sec, btn) {
+      activeSection = sec;
       document.querySelectorAll('.chip[data-section]').forEach((c) => c.classList.remove('active'));
       btn?.classList.add('active');
-      document.getElementById('secVideos').style.display = sec === 'photo' ? 'none' : 'grid';
-      document.getElementById('secFotos').style.display = sec === 'video' ? 'none' : 'grid';
+      renderizar();
+    }
+
+    function selecionarCriadora(key) {
+      activeCreatorKey = key;
+      renderCreatorChips();
+      atualizarHero();
+      renderizar();
     }
 
     function isVideoItem(u) {
@@ -753,13 +845,101 @@
       if (e.target && e.target.id === 'mediaViewer') fecharViewer();
     }
 
-    function renderRail(elId, list, isVideo) {
-      const box = document.getElementById(elId);
-      if (!list.length) {
-        box.innerHTML = `<p class="empty-rail">${isVideo ? 'Nenhum vídeo liberado ainda.' : 'Nenhuma foto exclusiva liberada ainda.'}</p>`;
+    function creatorKeyOf(raw) {
+      const slug = String(raw.creator_slug || '').trim().toLowerCase();
+      if (slug) return `slug:${slug}`;
+      if (raw.creator_id) return `id:${raw.creator_id}`;
+      const name = String(raw.creator_name || raw.creator || '').trim().toLowerCase();
+      return name ? `name:${name}` : 'outros';
+    }
+
+    function ensureCreatorGroup(map, raw) {
+      const key = creatorKeyOf(raw);
+      let group = map.get(key);
+      if (!group) {
+        group = {
+          key,
+          slug: String(raw.creator_slug || '').trim(),
+          name: String(raw.creator_name || raw.creator || 'Criadora VIP').trim(),
+          city: String(raw.creator_city || '').trim(),
+          avatar: String(raw.creator_avatar || '').trim(),
+          active: false,
+          videos: [],
+          photos: [],
+        };
+        map.set(key, group);
+      } else {
+        if (!group.slug && raw.creator_slug) group.slug = String(raw.creator_slug).trim();
+        if (group.name === 'Criadora VIP' && (raw.creator_name || raw.creator)) {
+          group.name = String(raw.creator_name || raw.creator).trim();
+        }
+        if (!group.city && raw.creator_city) group.city = String(raw.creator_city).trim();
+        if (!group.avatar && raw.creator_avatar) group.avatar = String(raw.creator_avatar).trim();
+      }
+      return group;
+    }
+
+    function renderCreatorChips() {
+      const bar = document.getElementById('creatorChips');
+      if (!bar) return;
+      if (creatorGroups.length <= 1) {
+        bar.style.display = 'none';
+        bar.innerHTML = '';
         return;
       }
-      box.innerHTML = '';
+
+      bar.style.display = 'flex';
+      bar.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `chip ${activeCreatorKey === 'all' ? 'active' : ''}`;
+      allBtn.textContent = `Todas (${creatorGroups.length})`;
+      allBtn.addEventListener('click', () => selecionarCriadora('all'));
+      bar.appendChild(allBtn);
+
+      creatorGroups.forEach((g) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip ${activeCreatorKey === g.key ? 'active' : ''}`;
+        btn.innerHTML = `
+          ${g.avatar ? `<img class="chip-avatar" src="${esc(g.avatar)}" alt="" />` : ''}
+          <span>${esc(g.name)}</span>
+        `;
+        btn.addEventListener('click', () => selecionarCriadora(g.key));
+        bar.appendChild(btn);
+      });
+    }
+
+    function atualizarHero() {
+      const group =
+        creatorGroups.find((g) => g.key === activeCreatorKey) ||
+        creatorGroups.find((g) => g.active) ||
+        creatorGroups[0];
+
+      if (!group) {
+        featuredItem = null;
+        return;
+      }
+
+      const creatorHref = group.slug ? '/vip/' + encodeURIComponent(group.slug) : '/vitrine';
+      document.getElementById('heroTitle').innerText = group.name || 'Seu Catálogo VIP';
+      document.getElementById('heroMeta').innerText =
+        `${group.city || 'Clube VIP'} · ${group.videos.length} vídeo(s) · ${group.photos.length} foto(s)`;
+      document.getElementById('heroPrimaryBtn').dataset.href = creatorHref;
+      document.getElementById('heroCreatorLink').href = creatorHref;
+      if (group.avatar) document.getElementById('heroImg').src = group.avatar;
+
+      featuredItem = group.videos[0] || group.photos[0] || null;
+    }
+
+    function buildRail(list, isVideo) {
+      const rail = document.createElement('div');
+      rail.className = 'rail';
+      if (!list.length) {
+        rail.innerHTML = `<p class="empty-rail">${isVideo ? 'Nenhum vídeo liberado ainda.' : 'Nenhuma foto exclusiva liberada ainda.'}</p>`;
+        return rail;
+      }
       list.forEach((item) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -771,15 +951,78 @@
           <span class="poster-caption">${esc(item.title)}</span>
         `;
         btn.addEventListener('click', () => abrirMidia(item));
-        box.appendChild(btn);
+        rail.appendChild(btn);
       });
+      return rail;
     }
 
     function renderizar() {
+      const container = document.getElementById('creatorsContainer');
       const q = String(document.getElementById('catalogSearch')?.value || '').trim().toLowerCase();
       const match = (it) => !q || `${it.title} ${it.creator}`.toLowerCase().includes(q);
-      renderRail('videosRail', videoItems.filter(match), true);
-      renderRail('fotosRail', photoItems.filter(match), false);
+
+      const visibleGroups = activeCreatorKey === 'all'
+        ? creatorGroups
+        : creatorGroups.filter((g) => g.key === activeCreatorKey);
+
+      container.innerHTML = '';
+
+      if (!visibleGroups.length) {
+        container.innerHTML = '<p class="empty-rail">Nenhum conteúdo VIP liberado ainda.</p>';
+        return;
+      }
+
+      let renderedCount = 0;
+
+      visibleGroups.forEach((g) => {
+        const vids = g.videos.filter(match);
+        const pics = g.photos.filter(match);
+        const creatorMatches = !q || g.name.toLowerCase().includes(q);
+
+        if (q && !vids.length && !pics.length && !creatorMatches) return;
+
+        const shelf = document.createElement('article');
+        shelf.className = 'creator-shelf';
+
+        const creatorHref = g.slug ? '/vip/' + encodeURIComponent(g.slug) : '/vitrine';
+        const statusText = `${g.active ? 'VIP ativo' : 'Avulso'} · ${g.videos.length} vídeo(s) · ${g.photos.length} foto(s)`;
+
+        shelf.innerHTML = `
+          <div class="creator-head">
+            <div class="creator-id">
+              <img class="creator-avatar" src="${esc(g.avatar || DEFAULT_AVATAR)}" alt="${esc(g.name)}" />
+              <div style="min-width:0;">
+                <h2 class="creator-name">${esc(g.name)}</h2>
+                <p class="creator-sub">${esc(statusText)}</p>
+              </div>
+            </div>
+            <a href="${esc(creatorHref)}" class="btn-mini">Abrir clube</a>
+          </div>
+        `;
+
+        if (activeSection !== 'photo') {
+          const secV = document.createElement('div');
+          secV.className = 'row-section';
+          secV.innerHTML = `<h3 class="row-title">Vídeos (${vids.length})</h3>`;
+          secV.appendChild(buildRail(vids, true));
+          shelf.appendChild(secV);
+        }
+
+        if (activeSection !== 'video') {
+          const secF = document.createElement('div');
+          secF.className = 'row-section';
+          secF.innerHTML = `<h3 class="row-title">Fotos exclusivas (${pics.length})</h3>`;
+          secF.appendChild(buildRail(pics, false));
+          shelf.appendChild(secF);
+        }
+
+        container.appendChild(shelf);
+        renderedCount += 1;
+      });
+
+      if (!renderedCount) {
+        container.innerHTML = '<p class="empty-rail">Nada encontrado para essa busca.</p>';
+      }
     }
 
     async function carregar() {
@@ -804,40 +1047,47 @@
       const unlocks = data.unlocks || [];
       const vipMedia = data.vipMedia || [];
 
-      videoItems = [];
-      photoItems = [];
+      const map = new Map();
 
+      subs.forEach((s) => {
+        const group = ensureCreatorGroup(map, s);
+        const isActive = s.status === 'active' || !s.expires_at || new Date(s.expires_at) > new Date();
+        if (isActive) group.active = true;
+      });
+
+      const seenMedia = new Set();
       const pushMediaItem = (raw) => {
+        const group = ensureCreatorGroup(map, raw);
         const vid = isVideoItem(raw);
         const src = raw.media_url || raw.video_url || raw.photo_url || '';
+        const dedupeKey = `${group.key}|${vid ? 'v' : 'p'}|${src || raw.id || raw.caption || ''}`;
+        if (seenMedia.has(dedupeKey)) return;
+        seenMedia.add(dedupeKey);
+
         const mapped = {
           kind: vid ? 'video' : 'photo',
-          title: raw.caption || raw.item_title || raw.creator_name || (vid ? 'Vídeo VIP' : 'Foto VIP'),
-          creator: raw.creator_name || '',
-          creator_slug: raw.creator_slug || '',
-          thumb: raw.thumb_url || raw.preview_url || raw.creator_avatar || 'https://placehold.co/300x450/141416/a1a1aa?text=VIP',
+          title: raw.caption || raw.item_title || group.name || (vid ? 'Vídeo VIP' : 'Foto VIP'),
+          creator: group.name,
+          creator_slug: group.slug,
+          thumb: raw.thumb_url || raw.preview_url || group.avatar || DEFAULT_THUMB,
           media_url: src,
           photos: Array.isArray(raw.photos) && raw.photos.length ? raw.photos : (src ? [src] : []),
           badge: !vid && raw.photo_count ? `${raw.photo_count} fotos` : '',
         };
-        if (vid) videoItems.push(mapped);
-        else photoItems.push(mapped);
+
+        if (vid) group.videos.push(mapped);
+        else group.photos.push(mapped);
       };
 
       vipMedia.forEach(pushMediaItem);
       unlocks.forEach(pushMediaItem);
 
-      const hero = subs.find((s) => s.status === 'active' || !s.expires_at || new Date(s.expires_at) > new Date()) || subs[0];
-      if (hero && hero.creator_slug) {
-        const creatorHref = '/vip/' + encodeURIComponent(hero.creator_slug);
-        document.getElementById('heroTitle').innerText = hero.creator_name || 'Seu Catálogo VIP';
-        document.getElementById('heroMeta').innerText = `${hero.creator_city || 'Clube VIP'} · Vídeo · Galeria de fotos exclusivo`;
-        document.getElementById('heroPrimaryBtn').dataset.href = creatorHref;
-        document.getElementById('heroCreatorLink').href = creatorHref;
-        if (hero.creator_avatar) document.getElementById('heroImg').src = hero.creator_avatar;
-      }
+      creatorGroups = Array.from(map.values()).sort(
+        (a, b) => Number(b.active) - Number(a.active) || (b.videos.length + b.photos.length) - (a.videos.length + a.photos.length)
+      );
 
-      featuredItem = videoItems[0] || photoItems[0] || null;
+      renderCreatorChips();
+      atualizarHero();
       renderizar();
     }
 
