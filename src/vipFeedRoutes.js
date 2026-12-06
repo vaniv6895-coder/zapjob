@@ -228,6 +228,7 @@ export async function ensureVipTables() {
       nickname VARCHAR(80),
       full_name VARCHAR(120),
       contact_identifier VARCHAR(140),
+      password_hash TEXT,
       device_hash VARCHAR(128),
       created_at TIMESTAMP DEFAULT NOW(),
       updated_at TIMESTAMP DEFAULT NOW()
@@ -236,8 +237,15 @@ export async function ensureVipTables() {
     ALTER TABLE vip_fans ADD COLUMN IF NOT EXISTS nickname VARCHAR(80);
     ALTER TABLE vip_fans ADD COLUMN IF NOT EXISTS full_name VARCHAR(120);
     ALTER TABLE vip_fans ADD COLUMN IF NOT EXISTS contact_identifier VARCHAR(140);
+    ALTER TABLE vip_fans ADD COLUMN IF NOT EXISTS password_hash TEXT;
     ALTER TABLE vip_fans ADD COLUMN IF NOT EXISTS device_hash VARCHAR(128);
     ALTER TABLE vip_fans ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW();
+
+    ALTER TABLE vip_subscriptions ADD COLUMN IF NOT EXISTS fan_account_id INT REFERENCES vip_fans(id);
+    ALTER TABLE vip_subscriptions ADD COLUMN IF NOT EXISTS payer_email VARCHAR(160);
+    ALTER TABLE ppv_unlocks ADD COLUMN IF NOT EXISTS fan_account_id INT REFERENCES vip_fans(id);
+    ALTER TABLE ppv_unlocks ADD COLUMN IF NOT EXISTS payer_email VARCHAR(160);
+    ALTER TABLE ppv_unlocks ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMP;
 
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS vip_plans JSONB;
     ALTER TABLE creator_accounts ADD COLUMN IF NOT EXISTS cover_video_url TEXT;
@@ -271,6 +279,199 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
 
     const taken = await isStageNameTaken(stageName, excludeId);
     return reply.send({ ok: true, available: !taken });
+  });
+
+function hashFanPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyFanPassword(password, storedHash) {
+  if (!storedHash || !String(storedHash).includes(':')) return false;
+  const [salt, keyHex] = String(storedHash).split(':');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  const bufA = Buffer.from(keyHex, 'hex');
+  const bufB = Buffer.from(derived, 'hex');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+async function attachDevicePurchasesToFan(fanId, fanCode, fanNickname, contact, deviceHash) {
+  if (!fanId) return;
+  const cleanDev = sanitizePlainText(deviceHash, 128);
+  const cleanCode = sanitizePlainText(fanCode, 40).toUpperCase() || null;
+  const cleanNick = sanitizePlainText(fanNickname, 60) || null;
+  const cleanContact = sanitizePlainText(contact, 140) || null;
+
+  if (cleanDev) {
+    await pool.query(
+      `UPDATE vip_subscriptions
+       SET fan_account_id = COALESCE(fan_account_id, $1),
+           fan_code = COALESCE(NULLIF(TRIM(fan_code), ''), $2),
+           fan_nickname = COALESCE(NULLIF(TRIM(fan_nickname), ''), $3),
+           payer_email = COALESCE(NULLIF(TRIM(payer_email), ''), $4)
+       WHERE device_hash = $5 AND (fan_account_id IS NULL OR fan_account_id = $1)`,
+      [fanId, cleanCode, cleanNick, cleanContact, cleanDev]
+    ).catch(() => {});
+
+    await pool.query(
+      `UPDATE ppv_unlocks
+       SET fan_account_id = COALESCE(fan_account_id, $1),
+           fan_code = COALESCE(NULLIF(TRIM(fan_code), ''), $2),
+           fan_nickname = COALESCE(NULLIF(TRIM(fan_nickname), ''), $3),
+           payer_email = COALESCE(NULLIF(TRIM(payer_email), ''), $4)
+       WHERE device_hash = $5 AND (fan_account_id IS NULL OR fan_account_id = $1)`,
+      [fanId, cleanCode, cleanNick, cleanContact, cleanDev]
+    ).catch(() => {});
+  }
+
+  if (cleanCode) {
+    await pool.query(
+      `UPDATE vip_subscriptions
+       SET fan_account_id = COALESCE(fan_account_id, $1)
+       WHERE UPPER(TRIM(COALESCE(fan_code, ''))) = $2`,
+      [fanId, cleanCode]
+    ).catch(() => {});
+
+    await pool.query(
+      `UPDATE ppv_unlocks
+       SET fan_account_id = COALESCE(fan_account_id, $1)
+       WHERE UPPER(TRIM(COALESCE(fan_code, ''))) = $2`,
+      [fanId, cleanCode]
+    ).catch(() => {});
+  }
+}
+
+function sanitizeFanResponse(row) {
+  if (!row) return null;
+  const { password_hash, ...safe } = row;
+  const nick = sanitizePlainText(safe.nickname || safe.full_name, 60);
+  return {
+    ...safe,
+    nickname: nick,
+    full_name: safe.full_name || nick,
+  };
+}
+
+  app.post('/api/vip/fan-register', async (req, reply) => {
+    try {
+      await ensureVipTables();
+      const { fullName, contact, password, deviceHash } = req.body || {};
+      const cleanContact = sanitizePlainText(contact, 140).toLowerCase();
+      const rawPass = String(password || '').trim();
+      const cleanDev = sanitizePlainText(deviceHash, 128);
+      const cleanName = sanitizePlainText(fullName, 120) || (cleanContact ? cleanContact.split('@')[0] : 'Assinante VIP');
+
+      if (!cleanContact || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanContact)) {
+        return reply.status(400).send({ ok: false, error: 'Informe um e-mail válido.' });
+      }
+      if (rawPass.length < 4) {
+        return reply.status(400).send({ ok: false, error: 'A senha deve ter pelo menos 4 caracteres.' });
+      }
+      if (await isImpersonatingCreator(cleanContact) || await isImpersonatingCreator(cleanName)) {
+        return reply.status(403).send({
+          ok: false,
+          error: 'Este nome ou e-mail pertence a uma criadora e não pode ser usado por assinantes.',
+        });
+      }
+
+      const existing = await pool.query(
+        `SELECT * FROM vip_fans WHERE LOWER(TRIM(COALESCE(contact_identifier, ''))) = $1 LIMIT 1`,
+        [cleanContact]
+      );
+
+      if (existing.rows[0]) {
+        const cur = existing.rows[0];
+        if (cur.password_hash) {
+          return reply.status(409).send({
+            ok: false,
+            error: 'Este e-mail já possui conta. Troque para a aba "Já Tenho Conta" para entrar.',
+          });
+        }
+
+        const updated = await pool.query(
+          `UPDATE vip_fans
+           SET password_hash = $2,
+               full_name = COALESCE(NULLIF(TRIM(full_name), ''), $3),
+               device_hash = COALESCE($4, device_hash),
+               updated_at = NOW()
+           WHERE id = $1
+           RETURNING *`,
+          [cur.id, hashFanPassword(rawPass), cleanName, cleanDev || null]
+        );
+        const fan = updated.rows[0];
+        await attachDevicePurchasesToFan(fan.id, fan.fan_code, fan.nickname || fan.full_name, cleanContact, cleanDev);
+        return reply.send({ ok: true, fan: sanitizeFanResponse(fan) });
+      }
+
+      let fanCode = 'FAN-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+      const codeExists = await pool.query(`SELECT 1 FROM vip_fans WHERE fan_code = $1 LIMIT 1`, [fanCode]);
+      if (codeExists.rows[0]) {
+        fanCode = 'FAN-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+      }
+
+      const inserted = await pool.query(
+        `INSERT INTO vip_fans (fan_code, nickname, full_name, contact_identifier, password_hash, device_hash)
+         VALUES ($1, NULL, $2, $3, $4, $5)
+         RETURNING *`,
+        [fanCode, cleanName, cleanContact, hashFanPassword(rawPass), cleanDev || null]
+      );
+      const fan = inserted.rows[0];
+      await attachDevicePurchasesToFan(fan.id, fan.fan_code, fan.full_name, cleanContact, cleanDev);
+      return reply.send({ ok: true, fan: sanitizeFanResponse(fan) });
+    } catch (err) {
+      app.log.error(err, '[VIP] Erro ao registrar conta de fã');
+      return reply.status(500).send({ ok: false, error: 'Erro ao criar conta de cliente.' });
+    }
+  });
+
+  app.post('/api/vip/fan-login', async (req, reply) => {
+    try {
+      await ensureVipTables();
+      const { contact, password, deviceHash } = req.body || {};
+      const cleanContact = sanitizePlainText(contact, 140).toLowerCase();
+      const rawPass = String(password || '').trim();
+      const cleanDev = sanitizePlainText(deviceHash, 128);
+
+      if (!cleanContact || !rawPass) {
+        return reply.status(400).send({ ok: false, error: 'Informe e-mail e senha.' });
+      }
+
+      const res = await pool.query(
+        `SELECT * FROM vip_fans WHERE LOWER(TRIM(COALESCE(contact_identifier, ''))) = $1 LIMIT 1`,
+        [cleanContact]
+      );
+      const fan = res.rows[0];
+      if (!fan || !verifyFanPassword(rawPass, fan.password_hash)) {
+        return reply.status(401).send({ ok: false, error: 'E-mail ou senha incorretos.' });
+      }
+
+      let activeFan = fan;
+      if (cleanDev) {
+        const upd = await pool.query(
+          `UPDATE vip_fans
+           SET device_hash = $2, updated_at = NOW()
+           WHERE id = $1
+           RETURNING *`,
+          [fan.id, cleanDev]
+        );
+        if (upd.rows[0]) activeFan = upd.rows[0];
+      }
+
+      await attachDevicePurchasesToFan(
+        activeFan.id,
+        activeFan.fan_code,
+        activeFan.nickname || activeFan.full_name,
+        activeFan.contact_identifier,
+        cleanDev || activeFan.device_hash
+      );
+
+      return reply.send({ ok: true, fan: sanitizeFanResponse(activeFan) });
+    } catch (err) {
+      app.log.error(err, '[VIP] Erro ao autenticar conta de fã');
+      return reply.status(500).send({ ok: false, error: 'Erro ao entrar na conta.' });
+    }
   });
 
   app.post('/api/vip/fan-nickname', async (req, reply) => {
@@ -322,7 +523,8 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
           [current.id, cleanNick, cleanContact || null, cleanDev || null]
         );
         const fan = updated.rows[0];
-        return reply.send({ ok: true, fan: { ...fan, nickname: fan.nickname || cleanNick, full_name: fan.full_name || cleanNick } });
+        await attachDevicePurchasesToFan(fan.id, fan.fan_code, cleanNick, fan.contact_identifier || cleanContact, cleanDev || fan.device_hash);
+        return reply.send({ ok: true, fan: sanitizeFanResponse({ ...fan, nickname: fan.nickname || cleanNick, full_name: fan.full_name || cleanNick }) });
       }
 
       const inserted = await pool.query(
@@ -331,7 +533,9 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
          RETURNING *`,
         [codeToUse, cleanNick, cleanContact || null, cleanDev || null]
       );
-      return reply.send({ ok: true, fan: inserted.rows[0] });
+      const createdFan = inserted.rows[0];
+      await attachDevicePurchasesToFan(createdFan.id, createdFan.fan_code, cleanNick, cleanContact, cleanDev);
+      return reply.send({ ok: true, fan: sanitizeFanResponse(createdFan) });
     } catch (err) {
       app.log.error(err, '[VIP] Erro ao salvar apelido do fã');
       return reply.status(500).send({ ok: false, error: 'Erro ao salvar apelido.' });
@@ -835,15 +1039,26 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       const days = planDaysFromKey(planKey);
       const itemTitle = `Assinatura VIP (${planKey}) - ${creator.stage_name}`;
 
+      const cleanFanCode = sanitizePlainText(fanCode, 40).toUpperCase() || null;
+      const fanLookup = cleanFanCode
+        ? await pool.query(`SELECT id, contact_identifier, nickname, full_name FROM vip_fans WHERE fan_code = $1 LIMIT 1`, [cleanFanCode]).catch(() => ({ rows: [] }))
+        : await pool.query(`SELECT id, contact_identifier, nickname, full_name FROM vip_fans WHERE device_hash = $1 ORDER BY id DESC LIMIT 1`, [cleanDev]).catch(() => ({ rows: [] }));
+      const matchedFan = fanLookup.rows[0] || null;
+      const resolvedFanCode = cleanFanCode || (matchedFan ? 'FAN-' + cleanDev.slice(0, 6).toUpperCase() : null);
+      const resolvedFanNick = sanitizePlainText(fanNickname, 60) || sanitizePlainText(matchedFan?.nickname || matchedFan?.full_name, 60) || 'Cliente VIP';
+      const resolvedPayerEmail = sanitizePlainText(matchedFan?.contact_identifier, 160) || null;
+
       const ins = await pool.query(
-        `INSERT INTO vip_subscriptions (creator_id, buyer_identifier, fan_code, fan_nickname, item_title, device_hash, price, paid, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, NOW() + ($8 || ' days')::INTERVAL)
+        `INSERT INTO vip_subscriptions (creator_id, buyer_identifier, fan_account_id, fan_code, fan_nickname, payer_email, item_title, device_hash, price, paid, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, NOW() + ($10 || ' days')::INTERVAL)
          RETURNING id`,
         [
           creator.id,
           sanitizePlainText(buyerIdentifier, 120) || 'Cliente VIP',
-          sanitizePlainText(fanCode, 40) || null,
-          sanitizePlainText(fanNickname, 60) || 'Cliente VIP',
+          matchedFan?.id || null,
+          resolvedFanCode,
+          resolvedFanNick,
+          resolvedPayerEmail,
           itemTitle,
           cleanDev,
           finalPrice,
@@ -910,15 +1125,26 @@ export function registerVipFeedRoutes(app, requireCreatorAuth) {
       const finalPrice = Number.isFinite(rawPrice) && rawPrice > 0 ? Number(rawPrice.toFixed(2)) : 19.90;
       const itemTitle = sanitizePlainText(post?.caption, 140) || `Conteúdo Avulso VIP #${Number(postId)}`;
 
+      const cleanPpvFanCode = sanitizePlainText(fanCode, 40).toUpperCase() || null;
+      const ppvFanLookup = cleanPpvFanCode
+        ? await pool.query(`SELECT id, contact_identifier, nickname, full_name FROM vip_fans WHERE fan_code = $1 LIMIT 1`, [cleanPpvFanCode]).catch(() => ({ rows: [] }))
+        : await pool.query(`SELECT id, contact_identifier, nickname, full_name FROM vip_fans WHERE device_hash = $1 ORDER BY id DESC LIMIT 1`, [cleanDev]).catch(() => ({ rows: [] }));
+      const matchedPpvFan = ppvFanLookup.rows[0] || null;
+      const resolvedPpvFanCode = cleanPpvFanCode || (matchedPpvFan ? 'FAN-' + cleanDev.slice(0, 6).toUpperCase() : null);
+      const resolvedPpvFanNick = sanitizePlainText(fanNickname, 60) || sanitizePlainText(matchedPpvFan?.nickname || matchedPpvFan?.full_name, 60) || 'Cliente VIP';
+      const resolvedPpvEmail = sanitizePlainText(matchedPpvFan?.contact_identifier, 160) || null;
+
       const ins = await pool.query(
-        `INSERT INTO ppv_unlocks (post_id, buyer_identifier, fan_code, fan_nickname, item_title, device_hash, price, paid, views_used, max_views)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, 0, 1)
+        `INSERT INTO ppv_unlocks (post_id, buyer_identifier, fan_account_id, fan_code, fan_nickname, payer_email, item_title, device_hash, price, paid, views_used, max_views)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, 0, 1)
          RETURNING id`,
         [
           Number(postId),
           sanitizePlainText(buyerIdentifier, 120) || 'Cliente VIP',
-          sanitizePlainText(fanCode, 40) || null,
-          sanitizePlainText(fanNickname, 60) || 'Cliente VIP',
+          matchedPpvFan?.id || null,
+          resolvedPpvFanCode,
+          resolvedPpvFanNick,
+          resolvedPpvEmail,
           itemTitle,
           cleanDev,
           finalPrice,
