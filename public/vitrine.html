@@ -1631,12 +1631,15 @@
     function isEscortProfile(p) {
       const pType = String(p?.profile_type || '').trim().toLowerCase();
       const loc = String(p?.has_location || '').trim().toLowerCase();
-      if (pType === 'conteudo') return false;
+
       if (pType === 'acompanhante') return true;
+      if (pType === 'conteudo') return false;
+
       if (loc === 'apenas virtual / vip' || loc === 'apenas virtual' || loc === 'vip') {
         return false;
       }
-      return Boolean(loc) || Boolean(String(p?.city || '').trim());
+
+      return Boolean(loc) || Boolean(String(p?.city || '').trim()) || Number(p?.hourly_rate || 0) > 0;
     }
 
     function formatEscortLocation(p) {
@@ -1646,7 +1649,7 @@
       const state = String(p?.state || '').trim();
       const cityState = city && state ? `${city} - ${state}` : (city || state);
       if (hood && cityState) return `${hood} • ${cityState}`;
-      return hood || cityState;
+      return hood || cityState || 'Atendimento Presencial';
     }
 
     function atualizarTituloVitrine() {
