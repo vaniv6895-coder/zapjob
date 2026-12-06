@@ -438,7 +438,7 @@
         <input id="r-email" type="email" placeholder="seu@email.com" />
         <label>Senha</label>
         <input id="r-pass" type="password" placeholder="Crie uma senha forte" />
-        <div style="display:flex;gap:10px">
+        <div id="r-location-row" style="display:flex;gap:10px" hidden>
           <div style="flex:2"><label>Cidade</label><input id="r-city" placeholder="Ex: Cuiabá" /></div>
           <div style="flex:1"><label>UF</label><input id="r-state" placeholder="MT" maxlength="2" /></div>
         </div>
@@ -654,6 +654,31 @@
       if (regTypeSel) regTypeSel.value = preselectedTipo;
     }
 
+    function syncRegisterLocationFields() {
+      const typeEl = document.getElementById('r-type');
+      const rowEl = document.getElementById('r-location-row');
+      const cityEl = document.getElementById('r-city');
+      const stateEl = document.getElementById('r-state');
+      if (!typeEl || !rowEl || !cityEl || !stateEl) return;
+
+      const isEscort = typeEl.value === 'acompanhante';
+      rowEl.hidden = !isEscort;
+      rowEl.style.display = isEscort ? 'flex' : 'none';
+      cityEl.required = isEscort;
+      stateEl.required = isEscort;
+
+      if (!isEscort) {
+        cityEl.value = '';
+        stateEl.value = '';
+      }
+    }
+
+    const regTypeSelect = document.getElementById('r-type');
+    if (regTypeSelect) {
+      regTypeSelect.addEventListener('change', syncRegisterLocationFields);
+    }
+    syncRegisterLocationFields();
+
     function notifyUpload(msg, duration = 3200) {
       const toast = document.getElementById('studioToast');
       if (!toast) return;
@@ -749,6 +774,7 @@
       document.getElementById('t-reg').classList.toggle('active', mode === 'reg');
       document.getElementById('login-form').style.display = mode === 'login' ? 'block' : 'none';
       document.getElementById('reg-form').style.display = mode === 'reg' ? 'block' : 'none';
+      if (mode === 'reg') syncRegisterLocationFields();
     }
 
     async function doLogin() {
@@ -765,17 +791,18 @@
 
     async function doRegister() {
       const profileType = document.getElementById('r-type')?.value || 'conteudo';
+      const isEscort = profileType === 'acompanhante';
       const res = await fetch('/api/portal/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           profileType,
-          isEscort: profileType === 'acompanhante',
+          isEscort,
           stageName: document.getElementById('r-name').value,
           email: document.getElementById('r-email').value,
           password: document.getElementById('r-pass').value,
-          city: document.getElementById('r-city').value,
-          state: document.getElementById('r-state').value,
+          city: isEscort ? document.getElementById('r-city').value.trim() : '',
+          state: isEscort ? document.getElementById('r-state').value.trim().toUpperCase() : '',
           whatsapp: document.getElementById('r-wa').value,
           bio: document.getElementById('r-bio').value,
         }),
@@ -830,7 +857,14 @@
       document.getElementById('kpi-rate').innerText = conv + '%';
 
       document.getElementById('lp-name-display').innerText = creator.stage_name || 'Seu Nome Artístico';
-      document.getElementById('lp-city-display').innerText = '📍 ' + (creator.city || 'Sua Cidade') + ' - ' + currentStateUF;
+      const lpCityEl = document.getElementById('lp-city-display');
+      if (isEscort && (creator.city || creator.state)) {
+        lpCityEl.style.display = 'block';
+        lpCityEl.innerText = '📍 ' + [creator.city, creator.state].filter(Boolean).join(' - ');
+      } else {
+        lpCityEl.style.display = 'none';
+        lpCityEl.innerText = '';
+      }
       document.getElementById('lp-bio-display').innerText = creator.bio || 'Atendimento exclusivo com total discrição e segurança.';
       document.getElementById('lp-price-display').innerText = creator.hourly_rate ? 'R$ ' + Number(creator.hourly_rate).toFixed(0) : 'Consultar';
       document.getElementById('lp-vip-btn-label').innerText = '🔥 Ver Conteúdos';

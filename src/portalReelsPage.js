@@ -4,7 +4,7 @@ export function registerPortalReelsRoute(app) {
   app.get('/reels', async (req, reply) => {
     const startSlug = req.query.modelo ? String(req.query.modelo) : null;
 
-    // Busca vídeos publicados apenas por modelos ativas e verificadas com vídeo
+    // Busca vídeos de perfis ativos e verificados (acompanhantes com vídeo de verificação ou criadoras de conteúdo)
     const { rows } = await pool.query(`
       SELECT 
         m.id AS media_id,
@@ -24,7 +24,11 @@ export function registerPortalReelsRoute(app) {
         AND m.visibility IN ('public', 'preview')
         AND c.active = TRUE
         AND c.verified = TRUE
-        AND COALESCE(TRIM(c.verification_video_url), '') <> ''
+        AND (
+          COALESCE(TRIM(c.verification_video_url), '') <> ''
+          OR COALESCE(c.profile_type, 'conteudo') = 'conteudo'
+          OR LOWER(COALESCE(c.has_location, '')) IN ('apenas virtual / vip', 'apenas virtual', 'vip')
+        )
       ORDER BY m.created_at DESC
       LIMIT 40
     `);
@@ -141,7 +145,7 @@ export function registerPortalReelsRoute(app) {
               @${r.slug}
               <span class="verified-dot">✓</span>
             </a>
-            <span class="city-pill">📍 ${r.city} - ${r.state}</span>
+            ${r.city || r.state ? `<span class="city-pill">📍 ${[r.city, r.state].filter(Boolean).join(' - ')}</span>` : ''}
           </div>
           <p class="reel-caption">${r.caption || r.bio || 'Conteúdo exclusivo e atendimento VIP.'}</p>
           <div class="reel-cta-row">
