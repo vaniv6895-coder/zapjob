@@ -1857,6 +1857,9 @@
       const ratesPanel = document.getElementById('ratesPanel');
       if (ratesPanel) ratesPanel.style.display = hasEscort ? 'block' : 'none';
 
+      const qPanel = document.getElementById('questionsModerationPanel');
+      if (qPanel) qPanel.style.display = hasEscort ? 'block' : 'none';
+
       const titleEl = document.getElementById('verifyPanelTitle');
       const descEl = document.getElementById('verifyPanelDesc');
       const tipEl = document.getElementById('verifyTipBox');
@@ -2814,6 +2817,7 @@
 
         await carregarDesafioVerificacao(verifyToken);
         carregarAvaliacoesRecebidas();
+        carregarPerguntasRecebidas();
         carregarGaleria();
       } catch (err) {
         console.error('Erro ao carregar dados:', err);
