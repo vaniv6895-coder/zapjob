@@ -40,7 +40,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Vídeo de Fundo + Camada de Contraste */
     .bg-video-layer {
       position: fixed;
       inset: 0;
@@ -61,7 +60,6 @@
       background: radial-gradient(circle at 50% 15%, rgba(12, 12, 18, 0.28), rgba(9, 9, 11, 0.84) 78%);
     }
 
-    /* Navbar em Vidro Real */
     .navbar {
       background: rgba(12, 12, 18, 0.62);
       backdrop-filter: blur(18px) saturate(150%);
@@ -128,7 +126,6 @@
       white-space: nowrap;
     }
 
-    /* Capa Full Width */
     .cover-banner {
       max-width: 1040px;
       margin: 14px auto 0;
@@ -157,14 +154,12 @@
       background: linear-gradient(180deg, rgba(9, 9, 11, 0.12) 0%, rgba(9, 9, 11, 0.78) 100%);
     }
 
-    /* Container Central */
     .container {
       max-width: 1040px;
       margin: 0 auto;
       padding: 0 16px;
     }
 
-    /* Topo do Perfil */
     .top-profile-grid {
       display: flex;
       flex-direction: column;
@@ -257,7 +252,6 @@
       flex-wrap: wrap;
     }
 
-    /* Card de Avaliações no Topo Direito */
     .reviews-mini-card {
       background: var(--glass-card);
       backdrop-filter: blur(16px) saturate(145%);
@@ -311,7 +305,6 @@
     }
     .btn-read-reviews:hover { background: rgba(255, 255, 255, 0.18); }
 
-    /* Grid 2 Colunas: Valores e Localização */
     .info-cards-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -361,7 +354,6 @@
       line-height: 1.5;
     }
 
-    /* Barra de Áudio com Ondas */
     .audio-wave-bar {
       margin-top: 16px;
       background: var(--glass-card);
@@ -418,7 +410,6 @@
       color: var(--text-secondary);
     }
 
-    /* Botões Principais Lado a Lado + Ícones de Contato */
     .cta-buttons-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -511,7 +502,6 @@
     }
     .btn-share-icon:hover { background: rgba(255, 255, 255, 0.14); }
 
-    /* Abas de Navegação do Perfil */
     .profile-tabs {
       display: flex;
       background: var(--glass-card);
@@ -542,7 +532,6 @@
       box-shadow: 0 4px 14px rgba(225, 29, 72, 0.3);
     }
 
-    /* Título de Seção */
     .sec-heading {
       display: flex;
       align-items: center;
@@ -554,7 +543,6 @@
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
     }
 
-    /* Grade da Galeria 3 Colunas */
     .gallery-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -593,7 +581,6 @@
       border-radius: 99px;
     }
 
-    /* Bloco de Vídeo / Foto de Verificação */
     .verification-section {
       margin: 34px auto;
       max-width: 400px;
@@ -676,7 +663,6 @@
       line-height: 1.5;
     }
 
-    /* Grid 2x2 Sobre Mim */
     .about-grid-2x2 {
       display: grid;
       grid-template-columns: 1fr;
@@ -740,7 +726,6 @@
       margin-left: 6px;
     }
 
-    /* Seção de Avaliações */
     .reviews-section {
       margin-top: 28px;
       background: var(--glass-card);
@@ -769,22 +754,6 @@
       font-size: 12.5px;
       line-height: 1.45;
       opacity: 0.95;
-    }
-    .reviews-metrics-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      text-align: center;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .rm-item strong { color: #fff; font-size: 13px; }
-    .rm-item span {
-      display: block;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 4px;
-      line-height: 1.3;
     }
     .reviews-score-overview {
       display: grid;
@@ -954,7 +923,6 @@
       font-weight: 600;
     }
 
-    /* Mapa, Comodidades/Vantagens, Outros Perfis e Bairros da Cidade */
     .local-section-box {
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -1039,103 +1007,7 @@
       font-weight: 700;
       text-decoration: none;
     }
-    .nearby-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-    @media(min-width:640px){
-      .nearby-cards-grid { grid-template-columns: repeat(4, 1fr); }
-    }
-    .nearby-card {
-      display: flex;
-      flex-direction: column;
-      text-decoration: none;
-      color: #fff;
-      background: rgba(12, 12, 18, 0.72);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      transition: transform 0.18s, border-color 0.18s;
-    }
-    .nearby-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-strong);
-    }
-    .nearby-card img {
-      width: 100%;
-      aspect-ratio: 3/4;
-      object-fit: cover;
-      display: block;
-    }
-    .nearby-card-body {
-      padding: 10px;
-    }
-    .nearby-card-body strong {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .nearby-card-body span {
-      display: block;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .nearby-card-price {
-      color: #34d399 !important;
-      font-weight: 700;
-      margin-top: 4px !important;
-    }
-    .hoods-list-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .hoods-list-wrap.collapsed .hood-pill-item.extra {
-      display: none;
-    }
-    .hood-pill-item {
-      text-decoration: none;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 99px;
-      transition: all 0.15s;
-    }
-    .hood-pill-item:hover {
-      border-color: var(--accent);
-      color: #fda4af;
-      background: var(--accent-soft);
-    }
-    .hood-pill-item small {
-      color: var(--text-muted);
-      margin-left: 3px;
-    }
-    .btn-all-hoods {
-      margin-top: 12px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      color: #fff;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-    }
 
-    /* Barra Fixa Mobile */
     .mobile-bottom-bar {
       position: fixed;
       bottom: 0;
@@ -1151,7 +1023,6 @@
     }
     @media(min-width:768px){ .mobile-bottom-bar { display: none; } }
 
-    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -1185,13 +1056,11 @@
 </head>
 <body>
 
-  <!-- Vídeo de Fundo + Camada de Contraste -->
   <video class="bg-video-layer" autoplay muted loop playsinline preload="auto">
     <source src="/video%20de%20fundo.mp4" type="video/mp4" />
   </video>
   <div class="bg-video-scrim"></div>
 
-  <!-- Header -->
   <header class="navbar">
     <div class="navbar-inner">
       <a href="/vitrine" class="back-btn">← Voltar</a>
@@ -1202,7 +1071,6 @@
     </div>
   </header>
 
-  <!-- Capa Full Width -->
   <div class="cover-banner">
     <div class="cover-frame">
       <img src="{{COVER_URL}}" alt="Capa de {{STAGE_NAME}}" />
@@ -1211,7 +1079,6 @@
   </div>
 
   <div class="container">
-    <!-- Cabeçalho do Perfil -->
     <div class="top-profile-grid">
       <div class="identity-left">
         <div class="avatar-wrapper">
@@ -1230,20 +1097,18 @@
         </div>
       </div>
 
-      <!-- Mini Card de Avaliações -->
       <div class="reviews-mini-card">
         <div class="reviews-mini-top">
           <span>Avaliações recentes</span>
-          <span style="color:#facc15">★ 4.9 (<span class="rev-count-label">9</span>)</span>
+          <span style="color:#facc15">★ <span class="rev-avg-label">—</span> (<span class="rev-count-label">0</span>)</span>
         </div>
         <div class="reviews-mini-row">
-          <div class="review-snippet">★ 5.0 Atendimento impecável e muito atenciosa...</div>
+          <div class="review-snippet">Nenhuma avaliação aprovada ainda.</div>
           <button class="btn-read-reviews" onclick="scrollToSection('sec-avaliacoes')">Ler avaliações</button>
         </div>
       </div>
     </div>
 
-    <!-- Caixas de Valores e Localização -->
     <div class="info-cards-grid">
       <div class="outline-card" onclick="openValoresModal()" style="cursor:pointer;" title="Clique para ver todos os valores">
         <div class="outline-card-header">💲 Valores <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Ver tabela ▾</span></div>
@@ -1258,10 +1123,8 @@
       </div>
     </div>
 
-    <!-- Barra de Áudio com Ondas -->
     {{AUDIO_INJECTION}}
 
-    <!-- Botões Principais: WhatsApp + Gmail + Telegram + Clube VIP -->
     <div class="cta-buttons-grid">
       <a id="btnContactWhatsapp" href="/r/wa/{{SLUG}}" target="_blank" class="btn-cta-wa">
         <img src="/zap.png" alt="WhatsApp" class="contact-icon-img" />
@@ -1284,14 +1147,12 @@
       </button>
     </div>
 
-    <!-- Abas -->
     <div class="profile-tabs">
       <button class="ptab active" onclick="scrollToSection('sec-galeria', this)">Fotos e vídeos ({{TOTAL_MEDIA}})</button>
       <button class="ptab" onclick="scrollToSection('sec-sobre', this)">Sobre mim</button>
-      <button class="ptab" onclick="scrollToSection('sec-avaliacoes', this)">Avaliações (<span class="rev-count-label">9</span>)</button>
+      <button class="ptab" onclick="scrollToSection('sec-avaliacoes', this)">Avaliações (<span class="rev-count-label">0</span>)</button>
     </div>
 
-    <!-- Seção Galeria -->
     <section id="sec-galeria">
       <div class="sec-heading">
         <span>📷 Galeria de fotos e vídeos</span>
@@ -1302,10 +1163,8 @@
       </div>
     </section>
 
-    <!-- Seção Mídia / Foto e Vídeo de Verificação -->
     {{VERIFICATION_SECTION}}
 
-    <!-- Seção Sobre Mim (Grid 2x2) -->
     <section id="sec-sobre">
       <div class="sec-heading">
         <span>👤 Sobre mim</span>
@@ -1344,7 +1203,6 @@
       </div>
     </section>
 
-    <!-- Mapa de Região Aproximada -->
     <section class="local-section-box" id="sec-mapa-regiao">
       <div class="local-box-header">
         <h3>🗺️ Região de atendimento</h3>
@@ -1357,7 +1215,6 @@
       </div>
     </section>
 
-    <!-- Comodidades e Vantagens -->
     <section class="local-section-box" id="sec-comodidades-vantagens" style="display:none;">
       <div class="local-box-header">
         <h3>✨ Comodidades e vantagens</h3>
@@ -1375,27 +1232,6 @@
       </div>
     </section>
 
-    <!-- Outros Perfis na Mesma Cidade -->
-    <section class="local-section-box" id="sec-outros-cidade" style="display:none;">
-      <div class="local-box-header">
-        <h3 id="otherCityHeading">📍 Outros perfis na cidade</h3>
-      </div>
-      <div class="nearby-cards-grid" id="otherCityCardsGrid"></div>
-    </section>
-
-    <!-- Bairros da Cidade -->
-    <section class="local-section-box" id="sec-bairros-cidade" style="display:none;">
-      <div class="local-box-header">
-        <h3 id="cityHoodsHeading">🏘️ Bairros na cidade</h3>
-      </div>
-      <div class="hoods-list-wrap collapsed" id="cityHoodsWrap"></div>
-      <button type="button" class="btn-all-hoods" id="btnShowAllHoods" style="display:none;"
-        onclick="document.getElementById('cityHoodsWrap').classList.remove('collapsed'); this.style.display='none';">
-        Ver todos os bairros
-      </button>
-    </section>
-
-    <!-- Seção Avaliações -->
     <section id="sec-avaliacoes" class="reviews-section">
       <div class="sec-heading" style="margin-top:0">
         <span>Avaliações de {{STAGE_NAME}}</span>
@@ -1406,59 +1242,44 @@
         <p>Toda avaliação é enviada primeiro para {{STAGE_NAME}} e só aparece aqui após a aprovação dela.</p>
       </div>
 
-      <div class="reviews-metrics-3">
-        <div class="rm-item">
-          <strong>🕒 Recente</strong>
-          <span>Última avaliação há 3 dias</span>
-        </div>
-        <div class="rm-item">
-          <strong>👁️ 5.769</strong>
-          <span>visualizações no perfil</span>
-        </div>
-        <div class="rm-item">
-          <strong>💬 100%</strong>
-          <span>avaliações revisadas</span>
-        </div>
-      </div>
-
       <div class="reviews-score-overview">
         <div>
-          <div class="big-score">4.9</div>
+          <div class="big-score rev-avg-label">—</div>
           <div style="color:#facc15;font-size:13px;">★★★★★</div>
         </div>
-        <div style="font-size:15px;font-weight:800;color:#fff;">
-          Muito satisfeito!
+        <div style="font-size:15px;font-weight:800;color:#fff;" id="revVerdictLabel">
+          Sem avaliações ainda
         </div>
         <div style="font-size:13px;font-weight:800;color:#fff;">
-          <span class="rev-count-label">9</span><br/>
-          <span style="font-weight:500;color:var(--text-muted);font-size:12px;">avaliações feitas</span>
+          <span class="rev-count-label">0</span><br/>
+          <span style="font-weight:500;color:var(--text-muted);font-size:12px;">aprovadas</span>
         </div>
       </div>
 
       <div class="star-bars-list">
         <div class="star-bar-line">
           <span>5 ★</span>
-          <div class="star-bar-track"><div class="star-bar-fill" style="width:90%"></div></div>
+          <div class="star-bar-track"><div class="star-bar-fill" id="star-bar-5" style="width:0%"></div></div>
           <span class="star-bar-label">Muito satisfeito</span>
         </div>
         <div class="star-bar-line">
           <span>4 ★</span>
-          <div class="star-bar-track"><div class="star-bar-fill" style="width:10%"></div></div>
+          <div class="star-bar-track"><div class="star-bar-fill" id="star-bar-4" style="width:0%"></div></div>
           <span class="star-bar-label">Satisfeito</span>
         </div>
         <div class="star-bar-line">
           <span>3 ★</span>
-          <div class="star-bar-track"><div class="star-bar-fill" style="width:0%"></div></div>
+          <div class="star-bar-track"><div class="star-bar-fill" id="star-bar-3" style="width:0%"></div></div>
           <span class="star-bar-label">Pouco satisfeito</span>
         </div>
         <div class="star-bar-line">
           <span>2 ★</span>
-          <div class="star-bar-track"><div class="star-bar-fill" style="width:0%"></div></div>
+          <div class="star-bar-track"><div class="star-bar-fill" id="star-bar-2" style="width:0%"></div></div>
           <span class="star-bar-label">Insatisfeito</span>
         </div>
         <div class="star-bar-line">
           <span>1 ★</span>
-          <div class="star-bar-track"><div class="star-bar-fill" style="width:0%"></div></div>
+          <div class="star-bar-track"><div class="star-bar-fill" id="star-bar-1" style="width:0%"></div></div>
           <span class="star-bar-label">Totalmente insatisfeito</span>
         </div>
       </div>
@@ -1492,12 +1313,10 @@
         <span>Avaliações (<span class="rev-count-label">0</span>)</span>
         <span style="font-size:12px;color:var(--text-muted);">⇅ Mais recentes</span>
       </div>
-      <div class="comments-list" id="comments-list">
-      </div>
+      <div class="comments-list" id="comments-list"></div>
     </section>
   </div>
 
-  <!-- Barra Fixa Mobile -->
   <div class="mobile-bottom-bar">
     <a href="/r/wa/{{SLUG}}" target="_blank" class="btn-cta-wa" style="flex:1;padding:12px 8px;font-size:13px;">
       <img src="/zap.png" alt="WhatsApp" class="contact-icon-img" />
@@ -1508,13 +1327,11 @@
     </a>
   </div>
 
-  <!-- Lightbox Tela Cheia -->
   <div id="lightbox" class="lightbox" onclick="if(event.target===this) closeLightbox()">
     <button class="lb-close" onclick="closeLightbox()">✕</button>
     <div id="lb-body" class="lb-body"></div>
   </div>
 
-  <!-- Modal de Valores Dinâmico -->
   <div id="valores-modal" style="position:fixed;inset:0;background:rgba(5,5,8,0.85);backdrop-filter:blur(10px);z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;">
     <div style="background:rgba(18,18,26,0.94);border:1px solid rgba(255,255,255,0.18);color:#f8fafc;border-radius:22px;padding:24px;max-width:440px;width:100%;box-shadow:0 24px 50px rgba(0,0,0,0.7);position:relative;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:12px;margin-bottom:12px;">
@@ -1667,76 +1484,6 @@
       }).addTo(map);
     }
 
-    async function loadCityProfilesAndNeighborhoods() {
-      if (!rawCity) return;
-      try {
-        const res = await fetch(`/api/portal/vitrine-data?city=${encodeURIComponent(rawCity)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const profiles = Array.isArray(data.profiles) ? data.profiles : [];
-        const others = profiles.filter(p => p.slug && p.slug !== profileSlug).slice(0, 4);
-
-        if (others.length > 0) {
-          const box = document.getElementById('sec-outros-cidade');
-          const heading = document.getElementById('otherCityHeading');
-          const grid = document.getElementById('otherCityCardsGrid');
-          if (heading) heading.textContent = `📍 Outros perfis em ${rawCity}`;
-          if (grid) {
-            grid.innerHTML = others.map(p => {
-              const imgUrl = escapeHtml(p.cover_url || p.avatar_url || 'https://placehold.co/300x400/121218/a1a1aa?text=VelvetVIP');
-              const name = escapeHtml(p.stage_name || 'Perfil');
-              const hood = escapeHtml(p.neighborhood || rawCity);
-              const href = `/acompanhante/${encodeURIComponent(p.slug)}`;
-              const rateNum = Number(p.hourly_rate || 0);
-              const rateHtml = rateNum > 0
-                ? `<span class="nearby-card-price">A partir de R$ ${rateNum.toFixed(0)}</span>`
-                : '';
-              return `
-                <a href="${href}" class="nearby-card">
-                  <img src="${imgUrl}" alt="${name}" loading="lazy" />
-                  <div class="nearby-card-body">
-                    <strong>${name}</strong>
-                    <span>${hood}</span>
-                    ${rateHtml}
-                  </div>
-                </a>
-              `;
-            }).join('');
-          }
-          if (box) box.style.display = 'block';
-        }
-
-        const hoodCounts = new Map();
-        profiles.forEach(p => {
-          const hName = String(p.neighborhood || '').trim();
-          if (hName) hoodCounts.set(hName, (hoodCounts.get(hName) || 0) + 1);
-        });
-
-        const hoods = Array.from(hoodCounts.entries());
-        if (hoods.length > 0) {
-          const hoodsBox = document.getElementById('sec-bairros-cidade');
-          const hoodsHeading = document.getElementById('cityHoodsHeading');
-          const hoodsWrap = document.getElementById('cityHoodsWrap');
-          const showAllBtn = document.getElementById('btnShowAllHoods');
-          const citySlug = slugifyPt(rawCity);
-
-          if (hoodsHeading) hoodsHeading.textContent = `🏘️ Bairros em ${rawCity}`;
-          if (hoodsWrap) {
-            hoodsWrap.innerHTML = hoods.map(([name, count], idx) => {
-              const hSlug = slugifyPt(name);
-              const extraClass = idx >= 8 ? ' extra' : '';
-              return `<a href="/vitrine/br/${encodeURIComponent(citySlug)}/${encodeURIComponent(hSlug)}" class="hood-pill-item${extraClass}">${escapeHtml(name)}<small>(${count})</small></a>`;
-            }).join('');
-          }
-          if (hoods.length > 8 && showAllBtn) {
-            showAllBtn.textContent = `Ver todos os ${hoods.length} bairros`;
-            showAllBtn.style.display = 'inline-block';
-          }
-          if (hoodsBox) hoodsBox.style.display = 'block';
-        }
-      } catch (_) {}
-    }
-
     function bindVideoRetentionTracker(videoEl, { mediaId, creatorId }) {
       if (!videoEl || !mediaId || !creatorId) return () => {};
       let startedAt = Date.now();
@@ -1857,7 +1604,7 @@
           <div class="comment-text">${comment}</div>
           <div class="comment-footer-detail">
             <span>📷 Fotos reais:</span>
-            <span style="color:#facc15;">5 ★★★★★</span>
+            <span style="color:#facc15;">${stars} ${'★'.repeat(stars)}</span>
           </div>
         </div>
       `;
@@ -1866,10 +1613,39 @@
     function atualizarResumoAvaliacoes(approved) {
       const lista = Array.isArray(approved) ? approved : [];
       const total = lista.length;
+      const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      let sum = 0;
+
+      lista.forEach((r) => {
+        const s = Math.min(5, Math.max(1, Math.round(Number(r.stars) || 5)));
+        counts[s] += 1;
+        sum += s;
+      });
+
+      const avgText = total > 0 ? (sum / total).toFixed(1) : '—';
 
       document.querySelectorAll('.rev-count-label').forEach((el) => {
         el.innerText = String(total);
       });
+      document.querySelectorAll('.rev-avg-label').forEach((el) => {
+        el.innerText = avgText;
+      });
+
+      for (let s = 1; s <= 5; s++) {
+        const bar = document.getElementById('star-bar-' + s);
+        if (bar) {
+          const pct = total > 0 ? Math.round((counts[s] / total) * 100) : 0;
+          bar.style.width = pct + '%';
+        }
+      }
+
+      const verdict = document.getElementById('revVerdictLabel');
+      if (verdict) {
+        if (total === 0) verdict.textContent = 'Sem avaliações ainda';
+        else if (sum / total >= 4.5) verdict.textContent = 'Muito satisfeito!';
+        else if (sum / total >= 3.5) verdict.textContent = 'Satisfeito';
+        else verdict.textContent = 'Avaliações mistas';
+      }
 
       const miniSnippet = document.querySelector('.review-snippet');
       if (miniSnippet) {
@@ -1941,7 +1717,6 @@
     }
 
     initProfileRegionMap();
-    loadCityProfilesAndNeighborhoods();
     loadApprovedReviews();
     hydrateExtraContactChannels();
   </script>
