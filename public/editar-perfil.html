@@ -1517,6 +1517,23 @@
         </div>
       </div>
     </section>
+     
+    <section class="panel" id="questionsModerationPanel">
+      <div class="panel-body">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Perguntas Recebidas</h2>
+            <p class="panel-desc">Grátis para quem pergunta. Só aparece no perfil depois que você responder.</p>
+          </div>
+          <button type="button" class="btn-secondary" style="padding: 7px 11px; font-size: 12px;" onclick="carregarPerguntasRecebidas()">
+            ↻ Atualizar
+          </button>
+        </div>
+        <div class="reviews-mod-list" id="questionsModList">
+          <p style="font-size: 12px; color: var(--text-muted);">A carregar perguntas...</p>
+        </div>
+      </div>
+    </section>
 
     <section class="panel">
       <div class="panel-body">
@@ -2501,6 +2518,63 @@
         alert('Erro ao atualizar estado da avaliação.');
       }
     }
+
+    async function carregarPerguntasRecebidas() {
+      const box = document.getElementById('questionsModList');
+      if (!box || !token) return;
+      try {
+        const res = await fetch('/api/portal/me/questions', {
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        if (!res.ok) return;
+        const { questions = [] } = await res.json();
+        if (!questions.length) {
+          box.innerHTML = '<p style="font-size: 12px; color: var(--text-muted);">Nenhuma pergunta recebida ainda.</p>';
+          return;
+        }
+
+        box.innerHTML = questions.map((q) => {
+          const answered = Boolean(String(q.answer || '').trim());
+          return `
+            <div class="review-mod-item ${answered ? '' : 'pending'}">
+              <div class="review-mod-top">
+                <span class="review-mod-author">${escapeHtml(q.question)}</span>
+                <span class="review-mod-pill ${answered ? 'approved' : 'pending'}">${answered ? 'Publicada' : 'Sem resposta'}</span>
+              </div>
+              <textarea id="q-ans-${q.id}" rows="2" maxlength="400" placeholder="Escreva sua resposta..." style="width:100%;background:var(--bg-page);border:1px solid var(--border);border-radius:8px;padding:9px 11px;color:#fff;font-family:inherit;font-size:13px;">${escapeHtml(q.answer || '')}</textarea>
+              <div class="review-mod-actions">
+                <button type="button" class="btn-rev-approve" onclick="responderPergunta(${q.id})">Guardar resposta</button>
+                <button type="button" class="btn-rev-reject" onclick="apagarPergunta(${q.id})">Apagar</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch {
+        box.innerHTML = '<p style="font-size: 12px; color: var(--text-muted);">Erro ao carregar perguntas.</p>';
+      }
+    }
+
+    async function responderPergunta(id) {
+      const answer = (document.getElementById('q-ans-' + id)?.value || '').trim();
+      if (!answer) return alert('Escreva uma resposta.');
+      const res = await fetch('/api/portal/me/questions/' + id + '/answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ answer }),
+      });
+      if (res.ok) carregarPerguntasRecebidas();
+      else alert('Erro ao guardar resposta.');
+    }
+
+    async function apagarPergunta(id) {
+      if (!confirm('Apagar esta pergunta?')) return;
+      const res = await fetch('/api/portal/me/questions/' + id, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      if (res.ok) carregarPerguntasRecebidas();
+    }
+    
 
     async function excluirVozPerfil() {
       if (!confirm('Deseja excluir o áudio de apresentação do seu perfil?')) return;

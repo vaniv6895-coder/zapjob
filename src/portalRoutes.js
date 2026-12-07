@@ -1484,6 +1484,53 @@ Responda APENAS em JSON válido no formato: {"subject": "...", "body": "..."} (u
     });
   });
 
+
+
+  app.get('/api/portal/me/questions', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    const { rows } = await pool.query(
+      `SELECT id, question, answer, answered_at, created_at
+       FROM creator_questions
+       WHERE creator_id = $1
+       ORDER BY (CASE WHEN COALESCE(TRIM(answer), '') = '' THEN 0 ELSE 1 END) ASC, created_at DESC
+       LIMIT 50`,
+      [req.creator.id]
+    ).catch(() => ({ rows: [] }));
+
+    return reply.send({ ok: true, questions: rows });
+  });
+
+  app.post('/api/portal/me/questions/:id/answer', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    const id = Number(req.params.id);
+    const answer = sanitizeText(req.body?.answer, 400);
+    if (!Number.isInteger(id) || id <= 0 || !answer) {
+      return reply.status(400).send({ error: 'Resposta inválida.' });
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE creator_questions
+       SET answer = $1, answered_at = NOW()
+       WHERE id = $2 AND creator_id = $3
+       RETURNING id, question, answer, answered_at, created_at`,
+      [answer, id, req.creator.id]
+    );
+    if (!rows[0]) return reply.status(404).send({ error: 'Pergunta não encontrada.' });
+    return reply.send({ ok: true, item: rows[0] });
+  });
+
+  app.delete('/api/portal/me/questions/:id', { preHandler: requireCreatorAuth }, async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return reply.status(400).send({ error: 'Pergunta inválida.' });
+    }
+
+    const { rowCount } = await pool.query(
+      `DELETE FROM creator_questions WHERE id = $1 AND creator_id = $2`,
+      [id, req.creator.id]
+    );
+    if (!rowCount) return reply.status(404).send({ error: 'Pergunta não encontrada.' });
+    return reply.send({ ok: true });
+  });
+
   app.put('/api/portal/me', { preHandler: requireCreatorAuth }, async (req, reply) => {
     const body = { ...(req.body || {}) };
 
