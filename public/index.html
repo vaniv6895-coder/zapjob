@@ -69,6 +69,11 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .btn-action.dirty {
+      background: var(--amber);
+      color: #1f1300;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
     .btn-action.secondary { background: #1e293b; color: var(--text-main); border: 1px solid var(--border); }
     .btn-action.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
 
@@ -425,14 +430,13 @@
       <button class="btn-action secondary" id="btn-fullscreen" onclick="toggleFullscreen()" title="Tela Cheia">⛶ Tela Cheia</button>
       <button class="btn-action secondary" onclick="exportFlow()">JSON</button>
       <button class="btn-action danger" onclick="resetFlow()">Limpar</button>
-      <button class="btn-action" onclick="saveFlow()">Salvar</button>
+      <button class="btn-action" id="btn-save" onclick="saveFlow()">Salvar</button>
     </div>
   </header>
 
   <div id="toast">Fluxo salvo!</div>
   <div id="virtual-cursor"></div>
 
-  <!-- Menu de Contexto (Botão Direito) -->
   <div id="context-menu">
     <button class="ctx-item" id="ctx-link" onclick="ctxAction('link')">🔗 Ligar este balão</button>
     <button class="ctx-item" id="ctx-dup" onclick="ctxAction('duplicate')">📋 Duplicar balão</button>
@@ -447,7 +451,6 @@
     </div>
   </div>
 
-  <!-- Mousepad / Trackpad Digital -->
   <div id="trackpad-widget">
     <div class="tp-header">
       <span>🖱️ Mousepad (<span id="zoom-label">100%</span>)</span>
@@ -499,6 +502,7 @@
     let edges = [];
     let draggingNode = null;
     let dragOffset = { x: 0, y: 0 };
+    let hasDirtyChanges = false;
 
     let linkingFrom = null;
     let tempWire = null;
@@ -528,6 +532,14 @@
       { value: 'DE', label: '🇩🇪 Alemão (DE)' },
       { value: 'ALL', label: '🌐 Todos (ALL)' }
     ];
+
+    function markDirty(dirty = true) {
+      hasDirtyChanges = dirty;
+      const btn = document.getElementById('btn-save');
+      if (!btn) return;
+      btn.classList.toggle('dirty', dirty);
+      btn.textContent = dirty ? 'Salvar *' : 'Salvar';
+    }
 
     function getPanelPwd() {
       let pwd = localStorage.getItem('panel_pwd');
@@ -576,6 +588,7 @@
             if (flow && Array.isArray(flow.nodes) && flow.nodes.length > 0) {
               nodes = flow.nodes;
               edges = flow.edges || [];
+              markDirty(false);
               renderAll();
               return;
             }
@@ -591,6 +604,7 @@
           const parsed = JSON.parse(saved);
           nodes = parsed.nodes || [];
           edges = parsed.edges || [];
+          markDirty(false);
           renderAll();
           return;
         } catch (e) {}
@@ -605,6 +619,7 @@
         { id: 'e1', from: 'n1', to: 'n2' },
         { id: 'e2', from: 'n2', to: 'n3' }
       ];
+      markDirty(false);
       renderAll();
     }
 
@@ -625,6 +640,7 @@
       }
       nodes.push(newNode);
       selectNode(id);
+      markDirty(true);
       renderAll();
     }
 
@@ -635,14 +651,15 @@
       });
     }
 
-    function deleteNode(id) {
+    async function deleteNode(id) {
       if (!id) return;
       nodes = nodes.filter(n => n.id !== id);
       edges = edges.filter(e => e.from !== id && e.to !== id);
       if (selectedNodeId === id) selectedNodeId = null;
       if (linkingFrom === id) cancelLinking();
       renderAll();
-      showToast('Balão excluído');
+      await saveFlow(true);
+      showToast('Balão excluído e fluxo salvo');
     }
 
     function deleteSelectedNode() {
@@ -679,19 +696,20 @@
         el.style.top = node.y + 'px';
         el.dataset.id = node.id;
 
+        const cleanUrl = String(node.text || '').trim();
         let extraMediaControls = '';
         if (node.type === 'media') {
-          const isAudio = /\.(ogg|mp3|wav|m4a|webm)$/i.test(node.text) || node.mediaKind === 'audio';
-          const isVideo = /\.(mp4|mov|avi)$/i.test(node.text) || node.mediaKind === 'video';
-          const isImg = /\.(jpg|jpeg|png|webp|gif)$/i.test(node.text) || node.mediaKind === 'image';
+          const isAudio = /\.(ogg|mp3|wav|m4a|opus|webm)(\?|$)/i.test(cleanUrl) || node.mediaKind === 'audio';
+          const isVideo = /\.(mp4|mov|avi|m4v)(\?|$)/i.test(cleanUrl) || node.mediaKind === 'video';
+          const isImg = /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(cleanUrl) || node.mediaKind === 'image';
           const currentLang = node.mediaLang || 'PT_BR';
           const currentLabel = node.mediaLabel || '';
 
           let previewHtml = '';
-          if (node.text && node.text.startsWith('http')) {
-            if (isAudio) previewHtml = `<audio src="${node.text}" controls style="width:100%;height:32px;margin-top:4px;"></audio>`;
-            else if (isVideo) previewHtml = `<video src="${node.text}" controls style="width:100%;max-height:110px;border-radius:6px;margin-top:4px;"></video>`;
-            else if (isImg) previewHtml = `<img src="${node.text}" style="width:100%;max-height:110px;object-fit:cover;border-radius:6px;margin-top:4px;" />`;
+          if (cleanUrl && cleanUrl.startsWith('http')) {
+            if (isAudio) previewHtml = `<audio src="${cleanUrl}" controls style="width:100%;height:32px;margin-top:4px;"></audio>`;
+            else if (isVideo) previewHtml = `<video src="${cleanUrl}" controls style="width:100%;max-height:110px;border-radius:6px;margin-top:4px;"></video>`;
+            else if (isImg) previewHtml = `<img src="${cleanUrl}" style="width:100%;max-height:110px;object-fit:cover;border-radius:6px;margin-top:4px;" />`;
           }
 
           const optionsHtml = LANG_OPTIONS.map(
@@ -706,7 +724,7 @@
               </div>
               <div>
                 <label class="field-lbl">Contexto / Etapa</label>
-                <input type="text" class="media-label-input" value="${escapeHtml(currentLabel)}" placeholder="Ex: boas-vindas, provocacao" />
+                <input type="text" class="media-label-input" value="${escapeHtml(currentLabel)}" placeholder="Ex: boas-vindas, previa" />
               </div>
             </div>
             <div style="display:flex;gap:5px;margin-top:2px;">
@@ -747,18 +765,27 @@
         const textarea = el.querySelector('textarea');
         textarea.addEventListener('mousedown', e => e.stopPropagation());
         textarea.addEventListener('touchstart', e => e.stopPropagation());
-        textarea.addEventListener('input', e => { node.text = e.target.value; });
+        textarea.addEventListener('input', e => {
+          node.text = node.type === 'media' ? e.target.value.trim() : e.target.value;
+          markDirty(true);
+        });
 
         if (node.type === 'media') {
           const langSelect = el.querySelector('.media-lang-select');
           langSelect.addEventListener('mousedown', e => e.stopPropagation());
           langSelect.addEventListener('touchstart', e => e.stopPropagation());
-          langSelect.addEventListener('change', e => { node.mediaLang = e.target.value; });
+          langSelect.addEventListener('change', e => {
+            node.mediaLang = e.target.value;
+            markDirty(true);
+          });
 
           const labelInput = el.querySelector('.media-label-input');
           labelInput.addEventListener('mousedown', e => e.stopPropagation());
           labelInput.addEventListener('touchstart', e => e.stopPropagation());
-          labelInput.addEventListener('input', e => { node.mediaLabel = e.target.value; });
+          labelInput.addEventListener('input', e => {
+            node.mediaLabel = e.target.value;
+            markDirty(true);
+          });
         }
 
         el.addEventListener('contextmenu', e => {
@@ -852,7 +879,7 @@
         const data = await res.json();
         const node = nodes.find(n => n.id === nodeId);
         if (node) {
-          node.text = data.url;
+          node.text = String(data.url || '').trim();
           node.mediaKind = data.mimeType.startsWith('audio') ? 'audio' : data.mimeType.startsWith('video') ? 'video' : 'image';
           renderAll();
           await saveFlow(true);
@@ -919,11 +946,12 @@
         path.setAttribute('d', makeBezier(p1.x, p1.y, p2.x, p2.y));
         path.setAttribute('class', 'wire');
         path.setAttribute('title', 'Clique para remover ligação');
-        path.addEventListener('click', e => {
+        path.addEventListener('click', async e => {
           e.stopPropagation();
           edges = edges.filter(item => item.id !== edge.id);
           renderEdges();
-          showToast('Ligação removida');
+          await saveFlow(true);
+          showToast('Ligação removida e salva');
         });
         svgLayer.appendChild(path);
       });
@@ -974,13 +1002,15 @@
       tempWire.setAttribute('d', makeBezier(p1.x, p1.y, x2, y2));
     }
 
-    function finishLinking(toNodeId) {
+    async function finishLinking(toNodeId) {
       document.querySelectorAll('.node').forEach(el => el.classList.remove('snap-target'));
       if (linkingFrom && linkingFrom !== toNodeId) {
         const exists = edges.some(e => e.from === linkingFrom && e.to === toNodeId);
         if (!exists) {
           edges.push({ id: 'e_' + Date.now(), from: linkingFrom, to: toNodeId });
-          showToast('Balões conectados!');
+          renderEdges();
+          await saveFlow(true);
+          showToast('Balões conectados e salvos!');
         }
       }
       cancelLinking();
@@ -1008,7 +1038,7 @@
       contextTargetNodeId = null;
     }
 
-    function ctxAction(action) {
+    async function ctxAction(action) {
       const id = contextTargetNodeId;
       hideContextMenu();
       if (!id) return;
@@ -1025,15 +1055,17 @@
           const copy = { ...orig, id: 'n_' + Date.now(), x: orig.x + 40, y: orig.y + 40 };
           nodes.push(copy);
           selectNode(copy.id);
+          markDirty(true);
           renderAll();
           showToast('Balão duplicado');
         }
       } else if (action === 'unlink') {
         edges = edges.filter(e => e.from !== id && e.to !== id);
         renderEdges();
-        showToast('Ligações do balão removidas');
+        await saveFlow(true);
+        showToast('Ligações do balão removidas e salvas');
       } else if (action === 'delete') {
-        deleteNode(id);
+        await deleteNode(id);
       }
     }
 
@@ -1353,6 +1385,10 @@
     }
 
     async function saveFlow(silent = false) {
+      const normalizedNodes = nodes.map(n =>
+        n.type === 'media' ? { ...n, text: String(n.text || '').trim() } : n
+      );
+      nodes = normalizedNodes;
       localStorage.setItem('zapjob_flow_v1', JSON.stringify({ nodes, edges }));
       const pwd = getPanelPwd();
       if (pwd) {
@@ -1367,6 +1403,7 @@
           return;
         }
       }
+      markDirty(false);
       if (!silent) showToast('Fluxo e mídias salvos na nuvem!');
     }
 
