@@ -485,7 +485,7 @@
     </div>
   </div>
 
-  <script>
+ <script>
     const viewport = document.getElementById('viewport');
     const world = document.getElementById('world');
     const nodesLayer = document.getElementById('nodes-layer');
@@ -539,6 +539,15 @@
       if (!btn) return;
       btn.classList.toggle('dirty', dirty);
       btn.textContent = dirty ? 'Salvar *' : 'Salvar';
+    }
+
+    function persistLocalAndSync(silent = true) {
+      nodes = nodes.map(n =>
+        n.type === 'media' ? { ...n, text: String(n.text || '').trim() } : n
+      );
+      localStorage.setItem('zapjob_flow_v1', JSON.stringify({ nodes, edges }));
+      markDirty(true);
+      saveFlow(silent);
     }
 
     function getPanelPwd() {
@@ -651,14 +660,14 @@
       });
     }
 
-    async function deleteNode(id) {
+    function deleteNode(id) {
       if (!id) return;
       nodes = nodes.filter(n => n.id !== id);
       edges = edges.filter(e => e.from !== id && e.to !== id);
       if (selectedNodeId === id) selectedNodeId = null;
       if (linkingFrom === id) cancelLinking();
       renderAll();
-      await saveFlow(true);
+      persistLocalAndSync(true);
       showToast('Balão excluído e fluxo salvo');
     }
 
@@ -946,12 +955,12 @@
         path.setAttribute('d', makeBezier(p1.x, p1.y, p2.x, p2.y));
         path.setAttribute('class', 'wire');
         path.setAttribute('title', 'Clique para remover ligação');
-        path.addEventListener('click', async e => {
+        path.addEventListener('click', e => {
           e.stopPropagation();
           edges = edges.filter(item => item.id !== edge.id);
           renderEdges();
-          await saveFlow(true);
-          showToast('Ligação removida e salva');
+          persistLocalAndSync(true);
+          showToast('Ligação removida');
         });
         svgLayer.appendChild(path);
       });
@@ -965,7 +974,7 @@
         const el = nodesLayer.querySelector(`.node[data-id="${n.id}"]`);
         const w = el ? el.offsetWidth : 280;
         const h = el ? el.offsetHeight : 110;
-        if (worldX >= n.x - 35 && worldX <= n.x + w + 20 && worldY >= n.y - 25 && worldY <= n.y + h + 25) {
+        if (worldX >= n.x - 55 && worldX <= n.x + w + 30 && worldY >= n.y - 35 && worldY <= n.y + h + 35) {
           return n;
         }
       }
@@ -1002,15 +1011,15 @@
       tempWire.setAttribute('d', makeBezier(p1.x, p1.y, x2, y2));
     }
 
-    async function finishLinking(toNodeId) {
+    function finishLinking(toNodeId) {
       document.querySelectorAll('.node').forEach(el => el.classList.remove('snap-target'));
       if (linkingFrom && linkingFrom !== toNodeId) {
         const exists = edges.some(e => e.from === linkingFrom && e.to === toNodeId);
         if (!exists) {
           edges.push({ id: 'e_' + Date.now(), from: linkingFrom, to: toNodeId });
           renderEdges();
-          await saveFlow(true);
-          showToast('Balões conectados e salvos!');
+          persistLocalAndSync(true);
+          showToast('Balões conectados!');
         }
       }
       cancelLinking();
@@ -1038,7 +1047,7 @@
       contextTargetNodeId = null;
     }
 
-    async function ctxAction(action) {
+    function ctxAction(action) {
       const id = contextTargetNodeId;
       hideContextMenu();
       if (!id) return;
@@ -1048,7 +1057,7 @@
         const screenX = pOut.x * scale + pan.x;
         const screenY = pOut.y * scale + pan.y;
         startLinking(id, screenX, screenY);
-        showToast('Agora clique ou leve o cursor até o balão de destino');
+        showToast('Leve o cursor até o balão destino e clique em Esq ou toque no pad');
       } else if (action === 'duplicate') {
         const orig = nodes.find(n => n.id === id);
         if (orig) {
@@ -1062,10 +1071,10 @@
       } else if (action === 'unlink') {
         edges = edges.filter(e => e.from !== id && e.to !== id);
         renderEdges();
-        await saveFlow(true);
-        showToast('Ligações do balão removidas e salvas');
+        persistLocalAndSync(true);
+        showToast('Ligações do balão removidas');
       } else if (action === 'delete') {
-        await deleteNode(id);
+        deleteNode(id);
       }
     }
 
@@ -1157,6 +1166,7 @@
         const wy = (t.clientY - pan.y) / scale;
         const snapNode = findSnapNode(wx, wy);
         if (snapNode) finishLinking(snapNode.id);
+        else cancelLinking();
       }
     });
 
@@ -1337,6 +1347,8 @@
         const snapNode = findSnapNode(wx, wy);
         if (snapNode) {
           finishLinking(snapNode.id);
+        } else {
+          cancelLinking();
         }
       }
     }
@@ -1392,14 +1404,21 @@
       localStorage.setItem('zapjob_flow_v1', JSON.stringify({ nodes, edges }));
       const pwd = getPanelPwd();
       if (pwd) {
-        const res = await fetch('/api/panel/flow', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-panel-password': pwd },
-          body: JSON.stringify({ nodes, edges })
-        });
-        if (!res.ok) {
-          localStorage.removeItem('panel_pwd');
-          alert('Senha incorreta! Clique em Salvar novamente e digite a senha certa.');
+        try {
+          const res = await fetch('/api/panel/flow', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-panel-password': pwd },
+            body: JSON.stringify({ nodes, edges })
+          });
+          if (!res.ok) {
+            if (res.status === 401) {
+              localStorage.removeItem('panel_pwd');
+              if (!silent) alert('Senha incorreta! Clique em Salvar novamente e digite a senha certa.');
+            }
+            return;
+          }
+        } catch (err) {
+          if (!silent) showToast('Salvo localmente; tente salvar na nuvem novamente');
           return;
         }
       }
