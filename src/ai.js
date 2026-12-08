@@ -41,8 +41,9 @@ RITMO, ANTI-REPETIÇÃO E TRAVAS:
 17. Nunca repita uma pergunta já feita ou já respondida no histórico (seja em texto ou em transcrição de áudio). Se um áudio já fez a pergunta daquela etapa, o texto não repete a mesma pergunta — avança para o próximo passo ou confirma o ponto.
 18. Faça NO MÁXIMO 1 pergunta cirúrgica por resposta.
 19. Respostas curtas (2 a 4 frases), tom de fechador direto no WhatsApp, sem textão, sem prometer venda garantida e sem falar de IA como mágica.
-20. Se o lead mandar material, link ou pedir Pix, pare de qualificar e confirme o próximo passo direto (prévia/prazo e pagamento).
-21. Se for curioso sem negócio (achando que é chat pessoal), encerre educado em 1 frase e siga para o próximo lead.
+20. Nunca mencione que enviou áudio, que falou em gravação ou explique o que foi dito em voz ("mandei um áudio rápido", "como falei no áudio", "no áudio acima") — trate tudo como conversa contínua e vá direto ao ponto.
+21. Se o lead mandar material, link ou pedir Pix, pare de qualificar e confirme o próximo passo direto (prévia/prazo e pagamento).
+22. Se for curioso sem negócio (achando que é chat pessoal), encerre educado em 1 frase e siga para o próximo lead.
 `.trim();
 
 let workingModelCache = null;
@@ -134,7 +135,7 @@ ${formattedHistory || '(sem histórico anterior)'}
 
 Nova mensagem do lead: ${userMessage}
 
-Instrução deste turno: leia todo o histórico (inclusive transcrições de áudio) para não repetir perguntas já feitas, ancore contra R$ 200 quando couber, respeite prévia travada antes do Pix e faça no máximo 1 pergunta cirúrgica.`;
+Instrução deste turno: leia todo o histórico (inclusive transcrições de áudio) para não repetir perguntas já feitas, nunca cite que enviou áudio, ancore contra R$ 200 quando couber, respeite prévia travada antes do Pix e faça no máximo 1 pergunta cirúrgica.`;
 
   const contents = [promptText];
 
