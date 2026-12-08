@@ -81,6 +81,82 @@ function isPhotoRequest(text = '') {
   return /\b(foto|fotos|imagem|imagens|pic|pics|photo)\b/i.test(String(text || ''));
 }
 
+function detectLeadNiche(userMessage = '', history = []) {
+  const fullText = [
+    ...history.filter((m) => m.role === 'user').map((m) => m.content || ''),
+    userMessage || '',
+  ]
+    .join(' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  if (
+    /\b(carro|carros|garagem|veiculo|veiculos|moto|motos|seminovo|seminovos|concessionaria|multimarcas|oficina|funilaria|estetica\s*automotiva|lavajato|pneu|pneus)\b/.test(
+      fullText
+    )
+  ) {
+    return 'automotive';
+  }
+  if (
+    /\b(advogad|advocacia|escritorio\s*de\s*advocacia|oab|juridic|direito|trabalhista|previdenciari|criminal|civil)\b/.test(
+      fullText
+    )
+  ) {
+    return 'legal';
+  }
+  if (
+    /\b(imobiliari|imovel|imoveis|corretor|apartamento|casa|condominio|locacao|aluguel)\b/.test(
+      fullText
+    )
+  ) {
+    return 'real_estate';
+  }
+  if (
+    /\b(clinic|odont|dentist|estetic|botox|harmonizaca|saude|medic|fisioterapi|nutricion)\b/.test(
+      fullText
+    )
+  ) {
+    return 'health_beauty';
+  }
+  return 'general';
+}
+
+function readNodeField(node, ...keys) {
+  for (const k of keys) {
+    if (node?.[k] !== undefined && node?.[k] !== null && String(node[k]).trim() !== '') {
+      return node[k];
+    }
+    if (node?.data?.[k] !== undefined && node?.data?.[k] !== null && String(node.data[k]).trim() !== '') {
+      return node.data[k];
+    }
+  }
+  return '';
+}
+
+function getNodeUrl(node) {
+  return cleanMediaUrl(readNodeField(node, 'url', 'mediaUrl', 'text', 'src'));
+}
+
+function getNodeContextLabel(node) {
+  return String(
+    readNodeField(node, 'mediaLabel', 'context', 'step', 'stage', 'label', 'title', 'name')
+  )
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+function isAutomotiveMediaNode(node) {
+  const label = getNodeContextLabel(node);
+  const url = getNodeUrl(node)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return /carro|automotiv|garagem|veiculo|moto|seminov/.test(`${label} ${url}`);
+}
+
 function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
   const leadText = String(userMessage || '')
     .normalize('NFD')
@@ -115,7 +191,7 @@ function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
     return 'channel_traffic';
   }
 
-  // 3) Proativo depois de confirmar o nicho
+  // 3) Proativo após avançar da apresentação inicial do nicho
   if (userMsgCount >= 3 && leadText.trim().length >= 3) {
     return 'channel_traffic';
   }
@@ -177,32 +253,6 @@ function isLanguageMatch(nodeLang, clientLang) {
   if (normNode === normClient) return true;
   if (normNode === 'PT' && (normClient === 'PT_BR' || normClient === 'PT_EU')) return true;
   return false;
-}
-
-function readNodeField(node, ...keys) {
-  for (const k of keys) {
-    if (node?.[k] !== undefined && node?.[k] !== null && String(node[k]).trim() !== '') {
-      return node[k];
-    }
-    if (node?.data?.[k] !== undefined && node?.data?.[k] !== null && String(node.data[k]).trim() !== '') {
-      return node.data[k];
-    }
-  }
-  return '';
-}
-
-function getNodeUrl(node) {
-  return cleanMediaUrl(readNodeField(node, 'url', 'mediaUrl', 'text', 'src'));
-}
-
-function getNodeContextLabel(node) {
-  return String(
-    readNodeField(node, 'mediaLabel', 'context', 'step', 'stage', 'label', 'title', 'name')
-  )
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
 }
 
 function isWelcomeContext(ctx) {
@@ -313,7 +363,12 @@ function pickFlowStageAudio(flow, sentUrlsSet, clientLang, stageIntent) {
   return null;
 }
 
-function pickFlowMedia(flow, sentUrlsSet, clientLang, { preferPhoto = false, allowRepeatIfOnlyOne = false } = {}) {
+function pickFlowMedia(
+  flow,
+  sentUrlsSet,
+  clientLang,
+  { preferPhoto = false, allowRepeatIfOnlyOne = false, leadNiche = 'general' } = {}
+) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
   const allMediaNodes = [];
 
@@ -325,10 +380,15 @@ function pickFlowMedia(flow, sentUrlsSet, clientLang, { preferPhoto = false, all
     const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
     if (kind === 'audio') continue;
 
+    // Nunca envia vídeo automotivo fora do nicho automotivo
+    if (kind === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') {
+      continue;
+    }
+
     const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
     if (!isLanguageMatch(lang, clientLang)) continue;
 
-    allMediaNodes.push({ url, kind, lang });
+    allMediaNodes.push({ url, kind, lang, isAuto: isAutomotiveMediaNode(n) });
   }
 
   if (allMediaNodes.length === 0) return null;
@@ -337,6 +397,11 @@ function pickFlowMedia(flow, sentUrlsSet, clientLang, { preferPhoto = false, all
   let typedPool = allMediaNodes.filter((m) => m.kind === targetKind);
   if (typedPool.length === 0) {
     typedPool = allMediaNodes;
+  }
+
+  if (leadNiche === 'automotive') {
+    const autoPool = typedPool.filter((m) => m.isAuto);
+    if (autoPool.length > 0) typedPool = autoPool;
   }
 
   const unsent = typedPool.filter((m) => !sentUrlsSet.has(m.url));
@@ -403,6 +468,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   const isFirstContact = assistantMessages.length === 0;
   const userMsgCount = history.filter((m) => m.role === 'user').length;
   const clientLang = detectClientLanguage(userMessage, userId, history);
+  const leadNiche = detectLeadNiche(userMessage, history);
 
   const sentUrls = new Set();
   for (const msg of history) {
@@ -527,10 +593,11 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     }
   }
 
-  if (!selectedMedia && (explicitMediaAsk || (userMsgCount >= 2 && !sentAudioLastTurn))) {
+  if (!selectedMedia && (explicitMediaAsk || (userMsgCount >= 3 && !sentAudioLastTurn))) {
     selectedMedia = pickFlowMedia(flow, sentUrls, clientLang, {
       preferPhoto: isPhotoRequest(userMessage),
       allowRepeatIfOnlyOne: false,
+      leadNiche,
     });
 
     if (!selectedMedia && Array.isArray(flow?.nodes)) {
@@ -541,7 +608,9 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
           const u = getNodeUrl(n);
           if (!u.startsWith('http') || isAlreadySent(u)) return false;
           const k = detectMediaKind(u, readNodeField(n, 'mediaKind', 'kind'));
-          return k === 'video' || k === 'image';
+          if (k !== 'video' && k !== 'image') return false;
+          if (k === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') return false;
+          return true;
         });
 
       if (anyMediaNode) {
