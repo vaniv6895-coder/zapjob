@@ -485,7 +485,7 @@
     </div>
   </div>
 
- <script>
+<script>
     const viewport = document.getElementById('viewport');
     const world = document.getElementById('world');
     const nodesLayer = document.getElementById('nodes-layer');
@@ -689,6 +689,28 @@
       }
     });
 
+    function attachInPortEvents(inPort, nodeId) {
+      if (!inPort) return;
+      inPort.addEventListener('mousedown', e => {
+        e.stopPropagation();
+        if (linkingFrom && linkingFrom !== nodeId) {
+          finishLinking(nodeId);
+        }
+      });
+      inPort.addEventListener('mouseup', e => {
+        e.stopPropagation();
+        if (linkingFrom && linkingFrom !== nodeId) {
+          finishLinking(nodeId);
+        }
+      });
+      inPort.addEventListener('touchend', e => {
+        e.stopPropagation();
+        if (linkingFrom && linkingFrom !== nodeId) {
+          finishLinking(nodeId);
+        }
+      });
+    }
+
     function renderAll() {
       renderNodes();
       renderEdges();
@@ -857,12 +879,7 @@
         }
 
         const inPort = el.querySelector('.port-in');
-        if (inPort) {
-          inPort.addEventListener('mouseup', e => {
-            e.stopPropagation();
-            finishLinking(node.id);
-          });
-        }
+        attachInPortEvents(inPort, node.id);
 
         nodesLayer.appendChild(el);
       });
