@@ -81,6 +81,31 @@ function isPhotoRequest(text = '') {
   return /\b(foto|fotos|imagem|imagens|pic|pics|photo)\b/i.test(String(text || ''));
 }
 
+function detectStageAudioIntent(userMessage = '', aiReply = '') {
+  const leadText = String(userMessage || '').toLowerCase();
+  const combinedText = `${leadText} ${String(aiReply || '').toLowerCase()}`;
+
+  // 1) Objeção / dúvida se funciona ou dá resultado
+  if (
+    /\b(ser[aá]\s*que\s*funciona|funciona\s*mesmo|funciona\s*pra|d[aá]\s*certo|d[aá]\s*resultado|converte|vale\s*a\s*pena|garantia|duvida|d[úu]vida)\b/i.test(
+      leadText
+    )
+  ) {
+    return 'works_objection';
+  }
+
+  // 2) Etapa de canal, tráfego ou região
+  if (
+    /\b(tr[aá]fego|an[uú]ncio|anuncios|org[aâ]nico|instagram|insta|whatsapp|whats|zap|raio|regi[aã]o|cidade|bairro|local)\b/i.test(
+      combinedText
+    )
+  ) {
+    return 'channel_traffic';
+  }
+
+  return null;
+}
+
 function detectClientLanguage(text, userId, history = []) {
   const t = (text || '').toLowerCase();
   const phone = String(userId || '').replace(/\D/g, '');
@@ -153,10 +178,34 @@ function getNodeUrl(node) {
   return cleanMediaUrl(readNodeField(node, 'url', 'mediaUrl', 'text', 'src'));
 }
 
+function getNodeContextLabel(node) {
+  return String(
+    readNodeField(node, 'context', 'step', 'stage', 'label', 'title', 'name')
+  )
+    .trim()
+    .toLowerCase();
+}
+
+function isWelcomeContext(ctx) {
+  return /boas[-_\s]?vindas|welcome|entrada|inicio|início/.test(ctx);
+}
+
+function matchesStageContext(ctx, stageIntent) {
+  if (!ctx || isWelcomeContext(ctx) || /previa|prévia|video|vídeo/.test(ctx)) {
+    return false;
+  }
+  if (stageIntent === 'works_objection') {
+    return /funciona|objec|duvida|dúvida|prova|resultado/.test(ctx);
+  }
+  if (stageIntent === 'channel_traffic') {
+    return /canal|trafego|tráfego|anuncio|anúncio|raio|regiao|região|midia|mídia/.test(ctx);
+  }
+  return false;
+}
+
 // Busca o áudio de boas-vindas direto no visual_flow:
 // 1) nó ligado a partir de um gatilho inicial (trigger / start)
 // 2) nó com contexto/etapa de boas-vindas
-// 3) qualquer nó de áudio compatível no fluxo
 function pickFlowWelcomeAudio(flow, clientLang) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
   const edges = Array.isArray(flow?.edges) ? flow.edges : [];
@@ -177,13 +226,9 @@ function pickFlowWelcomeAudio(flow, clientLang) {
     .map((e) => byId.get(String(e.target ?? e.to)))
     .filter(Boolean);
 
-  const byContext = nodes.filter((n) =>
-    /boas[-_\s]?vindas|welcome/i.test(
-      String(readNodeField(n, 'context', 'step', 'stage', 'label'))
-    )
-  );
+  const byContext = nodes.filter((n) => isWelcomeContext(getNodeContextLabel(n)));
 
-  const candidates = [...connectedFromTrigger, ...byContext, ...nodes];
+  const candidates = [...connectedFromTrigger, ...byContext];
 
   for (const n of candidates) {
     const url = getNodeUrl(n);
@@ -207,11 +252,48 @@ function pickFlowWelcomeAudio(flow, clientLang) {
     };
   }
 
-  console.warn('[FlowEngine] Nenhum áudio válido no visual_flow; usando fallback do R2:', {
+  console.warn('[FlowEngine] Nenhum áudio de boas-vindas válido no visual_flow; usando fallback do R2:', {
     nodesCount: nodes.length,
     edgesCount: edges.length,
     clientLang,
   });
+  return null;
+}
+
+// Busca áudio de etapa/objeção no visual_flow (ex.: "Canal / tráfego", "sera que funciona")
+function pickFlowStageAudio(flow, sentUrlsSet, clientLang, stageIntent) {
+  if (!stageIntent) return null;
+  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
+
+  for (const n of nodes) {
+    const url = getNodeUrl(n);
+    if (!url.startsWith('http') || sentUrlsSet.has(url)) continue;
+
+    const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
+    if (kind !== 'audio') continue;
+
+    const ctx = getNodeContextLabel(n);
+    if (!matchesStageContext(ctx, stageIntent)) continue;
+
+    const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
+    if (!isLanguageMatch(lang, clientLang)) continue;
+
+    const transcript = String(
+      readNodeField(n, 'transcript', 'transcription', 'spokenText', 'caption')
+    ).trim();
+
+    return {
+      url,
+      kind: 'audio',
+      lang,
+      transcript:
+        transcript ||
+        (stageIntent === 'works_objection'
+          ? 'A gente modela o que já roda e converte no seu nicho e ajusta o gancho pra sua região, com prévia com marca d’água antes do Pix.'
+          : 'Me diz onde você vai rodar esses vídeos, se é tráfego pago ou orgânico e se atende num raio local ou várias regiões.'),
+    };
+  }
+
   return null;
 }
 
@@ -410,6 +492,17 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     }
   }
 
+  // Se o lead não pediu vídeo/foto explicitamente e o turno não acabou de mandar áudio,
+  // tenta disparar áudio de etapa/objeção ("sera que funciona" ou "Canal / tráfego")
+  if (!selectedMedia && !explicitMediaAsk && !sentAudioLastTurn) {
+    const stageIntent = detectStageAudioIntent(userMessage, cleanText);
+    const stageAudio = pickFlowStageAudio(flow, sentUrls, clientLang, stageIntent);
+    if (stageAudio && !isAlreadySent(stageAudio.url)) {
+      selectedMedia = stageAudio;
+    }
+  }
+
+  // Caso contrário, mantém a lógica normal de vídeo/imagem de prévia
   if (!selectedMedia && (explicitMediaAsk || (userMsgCount >= 2 && !sentAudioLastTurn))) {
     selectedMedia = pickFlowMedia(flow, sentUrls, clientLang, {
       preferPhoto: isPhotoRequest(userMessage),
@@ -446,7 +539,11 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
       await sendTypingIndicator(channel, userId, lastMessageId, selectedMedia.kind);
       await sleep(1500);
       await sendChannelMedia(channel, userId, targetUrl, selectedMedia.kind);
-      await saveMessage(channel, userId, 'assistant', `[${selectedMedia.kind} enviado]`, selectedMedia.kind, targetUrl);
+      const savedContent =
+        selectedMedia.kind === 'audio' && selectedMedia.transcript
+          ? `[Áudio enviado] ${selectedMedia.transcript}`
+          : `[${selectedMedia.kind} enviado]`;
+      await saveMessage(channel, userId, 'assistant', savedContent, selectedMedia.kind, targetUrl);
       sentUrls.add(targetUrl);
     } catch (mediaErr) {
       console.error('[FlowEngine] Erro ao enviar mídia do fluxo:', mediaErr?.response?.data || mediaErr?.data || mediaErr.message);
