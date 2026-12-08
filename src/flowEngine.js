@@ -81,37 +81,6 @@ function isPhotoRequest(text = '') {
   return /\b(foto|fotos|imagem|imagens|pic|pics|photo)\b/i.test(String(text || ''));
 }
 
-function isDirectRefusal(userMessage = '') {
-  const leadText = String(userMessage || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-  return /\b(nao\s*quero|nao\s*tenho\s*interesse|desisto|para|stop|sai|bloqueia)\b/.test(leadText);
-}
-
-function shouldRunAudioSequence(userMessage = '', userMsgCount = 0, sentAudioLastTurn = false) {
-  if (isDirectRefusal(userMessage)) return false;
-  if (sentAudioLastTurn) return false;
-  if (userMsgCount < 1) return false;
-
-  const leadText = String(userMessage || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-
-  if (/^(nao|não|n)\b/.test(leadText) && leadText.length <= 6) {
-    return false;
-  }
-
-  const intentMatch = /\b(tenho\s*interesse|interesse|como\s*funciona|como\s*(que\s*)?faz|explica|explicacao|explicar|me\s*explica|passo\s*a\s*passo|processo|roteiro|apresentador|influencer|camera|cenario|manda\s*ver|bora|vamos\s*nessa|qual\s*o\s*valor|quanto\s*custa|quanto\s*fica|qual\s*o\s*preco|detalhes|sim|quero|ok|blz|beleza|pode\s*ser|manda)\b/.test(
-    leadText
-  );
-
-  return intentMatch || userMsgCount === 2;
-}
-
 function detectLeadNiche(userMessage = '', history = []) {
   const fullText = [
     ...history.filter((m) => m.role === 'user').map((m) => m.content || ''),
@@ -188,42 +157,6 @@ function isAutomotiveMediaNode(node) {
   return /carro|automotiv|garagem|veiculo|moto|seminov/.test(`${label} ${url}`);
 }
 
-function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
-  if (isDirectRefusal(userMessage)) return null;
-
-  const leadText = String(userMessage || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-  if (
-    /\b(sera\s*(que|q)\s*funciona|funciona(\s*mesmo|\s*pra|\s*bem)?|da\s*(certo|resultado)|converte|vale\s*a\s*pena|garantia|duvida)\b/.test(
-      leadText
-    )
-  ) {
-    return 'works_objection';
-  }
-
-  const hasNegation =
-    /\b(nao|n|num|nem|nunca|nada|zero|sem|nenhum|nenhuma|ainda\s*nao|nao\s*tenho|nao\s*rodo|nao\s*faco|nao\s*uso)\b/.test(
-      leadText
-    );
-  const hasTrafficOrSocial =
-    /(trafeg|anunc|organic|insta|face|whats|zap|raio|regia|cidad|bairr|local|rede|tiverede|impulsion|patrocin|post)/.test(
-      leadText
-    );
-
-  if (hasTrafficOrSocial || (hasNegation && userMsgCount >= 2)) {
-    return 'channel_traffic';
-  }
-
-  if (userMsgCount >= 3 && leadText.trim().length >= 3) {
-    return 'channel_traffic';
-  }
-
-  return null;
-}
-
 function detectClientLanguage(text, userId, history = []) {
   const t = (text || '').toLowerCase();
   const phone = String(userId || '').replace(/\D/g, '');
@@ -284,55 +217,110 @@ function isWelcomeContext(ctx) {
   return /boas[-_\s]?vindas|welcome|entrada|inicio|bem\s*vindo/.test(ctx);
 }
 
-function matchesStageContext(ctx, stageIntent) {
-  if (!ctx || isWelcomeContext(ctx) || /previa|video|sequenc|script|explic/.test(ctx)) {
-    return false;
-  }
-  if (stageIntent === 'works_objection') {
-    return /funciona|objec|duvida|prova|resultado/.test(ctx);
-  }
-  if (stageIntent === 'channel_traffic') {
-    return /canal|trafego|anuncio|raio|regiao|midia/.test(ctx);
-  }
-  return false;
+function findNodeByUrl(flow, url) {
+  const target = cleanMediaUrl(url);
+  if (!target) return null;
+  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
+  return nodes.find((n) => getNodeUrl(n) === target) || null;
 }
 
-function pickFlowSequenceAudios(flow, sentUrlsSet, clientLang, maxItems = 3) {
+function findLastSentFlowNode(flow, assistantHistory = []) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
-  const selected = [];
-  const seenInBatch = new Set();
+  const byId = new Map(nodes.map((n) => [String(n.id), n]));
 
-  for (const n of nodes) {
-    if (selected.length >= maxItems) break;
-    const url = getNodeUrl(n);
-    if (!url.startsWith('http') || sentUrlsSet.has(url) || seenInBatch.has(url)) continue;
-
-    const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
-    if (kind !== 'audio') continue;
-
-    const ctx = getNodeContextLabel(n);
-    if (isWelcomeContext(ctx) || /canal|trafego|previa|video|sera\s*que\s*funciona/.test(ctx)) {
-      continue;
+  for (let i = assistantHistory.length - 1; i >= 0; i--) {
+    const msg = assistantHistory[i];
+    const url = cleanMediaUrl(msg?.media_url || '');
+    if (url) {
+      const matched = findNodeByUrl(flow, url);
+      if (matched) return matched;
     }
+    const content = String(msg?.content || '');
+    const nodeTag = content.match(/\[FLOW_NODE:([^\]]+)\]/i);
+    if (nodeTag && byId.has(nodeTag[1].trim())) {
+      return byId.get(nodeTag[1].trim());
+    }
+  }
+  return null;
+}
 
-    const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
-    if (!isLanguageMatch(lang, clientLang)) continue;
+/**
+ * Caminha pelas ligações (edges) do fluxo a partir do último nó enviado
+ * (ou do gatilho inicial) para coletar até `maxAudios` áudios em sequência
+ * e saber se há um nó de IA (`type: 'ai'`) logo em seguida.
+ */
+function walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrlsSet, clientLang, maxAudios = 4) {
+  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
+  const edges = Array.isArray(flow?.edges) ? flow.edges : [];
+  const byId = new Map(nodes.map((n) => [String(n.id), n]));
 
-    const transcript = String(
-      readNodeField(n, 'transcript', 'transcription', 'spokenText', 'caption')
-    ).trim();
-
-    seenInBatch.add(url);
-    selected.push({
-      url,
-      kind: 'audio',
-      lang,
-      label: ctx,
-      transcript: transcript || 'Explicação rápida de como funciona a criação dos vídeos e a prévia.',
-    });
+  const nextMap = new Map();
+  for (const e of edges) {
+    const fromId = String(e.source ?? e.from ?? '');
+    const toId = String(e.target ?? e.to ?? '');
+    if (!fromId || !toId) continue;
+    if (!nextMap.has(fromId)) nextMap.set(fromId, []);
+    nextMap.get(fromId).push(toId);
   }
 
-  return selected;
+  let startIds = [];
+  if (lastSentNode) {
+    startIds = nextMap.get(String(lastSentNode.id)) || [];
+  } else {
+    const triggers = nodes.filter((n) =>
+      /trigger|gatilho|start|inicio/i.test(
+        `${n.type || ''} ${readNodeField(n, 'mediaLabel', 'label', 'title', 'context', 'step')}`
+      )
+    );
+    for (const trg of triggers) {
+      startIds.push(...(nextMap.get(String(trg.id)) || []));
+    }
+  }
+
+  const audios = [];
+  let reachedAiNode = false;
+  const visited = new Set();
+  const queue = [...startIds];
+
+  while (queue.length > 0 && audios.length < maxAudios) {
+    const currId = String(queue.shift());
+    if (!currId || visited.has(currId)) continue;
+    visited.add(currId);
+
+    const node = byId.get(currId);
+    if (!node) continue;
+
+    if (node.type === 'ai') {
+      reachedAiNode = true;
+      break;
+    }
+
+    const url = getNodeUrl(node);
+    const kind = detectMediaKind(url, readNodeField(node, 'mediaKind', 'kind'));
+    const lang = normalizeLangCode(readNodeField(node, 'mediaLang', 'lang') || 'ALL');
+
+    if (url.startsWith('http') && kind === 'audio' && isLanguageMatch(lang, clientLang)) {
+      if (!sentUrlsSet.has(url)) {
+        const transcript = String(
+          readNodeField(node, 'transcript', 'transcription', 'spokenText', 'caption')
+        ).trim();
+        audios.push({
+          nodeId: String(node.id),
+          url,
+          kind: 'audio',
+          lang,
+          transcript: transcript || 'Áudio do fluxo.',
+        });
+      }
+    }
+
+    const nextIds = nextMap.get(currId) || [];
+    for (const nxt of nextIds) {
+      if (!visited.has(String(nxt))) queue.push(String(nxt));
+    }
+  }
+
+  return { audios, reachedAiNode };
 }
 
 function pickFlowWelcomeAudio(flow, clientLang) {
@@ -356,7 +344,6 @@ function pickFlowWelcomeAudio(flow, clientLang) {
     .filter(Boolean);
 
   const byContext = nodes.filter((n) => isWelcomeContext(getNodeContextLabel(n)));
-
   const candidates = [...connectedFromTrigger, ...byContext];
 
   for (const n of candidates) {
@@ -372,54 +359,12 @@ function pickFlowWelcomeAudio(flow, clientLang) {
       readNodeField(n, 'transcript', 'transcription', 'spokenText', 'caption')
     ).trim();
 
-    console.log('[FlowEngine] Welcome do FlowBuilder selecionado:', url);
     return {
+      nodeId: String(n.id),
       url,
       transcript:
         transcript ||
         'Oi, vi que você chamou aqui. Me conta rapidinho qual é o seu negócio e onde você quer rodar os vídeos.',
-    };
-  }
-
-  console.warn('[FlowEngine] Nenhum áudio de boas-vindas válido no visual_flow; usando fallback do R2:', {
-    nodesCount: nodes.length,
-    edgesCount: edges.length,
-    clientLang,
-  });
-  return null;
-}
-
-function pickFlowStageAudio(flow, sentUrlsSet, clientLang, stageIntent) {
-  if (!stageIntent) return null;
-  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
-
-  for (const n of nodes) {
-    const url = getNodeUrl(n);
-    if (!url.startsWith('http') || sentUrlsSet.has(url)) continue;
-
-    const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
-    if (kind !== 'audio') continue;
-
-    const ctx = getNodeContextLabel(n);
-    if (!matchesStageContext(ctx, stageIntent)) continue;
-
-    const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
-    if (!isLanguageMatch(lang, clientLang)) continue;
-
-    const transcript = String(
-      readNodeField(n, 'transcript', 'transcription', 'spokenText', 'caption')
-    ).trim();
-
-    console.log(`[FlowEngine] Áudio de etapa (${stageIntent} -> "${ctx}") selecionado:`, url);
-    return {
-      url,
-      kind: 'audio',
-      lang,
-      transcript:
-        transcript ||
-        (stageIntent === 'works_objection'
-          ? 'A gente modela o que já roda e converte no seu nicho e ajusta o gancho pra sua região, com prévia com marca d’água antes do Pix.'
-          : 'Me diz onde você vai rodar esses vídeos, se é tráfego pago ou orgânico e se atende num raio local ou várias regiões.'),
     };
   }
 
@@ -555,6 +500,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     flowWelcome ||
     (r2Fallback
       ? {
+          nodeId: 'r2_welcome',
           url: cleanMediaUrl(r2Fallback.url),
           transcript:
             r2Fallback.transcript ||
@@ -565,7 +511,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   if (isFirstContact && welcomeMedia?.url && !sentUrls.has(welcomeMedia.url)) {
     try {
       await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
-      await sleep(2200);
+      await sleep(1800);
       await sendChannelMedia(channel, userId, welcomeMedia.url, 'audio');
       const spokenText = `[Áudio enviado] ${welcomeMedia.transcript}`;
       await saveMessage(channel, userId, 'assistant', spokenText, 'audio', welcomeMedia.url);
@@ -577,50 +523,32 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
 
   if (aiPaused) return;
 
-  const lastAssistantMsg = assistantMessages[assistantMessages.length - 1];
-  const sentAudioLastTurn = Boolean(lastAssistantMsg && lastAssistantMsg.media_type === 'audio');
   const explicitMediaAsk = isMediaTriggerRequest(userMessage);
+  const lastSentNode = findLastSentFlowNode(flow, assistantMessages);
+  const connectedWalk = !explicitMediaAsk
+    ? walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrls, clientLang, 4)
+    : { audios: [], reachedAiNode: false };
 
-  // Sequência direta de até 3 áudios quando o lead avança ou mostra interesse
-  if (!explicitMediaAsk && shouldRunAudioSequence(userMessage, userMsgCount, sentAudioLastTurn)) {
-    const sequenceAudios = pickFlowSequenceAudios(flow, sentUrls, clientLang, 3);
-    if (sequenceAudios.length > 0) {
-      try {
-        for (let i = 0; i < sequenceAudios.length; i++) {
-          const item = sequenceAudios[i];
-          const targetUrl = cleanMediaUrl(item.url);
-          if (!targetUrl || sentUrls.has(targetUrl)) continue;
-          await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
-          await sleep(i === 0 ? 1200 : 1500);
-          await sendChannelMedia(channel, userId, targetUrl, 'audio');
-          const savedContent = `[Áudio enviado] ${item.transcript}`;
-          await saveMessage(channel, userId, 'assistant', savedContent, 'audio', targetUrl);
-          sentUrls.add(targetUrl);
-        }
-        return;
-      } catch (seqErr) {
-        console.error('[FlowEngine] Erro na sequência de áudios:', seqErr?.response?.data || seqErr.message);
-      }
-    }
-  }
-
-  // Audio-first: resolve por áudio de etapa/objeção antes de chamar a IA
-  if (!explicitMediaAsk && !sentAudioLastTurn) {
-    const preIntent = detectStageAudioIntent(userMessage, userMsgCount);
-    const preStageAudio = pickFlowStageAudio(flow, sentUrls, clientLang, preIntent);
-
-    if (preStageAudio?.url && !sentUrls.has(cleanMediaUrl(preStageAudio.url))) {
-      try {
-        const targetUrl = cleanMediaUrl(preStageAudio.url);
+  // Envia até 4 áudios conectados em sequência com pausa curta
+  if (connectedWalk.audios.length > 0) {
+    try {
+      for (let i = 0; i < connectedWalk.audios.length; i++) {
+        const item = connectedWalk.audios[i];
+        const targetUrl = cleanMediaUrl(item.url);
+        if (!targetUrl || sentUrls.has(targetUrl)) continue;
         await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
-        await sleep(1800);
+        await sleep(i === 0 ? 1100 : 1400);
         await sendChannelMedia(channel, userId, targetUrl, 'audio');
-        const savedContent = `[Áudio enviado] ${preStageAudio.transcript}`;
+        const savedContent = `[Áudio enviado] ${item.transcript}`;
         await saveMessage(channel, userId, 'assistant', savedContent, 'audio', targetUrl);
-        return;
-      } catch (audioErr) {
-        console.error('[FlowEngine] Erro no áudio de etapa:', audioErr?.response?.data || audioErr.message);
+        sentUrls.add(targetUrl);
+        assistantMessages.push({ role: 'assistant', content: savedContent, media_type: 'audio', media_url: targetUrl });
       }
+      if (!connectedWalk.reachedAiNode) {
+        return;
+      }
+    } catch (seqErr) {
+      console.error('[FlowEngine] Erro na sequência conectada de áudios:', seqErr?.response?.data || seqErr.message);
     }
   }
 
@@ -671,12 +599,15 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
 
     if (cleanText) {
       await sendTypingIndicator(channel, userId, lastMessageId, 'text');
-      await sleep(1400);
+      await sleep(1200);
       await saveMessage(channel, userId, 'assistant', cleanText, 'text', null);
       await sendChannelText(channel, userId, cleanText);
       assistantMessages.push({ role: 'assistant', content: cleanText, media_type: 'text' });
     }
   }
+
+  const lastAssistantMsg = assistantMessages[assistantMessages.length - 1];
+  const sentAudioLastTurn = Boolean(lastAssistantMsg && lastAssistantMsg.media_type === 'audio');
 
   if (!selectedMedia && (explicitMediaAsk || (userMsgCount >= 3 && !sentAudioLastTurn))) {
     selectedMedia = pickFlowMedia(flow, sentUrls, clientLang, {
@@ -715,7 +646,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
       sentThisTurn.add(targetUrl);
       console.log(`[FlowEngine] Enviando ${selectedMedia.kind} único para ${userId}: ${targetUrl}`);
       await sendTypingIndicator(channel, userId, lastMessageId, selectedMedia.kind);
-      await sleep(1500);
+      await sleep(1400);
       await sendChannelMedia(channel, userId, targetUrl, selectedMedia.kind);
       await saveMessage(channel, userId, 'assistant', `[${selectedMedia.kind} enviado]`, selectedMedia.kind, targetUrl);
       sentUrls.add(targetUrl);
