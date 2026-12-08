@@ -15,8 +15,8 @@ function detectMediaKind(url, declaredKind) {
   if (declaredKind === 'video' || declaredKind === 'audio' || declaredKind === 'image') {
     return declaredKind;
   }
-  if (/\.(ogg|mp3|wav|m4a|opus)(\?|$)/i.test(url)) return 'audio';
-  if (/\.(mp4|mov|avi|m4v|webm)(\?|$)/i.test(url)) return 'video';
+  if (/\.(ogg|mp3|wav|m4a|opus|webm)(\?|$)/i.test(url)) return 'audio';
+  if (/\.(mp4|mov|avi|m4v)(\?|$)/i.test(url)) return 'video';
   return 'image';
 }
 
@@ -71,14 +71,11 @@ function isDuplicateAssistantText(cleanText, assistantHistory = []) {
   return false;
 }
 
-function isMediaTriggerRequest(text = '') {
-  return /\b(v[ií]deo|videos|foto|fotos|imagem|imagens|pic|pics|photo|manda|me manda|cad[eê]|mostra|pr[eé]via|previas|ver)\b/i.test(
-    String(text || '')
-  );
-}
-
-function isPhotoRequest(text = '') {
-  return /\b(foto|fotos|imagem|imagens|pic|pics|photo)\b/i.test(String(text || ''));
+function formatAudioTranscript(rawTranscript = '') {
+  const cleaned = String(rawTranscript || '')
+    .replace(/\[[aá]udio\s*enviado\]/gi, '')
+    .trim();
+  return cleaned ? `[Áudio enviado] ${cleaned}` : '[Áudio enviado]';
 }
 
 function detectLeadNiche(userMessage = '', history = []) {
@@ -245,17 +242,18 @@ function findLastSentFlowNode(flow, assistantHistory = []) {
 }
 
 /**
- * Caminha pelas ligações (edges) do fluxo a partir do último nó enviado
- * (ou do gatilho inicial) para coletar até `maxItems` mídias (áudio, vídeo ou foto)
- * em sequência e indicar se alcançou um nó de IA (`type: 'ai'`).
+ * Segue a ordem exata das ligações (edges: from -> to) a partir do último nó enviado
+ * (ou logo após o gatilho inicial), coletando passos de mídia (foto/vídeo/áudio),
+ * texto (message) e espera (delay) até atingir `maxSteps` ou chegar a um nó de IA (`type: 'ai'`).
  */
-function walkConnectedFlowFromLastNode(
+function walkOrderedFlowSteps(
   flow,
   lastSentNode,
   sentUrlsSet,
+  assistantMessages,
   clientLang,
   leadNiche = 'general',
-  maxItems = 4
+  maxSteps = 6
 ) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
   const edges = Array.isArray(flow?.edges) ? flow.edges : [];
@@ -270,9 +268,9 @@ function walkConnectedFlowFromLastNode(
     nextMap.get(fromId).push(toId);
   }
 
-  let startIds = [];
+  let currentIds = [];
   if (lastSentNode) {
-    startIds = nextMap.get(String(lastSentNode.id)) || [];
+    currentIds = [...(nextMap.get(String(lastSentNode.id)) || [])];
   } else {
     const triggers = nodes.filter((n) =>
       /trigger|gatilho|start|inicio/i.test(
@@ -280,17 +278,16 @@ function walkConnectedFlowFromLastNode(
       )
     );
     for (const trg of triggers) {
-      startIds.push(...(nextMap.get(String(trg.id)) || []));
+      currentIds.push(...(nextMap.get(String(trg.id)) || []));
     }
   }
 
-  const mediaItems = [];
+  const steps = [];
   let reachedAiNode = false;
   const visited = new Set();
-  const queue = [...startIds];
 
-  while (queue.length > 0 && mediaItems.length < maxItems) {
-    const currId = String(queue.shift());
+  while (currentIds.length > 0 && steps.length < maxSteps) {
+    const currId = String(currentIds.shift());
     if (!currId || visited.has(currId)) continue;
     visited.add(currId);
 
@@ -302,34 +299,43 @@ function walkConnectedFlowFromLastNode(
       break;
     }
 
-    const url = getNodeUrl(node);
-    const kind = detectMediaKind(url, readNodeField(node, 'mediaKind', 'kind'));
-    const lang = normalizeLangCode(readNodeField(node, 'mediaLang', 'lang') || 'ALL');
-    const isValidKind = kind === 'audio' || kind === 'video' || kind === 'image';
-    const blockedByNiche = kind === 'video' && isAutomotiveMediaNode(node) && leadNiche !== 'automotive';
+    if (node.type === 'delay') {
+      const sec = Math.max(0.5, Math.min(15, Number(readNodeField(node, 'seconds', 'delay', 'text')) || 2));
+      steps.push({ type: 'delay', seconds: sec });
+    } else if (node.type === 'message') {
+      const msgText = String(readNodeField(node, 'text', 'message', 'content') || '').trim();
+      if (msgText && !isDuplicateAssistantText(msgText, assistantMessages)) {
+        steps.push({ type: 'text', text: msgText });
+      }
+    } else {
+      const url = getNodeUrl(node);
+      const kind = detectMediaKind(url, readNodeField(node, 'mediaKind', 'kind'));
+      const lang = normalizeLangCode(readNodeField(node, 'mediaLang', 'lang') || 'ALL');
+      const isValidKind = kind === 'audio' || kind === 'video' || kind === 'image';
+      const blockedByNiche = kind === 'video' && isAutomotiveMediaNode(node) && leadNiche !== 'automotive';
 
-    if (url.startsWith('http') && isValidKind && !blockedByNiche && isLanguageMatch(lang, clientLang)) {
-      if (!sentUrlsSet.has(url)) {
-        const transcript = String(
-          readNodeField(node, 'transcript', 'transcription', 'spokenText', 'caption')
-        ).trim();
-        mediaItems.push({
-          nodeId: String(node.id),
-          url,
-          kind,
-          lang,
-          transcript: transcript || `[${kind} enviado]`,
-        });
+      if (url.startsWith('http') && isValidKind && !blockedByNiche && isLanguageMatch(lang, clientLang)) {
+        if (!sentUrlsSet.has(url)) {
+          const transcript = String(
+            readNodeField(node, 'transcript', 'transcription', 'spokenText', 'caption')
+          ).trim();
+          steps.push({
+            type: 'media',
+            nodeId: String(node.id),
+            url,
+            kind,
+            lang,
+            transcript,
+          });
+        }
       }
     }
 
     const nextIds = nextMap.get(currId) || [];
-    for (const nxt of nextIds) {
-      if (!visited.has(String(nxt))) queue.push(String(nxt));
-    }
+    currentIds = [...nextIds, ...currentIds];
   }
 
-  return { mediaItems, reachedAiNode };
+  return { steps, reachedAiNode };
 }
 
 function pickFlowWelcomeAudio(flow, clientLang) {
@@ -375,58 +381,6 @@ function pickFlowWelcomeAudio(flow, clientLang) {
         transcript ||
         'Oi, vi que você chamou aqui. Me conta rapidinho qual é o seu negócio e onde você quer rodar os vídeos.',
     };
-  }
-
-  return null;
-}
-
-function pickFlowMedia(
-  flow,
-  sentUrlsSet,
-  clientLang,
-  { preferPhoto = false, allowRepeatIfOnlyOne = false, leadNiche = 'general' } = {}
-) {
-  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
-  const allMediaNodes = [];
-
-  for (const n of nodes) {
-    if (n.type !== 'media' && !getNodeUrl(n)) continue;
-    const url = getNodeUrl(n);
-    if (!url.startsWith('http')) continue;
-
-    const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
-    if (kind === 'audio') continue;
-
-    if (kind === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') {
-      continue;
-    }
-
-    const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
-    if (!isLanguageMatch(lang, clientLang)) continue;
-
-    allMediaNodes.push({ url, kind, lang, isAuto: isAutomotiveMediaNode(n) });
-  }
-
-  if (allMediaNodes.length === 0) return null;
-
-  const targetKind = preferPhoto ? 'image' : 'video';
-  let typedPool = allMediaNodes.filter((m) => m.kind === targetKind);
-  if (typedPool.length === 0) {
-    typedPool = allMediaNodes;
-  }
-
-  if (leadNiche === 'automotive') {
-    const autoPool = typedPool.filter((m) => m.isAuto);
-    if (autoPool.length > 0) typedPool = autoPool;
-  }
-
-  const unsent = typedPool.filter((m) => !sentUrlsSet.has(m.url));
-  if (unsent.length > 0) {
-    return unsent[unsent.length - 1];
-  }
-
-  if (allowRepeatIfOnlyOne && typedPool.length > 0) {
-    return typedPool[typedPool.length - 1];
   }
 
   return null;
@@ -482,7 +436,6 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   const history = await getMemory(channel, userId, 80);
   const assistantMessages = history.filter((m) => m.role === 'assistant');
   const isFirstContact = assistantMessages.length === 0;
-  const userMsgCount = history.filter((m) => m.role === 'user').length;
   const clientLang = detectClientLanguage(userMessage, userId, history);
   const leadNiche = detectLeadNiche(userMessage, history);
 
@@ -522,7 +475,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
       await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
       await sleep(1800);
       await sendChannelMedia(channel, userId, welcomeMedia.url, 'audio');
-      const spokenText = `[Áudio enviado] ${welcomeMedia.transcript}`;
+      const spokenText = formatAudioTranscript(welcomeMedia.transcript);
       await saveMessage(channel, userId, 'assistant', spokenText, 'audio', welcomeMedia.url);
       return;
     } catch (err) {
@@ -532,38 +485,65 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
 
   if (aiPaused) return;
 
-  const explicitMediaAsk = isMediaTriggerRequest(userMessage);
   const lastSentNode = findLastSentFlowNode(flow, assistantMessages);
-  const connectedWalk = !explicitMediaAsk
-    ? walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrls, clientLang, leadNiche, 4)
-    : { mediaItems: [], reachedAiNode: false };
+  const orderedFlow = walkOrderedFlowSteps(
+    flow,
+    lastSentNode,
+    sentUrls,
+    assistantMessages,
+    clientLang,
+    leadNiche,
+    6
+  );
 
-  // Envia até 4 mídias (áudio, vídeo ou foto) conectadas em sequência com pausa curta
-  if (connectedWalk.mediaItems.length > 0) {
+  let executedAnyStep = false;
+
+  if (orderedFlow.steps.length > 0) {
     try {
-      for (let i = 0; i < connectedWalk.mediaItems.length; i++) {
-        const item = connectedWalk.mediaItems[i];
-        const targetUrl = cleanMediaUrl(item.url);
-        if (!targetUrl || sentUrls.has(targetUrl)) continue;
-        await sendTypingIndicator(channel, userId, lastMessageId, item.kind);
-        await sleep(i === 0 ? 1100 : 1400);
-        await sendChannelMedia(channel, userId, targetUrl, item.kind);
-        const savedContent =
-          item.kind === 'audio' ? `[Áudio enviado] ${item.transcript}` : `[${item.kind} enviado]`;
-        await saveMessage(channel, userId, 'assistant', savedContent, item.kind, targetUrl);
-        sentUrls.add(targetUrl);
-        assistantMessages.push({
-          role: 'assistant',
-          content: savedContent,
-          media_type: item.kind,
-          media_url: targetUrl,
-        });
+      for (let i = 0; i < orderedFlow.steps.length; i++) {
+        const step = orderedFlow.steps[i];
+
+        if (step.type === 'delay') {
+          await sleep(step.seconds * 1000);
+          continue;
+        }
+
+        if (step.type === 'text') {
+          if (isDuplicateAssistantText(step.text, assistantMessages)) continue;
+          await sendTypingIndicator(channel, userId, lastMessageId, 'text');
+          await sleep(1100);
+          await sendChannelText(channel, userId, step.text);
+          await saveMessage(channel, userId, 'assistant', step.text, 'text', null);
+          assistantMessages.push({ role: 'assistant', content: step.text, media_type: 'text' });
+          executedAnyStep = true;
+          continue;
+        }
+
+        if (step.type === 'media') {
+          const targetUrl = cleanMediaUrl(step.url);
+          if (!targetUrl || sentUrls.has(targetUrl)) continue;
+          await sendTypingIndicator(channel, userId, lastMessageId, step.kind);
+          await sleep(i === 0 ? 1100 : 1400);
+          await sendChannelMedia(channel, userId, targetUrl, step.kind);
+          const savedContent =
+            step.kind === 'audio' ? formatAudioTranscript(step.transcript) : `[${step.kind} enviado]`;
+          await saveMessage(channel, userId, 'assistant', savedContent, step.kind, targetUrl);
+          sentUrls.add(targetUrl);
+          assistantMessages.push({
+            role: 'assistant',
+            content: savedContent,
+            media_type: step.kind,
+            media_url: targetUrl,
+          });
+          executedAnyStep = true;
+        }
       }
-      if (!connectedWalk.reachedAiNode) {
+
+      if (executedAnyStep && !orderedFlow.reachedAiNode) {
         return;
       }
     } catch (seqErr) {
-      console.error('[FlowEngine] Erro na sequência conectada de mídias:', seqErr?.response?.data || seqErr.message);
+      console.error('[FlowEngine] Erro na sequência ordenada do fluxo:', seqErr?.response?.data || seqErr.message);
     }
   }
 
@@ -621,52 +601,17 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     }
   }
 
-  const lastAssistantMsg = assistantMessages[assistantMessages.length - 1];
-  const sentAudioLastTurn = Boolean(lastAssistantMsg && lastAssistantMsg.media_type === 'audio');
-
-  if (!selectedMedia && (explicitMediaAsk || (userMsgCount >= 3 && !sentAudioLastTurn))) {
-    selectedMedia = pickFlowMedia(flow, sentUrls, clientLang, {
-      preferPhoto: isPhotoRequest(userMessage),
-      allowRepeatIfOnlyOne: false,
-      leadNiche,
-    });
-
-    if (!selectedMedia && Array.isArray(flow?.nodes)) {
-      const anyMediaNode = [...flow.nodes]
-        .reverse()
-        .find((n) => {
-          if (n.type !== 'media' && !getNodeUrl(n)) return false;
-          const u = getNodeUrl(n);
-          if (!u.startsWith('http') || isAlreadySent(u)) return false;
-          const k = detectMediaKind(u, readNodeField(n, 'mediaKind', 'kind'));
-          if (k !== 'video' && k !== 'image') return false;
-          if (k === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') return false;
-          return true;
-        });
-
-      if (anyMediaNode) {
-        const cleanU = getNodeUrl(anyMediaNode);
-        selectedMedia = {
-          url: cleanU,
-          kind: detectMediaKind(cleanU, readNodeField(anyMediaNode, 'mediaKind', 'kind')),
-          lang: normalizeLangCode(readNodeField(anyMediaNode, 'mediaLang', 'lang') || 'ALL'),
-        };
-      }
-    }
-  }
-
   if (selectedMedia && selectedMedia.url && !isAlreadySent(selectedMedia.url)) {
     try {
       const targetUrl = cleanMediaUrl(selectedMedia.url);
       sentThisTurn.add(targetUrl);
-      console.log(`[FlowEngine] Enviando ${selectedMedia.kind} único para ${userId}: ${targetUrl}`);
       await sendTypingIndicator(channel, userId, lastMessageId, selectedMedia.kind);
       await sleep(1400);
       await sendChannelMedia(channel, userId, targetUrl, selectedMedia.kind);
       await saveMessage(channel, userId, 'assistant', `[${selectedMedia.kind} enviado]`, selectedMedia.kind, targetUrl);
       sentUrls.add(targetUrl);
     } catch (mediaErr) {
-      console.error('[FlowEngine] Erro ao enviar mídia do fluxo:', mediaErr?.response?.data || mediaErr?.data || mediaErr.message);
+      console.error('[FlowEngine] Erro ao enviar mídia sugerida pela IA:', mediaErr?.response?.data || mediaErr?.data || mediaErr.message);
     }
   }
 }

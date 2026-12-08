@@ -607,8 +607,10 @@
       border-bottom: 1px solid var(--border);
       gap: 10px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
     .chat-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .chat-header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     #back-btn {
       display: none;
       background: var(--bg-elevated);
@@ -624,6 +626,32 @@
       justify-content: center;
       flex-shrink: 0;
     }
+    .project-picker {
+      background: #0b1015;
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      max-width: 210px;
+      outline: none;
+    }
+    .project-picker:focus { border-color: var(--purple); }
+    .project-btn {
+      background: rgba(192, 132, 252, 0.15);
+      color: var(--purple);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .project-btn:hover { background: rgba(192, 132, 252, 0.25); }
+    .project-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .ai-btn {
       padding: 7px 12px;
       border-radius: 9px;
@@ -823,6 +851,7 @@
       body.chat-open #chat-area { display: flex; }
       #back-btn { display: inline-flex; }
       .msg { max-width: 86%; }
+      .project-picker { max-width: 150px; }
     }
   </style>
 </head>
@@ -904,7 +933,6 @@
         <label>Foto ou Vídeo da Prévia</label>
         <input type="file" id="sched-media-file" accept="image/*,video/*" onchange="handleScheduleFileSelect(event)" />
 
-        <!-- Barra de progresso real do carregamento da foto/vídeo -->
         <div class="upload-progress-wrap" id="sched-progress-wrap">
           <div class="upload-progress-top">
             <span id="sched-progress-label">⏳ Carregando arquivo...</span>
@@ -915,7 +943,6 @@
           </div>
         </div>
 
-        <!-- Prévia visual após carregar -->
         <div id="sched-media-preview-box" style="display:none;margin-top:10px;">
           <img id="sched-img-preview" src="" alt="" style="display:none;width:100%;max-height:200px;object-fit:cover;border-radius:12px;border:1px solid var(--border-strong);" />
           <video id="sched-vid-preview" src="" controls style="display:none;width:100%;max-height:220px;border-radius:12px;border:1px solid var(--border-strong);background:#000;"></video>
@@ -1177,7 +1204,11 @@
               <div id="active-channel" style="font-size:11px;color:var(--accent);font-weight:700;letter-spacing:0.04em;"></div>
             </div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div class="chat-header-actions">
+            <select id="project-media-select" class="project-picker" onfocus="loadProjectMediaOptions()">
+              <option value="">Carregando projetos...</option>
+            </select>
+            <button type="button" id="send-project-btn" class="project-btn" onclick="sendSelectedProject()">📦 Enviar Projeto</button>
             <button class="pass-btn" onclick="grantManualPass()">🔓 Liberar 24h</button>
             <button id="toggle-ai-btn" class="ai-btn ai-on" onclick="toggleAI()">IA Ativa</button>
           </div>
@@ -1244,6 +1275,7 @@
         const data = await res.json();
         conversations = data.conversations || [];
         renderConversations();
+        loadProjectMediaOptions();
         setInterval(refreshAll, 3500);
       } else {
         alert('Senha incorreta');
@@ -1254,6 +1286,65 @@
     function logout() {
       localStorage.removeItem('panel_pwd');
       location.reload();
+    }
+
+    /* ================= PROJETOS / MÍDIAS RÁPIDAS ================= */
+    async function loadProjectMediaOptions() {
+      const sel = document.getElementById('project-media-select');
+      if (!password || !sel) return;
+      const prevVal = sel.value;
+      const res = await fetch('/api/panel/project-media', {
+        headers: { 'x-panel-password': password }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const items = data.items || [];
+      if (!items.length) {
+        sel.innerHTML = '<option value="">Sem projetos salvos</option>';
+        return;
+      }
+      sel.innerHTML = items
+        .map(item => `<option value="${escapeHtml(item.url)}" data-kind="${escapeHtml(item.kind)}">${escapeHtml(item.title)}</option>`)
+        .join('');
+      if (prevVal && items.some(i => i.url === prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    async function sendSelectedProject() {
+      if (!selectedChat) return alert('Selecione uma conversa primeiro.');
+      const sel = document.getElementById('project-media-select');
+      const url = sel?.value;
+      const kind = sel?.selectedOptions?.[0]?.dataset?.kind || 'video';
+      if (!url) {
+        await loadProjectMediaOptions();
+        return alert('Escolha um projeto ou mídia na lista.');
+      }
+
+      const btn = document.getElementById('send-project-btn');
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      try {
+        const res = await fetch('/api/panel/send-project', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-panel-password': password },
+          body: JSON.stringify({
+            channel: selectedChat.channel,
+            phone: selectedChat.phone,
+            url,
+            kind
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          await refreshAll(true);
+        } else {
+          alert(data.error || 'Erro ao enviar projeto.');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📦 Enviar Projeto';
+      }
     }
 
     /* ================= AGENDA & LEGENDAS ================= */
@@ -2074,7 +2165,6 @@
       const list = document.getElementById('conv-list');
       const searchQ = (document.getElementById('conv-search')?.value || '').toLowerCase().trim();
 
-      // Atualiza contadores por canal
       const cntAll = document.getElementById('cnt-all');
       const cntWa = document.getElementById('cnt-wa');
       const cntTg = document.getElementById('cnt-tg');
@@ -2128,7 +2218,7 @@
       document.getElementById('active-phone').textContent = '+' + phone;
       document.getElementById('active-channel').textContent = channel.toUpperCase();
       renderConversations();
-      await loadMessages(true);
+      await Promise.all([loadMessages(true), loadProjectMediaOptions()]);
     }
 
     function closeChatMobile() {

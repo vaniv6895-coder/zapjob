@@ -16,8 +16,8 @@ import {
   getVitrineStats,
   grantChatPass
 } from './db.js';
-import { sendWhatsAppText } from './whatsapp.js';
-import { sendTelegramText } from './telegram.js';
+import { sendWhatsAppText, sendWhatsAppMedia } from './whatsapp.js';
+import { sendTelegramText, sendTelegramMedia } from './telegram.js';
 import { sendMessengerText } from './messenger.js';
 import { uploadMedia } from './storage.js';
 
@@ -314,6 +314,97 @@ export function registerPanelRoutes(app) {
     await setAiPaused(channel, phone, true);
 
     return { ok: true };
+  });
+
+  // Listar mídias disponíveis do fluxo e da galeria para envio rápido ao lead
+  app.get('/api/panel/project-media', async (req, reply) => {
+    if (!checkAuth(req, reply)) return;
+    const settings = await getBotSettings();
+    let flow = { nodes: [], edges: [] };
+    try {
+      if (settings.visual_flow) {
+        flow = typeof settings.visual_flow === 'string'
+          ? JSON.parse(settings.visual_flow)
+          : settings.visual_flow;
+      }
+    } catch {}
+
+    const items = [];
+    const seen = new Set();
+
+    for (const n of Array.isArray(flow.nodes) ? flow.nodes : []) {
+      const url = String(n?.text || n?.url || n?.data?.url || '').trim();
+      if (!url.startsWith('http') || seen.has(url)) continue;
+      const label = String(n?.mediaLabel || n?.data?.mediaLabel || '').trim();
+      let kind = n?.mediaKind || n?.data?.mediaKind || '';
+      if (!kind) {
+        if (/\.(ogg|mp3|wav|m4a|opus|webm)(\?|$)/i.test(url)) kind = 'audio';
+        else if (/\.(mp4|mov|avi|m4v)(\?|$)/i.test(url)) kind = 'video';
+        else kind = 'image';
+      }
+      seen.add(url);
+      items.push({
+        id: n.id,
+        title: label || `${kind.toUpperCase()} (${n.id})`,
+        kind,
+        url,
+        source: 'flow',
+      });
+    }
+
+    try {
+      const gallery = await pool.query(`
+        SELECT id, media_type, public_url, caption
+        FROM bot_active_media
+        WHERE active = TRUE
+        ORDER BY id DESC
+        LIMIT 20
+      `);
+      for (const row of gallery.rows) {
+        const url = String(row.public_url || '').trim();
+        if (!url.startsWith('http') || seen.has(url)) continue;
+        seen.add(url);
+        items.push({
+          id: `gal_${row.id}`,
+          title: row.caption || `Galeria ${row.media_type} #${row.id}`,
+          kind: row.media_type === 'image' ? 'image' : 'video',
+          url,
+          source: 'gallery',
+        });
+      }
+    } catch {}
+
+    return { ok: true, items };
+  });
+
+  // Enviar projeto / mídia (vídeo, foto ou áudio) direto para o lead pelo painel
+  app.post('/api/panel/send-project', async (req, reply) => {
+    if (!checkAuth(req, reply)) return;
+    const { channel, phone, url, kind = 'video', caption = '', pauseAi = true } = req.body || {};
+    const cleanUrl = String(url || '').trim();
+    if (!channel || !phone) {
+      return reply.status(400).send({ error: 'Canal e contato são obrigatórios.' });
+    }
+    if (!cleanUrl.startsWith('http')) {
+      return reply.status(400).send({ error: 'URL de mídia inválida.' });
+    }
+
+    const mediaKind = ['video', 'image', 'audio'].includes(kind) ? kind : 'video';
+
+    if (channel === 'whatsapp') {
+      await sendWhatsAppMedia(phone, cleanUrl, mediaKind);
+    } else if (channel === 'telegram') {
+      await sendTelegramMedia(phone, cleanUrl, mediaKind, caption);
+    } else if (channel === 'messenger') {
+      await sendMessengerText(phone, caption ? `${caption}\n${cleanUrl}` : cleanUrl);
+    }
+
+    await saveMessage(channel, phone, 'assistant', `[${mediaKind} enviado]`, mediaKind, cleanUrl);
+    if (pauseAi) {
+      await setAiPaused(channel, phone, true);
+    }
+
+    return { ok: true, url: cleanUrl, kind: mediaKind };
   });
 
   // Buscar e salvar links VIP e preços
@@ -700,5 +791,5 @@ Regras:
     const filePath = path.join(process.cwd(), 'public', 'painel.html');
     const html = fs.readFileSync(filePath, 'utf-8');
     return reply.type('text/html; charset=utf-8').send(html);
-  });
+});
 }
