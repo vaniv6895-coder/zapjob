@@ -127,19 +127,76 @@ function isLanguageMatch(nodeLang, clientLang) {
   return false;
 }
 
+function getNodeUrl(node) {
+  return cleanMediaUrl(node?.url || node?.mediaUrl || node?.text || '');
+}
+
+function getNodeContext(node) {
+  return String(node?.context || node?.step || node?.label || node?.stage || '').trim().toLowerCase();
+}
+
+// Busca o áudio de boas-vindas direto no visual_flow:
+// 1) nó ligado a partir de um gatilho inicial (trigger / start)
+// 2) ou nó de mídia/áudio marcado como boas-vindas
+function pickFlowWelcomeAudio(flow, clientLang) {
+  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
+  const edges = Array.isArray(flow?.edges) ? flow.edges : [];
+  const byId = new Map(nodes.map((n) => [String(n.id), n]));
+
+  const triggerIds = new Set(
+    nodes
+      .filter((n) => /trigger|gatilho|start|inicio|início/i.test(String(n.type || '')))
+      .map((n) => String(n.id))
+  );
+
+  const connectedFromTrigger = edges
+    .filter((e) => triggerIds.has(String(e.source)))
+    .map((e) => byId.get(String(e.target)))
+    .filter(Boolean);
+
+  const candidates = [
+    ...connectedFromTrigger,
+    ...nodes.filter((n) => {
+      const ctx = getNodeContext(n);
+      return ctx.includes('boas-vindas') || ctx.includes('boas vindas') || ctx.includes('welcome');
+    }),
+  ];
+
+  for (const n of candidates) {
+    const url = getNodeUrl(n);
+    if (!url.startsWith('http')) continue;
+    const kind = detectMediaKind(url, n.mediaKind);
+    if (kind !== 'audio') continue;
+    if (!isLanguageMatch(n.mediaLang || n.lang || 'ALL', clientLang)) continue;
+
+    const transcript = String(
+      n.transcript || n.transcription || n.spokenText || n.caption || ''
+    ).trim();
+
+    return {
+      url,
+      transcript:
+        transcript ||
+        'Oi, vi que você chamou aqui. Me conta rapidinho qual é o seu negócio e onde você quer rodar os vídeos.',
+    };
+  }
+
+  return null;
+}
+
 function pickFlowMedia(flow, sentUrlsSet, clientLang, { preferPhoto = false, allowRepeatIfOnlyOne = false } = {}) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
   const allMediaNodes = [];
 
   for (const n of nodes) {
-    if (n.type !== 'media' || typeof n.text !== 'string') continue;
-    const url = cleanMediaUrl(n.text);
+    if (n.type !== 'media' && !getNodeUrl(n)) continue;
+    const url = getNodeUrl(n);
     if (!url.startsWith('http')) continue;
 
     const kind = detectMediaKind(url, n.mediaKind);
     if (kind === 'audio') continue;
 
-    const lang = n.mediaLang || 'ALL';
+    const lang = n.mediaLang || n.lang || 'ALL';
     if (!isLanguageMatch(lang, clientLang)) continue;
 
     allMediaNodes.push({ url, kind, lang });
@@ -231,31 +288,34 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     }
   }
 
-  const welcomeTranscripts = {
-    PT_BR: 'Oi lindo, que bom que você me chamou aqui no privado. Tava mesmo precisando de uma companhia legal hoje pra conversar. Me fala, de onde você é?',
-    PT_EU: 'Olá lindo, que bom que me chamaste aqui no privado. Estava mesmo a precisar de uma companhia gira hoje para conversar. Diz-me, de onde és?',
-    ES: 'Hola lindo, qué bueno que me escribiste aquí al privado. Justo estaba necesitando una buena compañía hoy para conversar. Dime, ¿de dónde eres?',
-    EN: 'Hey handsome, so glad you messaged me privately here. I was really needing some good company to chat with today. Tell me, where are you from?',
-    DE: 'Hey Süßer, wie schön dass du mir hier privat schreibst. Ich habe heute wirklich nette Gesellschaft zum Quatschen gebraucht. Sag mal, woher kommst du?',
-  };
+  // Prioridade: 1) áudio ligado no FlowBuilder (`visual_flow`) -> 2) fallback em `audiozabe/`
+  const flowWelcome = pickFlowWelcomeAudio(flow, clientLang);
+  const r2Fallback =
+    audioCatalog.find((item) => item.kind === 'audio' && item.lang === clientLang && item.isWelcome) ||
+    audioCatalog.find((item) => item.kind === 'audio' && item.lang === clientLang) ||
+    audioCatalog.find((item) => item.kind === 'audio');
 
-  if (isFirstContact) {
-    const r2Welcome =
-      audioCatalog.find((item) => item.kind === 'audio' && item.lang === clientLang && item.isWelcome) ||
-      audioCatalog.find((item) => item.kind === 'audio' && item.lang === clientLang);
+  const welcomeMedia =
+    flowWelcome ||
+    (r2Fallback
+      ? {
+          url: cleanMediaUrl(r2Fallback.url),
+          transcript:
+            r2Fallback.transcript ||
+            'Oi, vi que você chamou aqui. Me conta rapidinho qual é o seu negócio e onde você quer rodar os vídeos.',
+        }
+      : null);
 
-    if (r2Welcome && !sentUrls.has(cleanMediaUrl(r2Welcome.url))) {
-      try {
-        const welcomeUrl = cleanMediaUrl(r2Welcome.url);
-        await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
-        await sleep(3200);
-        await sendChannelMedia(channel, userId, welcomeUrl, 'audio');
-        const spokenText = welcomeTranscripts[clientLang] || welcomeTranscripts.PT_BR;
-        await saveMessage(channel, userId, 'assistant', spokenText, 'audio', welcomeUrl);
-        return;
-      } catch (err) {
-        console.error('[FlowEngine] Erro ao enviar boas-vindas do R2:', err?.response?.data || err.message);
-      }
+  if (isFirstContact && welcomeMedia?.url && !sentUrls.has(welcomeMedia.url)) {
+    try {
+      await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
+      await sleep(2200);
+      await sendChannelMedia(channel, userId, welcomeMedia.url, 'audio');
+      const spokenText = `[Áudio enviado] ${welcomeMedia.transcript}`;
+      await saveMessage(channel, userId, 'assistant', spokenText, 'audio', welcomeMedia.url);
+      return;
+    } catch (err) {
+      console.error('[FlowEngine] Erro ao enviar boas-vindas:', err?.response?.data || err.message);
     }
   }
 
@@ -329,19 +389,19 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
       const anyMediaNode = [...flow.nodes]
         .reverse()
         .find((n) => {
-          if (n.type !== 'media' || typeof n.text !== 'string') return false;
-          const u = cleanMediaUrl(n.text);
+          if (n.type !== 'media' && !getNodeUrl(n)) return false;
+          const u = getNodeUrl(n);
           if (!u.startsWith('http') || isAlreadySent(u)) return false;
           const k = detectMediaKind(u, n.mediaKind);
           return k === 'video' || k === 'image';
         });
 
       if (anyMediaNode) {
-        const cleanU = cleanMediaUrl(anyMediaNode.text);
+        const cleanU = getNodeUrl(anyMediaNode);
         selectedMedia = {
           url: cleanU,
           kind: detectMediaKind(cleanU, anyMediaNode.mediaKind),
-          lang: anyMediaNode.mediaLang || 'ALL',
+          lang: anyMediaNode.mediaLang || anyMediaNode.lang || 'ALL',
         };
       }
     }
