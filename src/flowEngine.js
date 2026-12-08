@@ -246,10 +246,17 @@ function findLastSentFlowNode(flow, assistantHistory = []) {
 
 /**
  * Caminha pelas ligações (edges) do fluxo a partir do último nó enviado
- * (ou do gatilho inicial) para coletar até `maxAudios` áudios em sequência
- * e saber se há um nó de IA (`type: 'ai'`) logo em seguida.
+ * (ou do gatilho inicial) para coletar até `maxItems` mídias (áudio, vídeo ou foto)
+ * em sequência e indicar se alcançou um nó de IA (`type: 'ai'`).
  */
-function walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrlsSet, clientLang, maxAudios = 4) {
+function walkConnectedFlowFromLastNode(
+  flow,
+  lastSentNode,
+  sentUrlsSet,
+  clientLang,
+  leadNiche = 'general',
+  maxItems = 4
+) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
   const edges = Array.isArray(flow?.edges) ? flow.edges : [];
   const byId = new Map(nodes.map((n) => [String(n.id), n]));
@@ -277,12 +284,12 @@ function walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrlsSet, clientLa
     }
   }
 
-  const audios = [];
+  const mediaItems = [];
   let reachedAiNode = false;
   const visited = new Set();
   const queue = [...startIds];
 
-  while (queue.length > 0 && audios.length < maxAudios) {
+  while (queue.length > 0 && mediaItems.length < maxItems) {
     const currId = String(queue.shift());
     if (!currId || visited.has(currId)) continue;
     visited.add(currId);
@@ -298,18 +305,20 @@ function walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrlsSet, clientLa
     const url = getNodeUrl(node);
     const kind = detectMediaKind(url, readNodeField(node, 'mediaKind', 'kind'));
     const lang = normalizeLangCode(readNodeField(node, 'mediaLang', 'lang') || 'ALL');
+    const isValidKind = kind === 'audio' || kind === 'video' || kind === 'image';
+    const blockedByNiche = kind === 'video' && isAutomotiveMediaNode(node) && leadNiche !== 'automotive';
 
-    if (url.startsWith('http') && kind === 'audio' && isLanguageMatch(lang, clientLang)) {
+    if (url.startsWith('http') && isValidKind && !blockedByNiche && isLanguageMatch(lang, clientLang)) {
       if (!sentUrlsSet.has(url)) {
         const transcript = String(
           readNodeField(node, 'transcript', 'transcription', 'spokenText', 'caption')
         ).trim();
-        audios.push({
+        mediaItems.push({
           nodeId: String(node.id),
           url,
-          kind: 'audio',
+          kind,
           lang,
-          transcript: transcript || 'Áudio do fluxo.',
+          transcript: transcript || `[${kind} enviado]`,
         });
       }
     }
@@ -320,7 +329,7 @@ function walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrlsSet, clientLa
     }
   }
 
-  return { audios, reachedAiNode };
+  return { mediaItems, reachedAiNode };
 }
 
 function pickFlowWelcomeAudio(flow, clientLang) {
@@ -526,29 +535,35 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   const explicitMediaAsk = isMediaTriggerRequest(userMessage);
   const lastSentNode = findLastSentFlowNode(flow, assistantMessages);
   const connectedWalk = !explicitMediaAsk
-    ? walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrls, clientLang, 4)
-    : { audios: [], reachedAiNode: false };
+    ? walkConnectedFlowFromLastNode(flow, lastSentNode, sentUrls, clientLang, leadNiche, 4)
+    : { mediaItems: [], reachedAiNode: false };
 
-  // Envia até 4 áudios conectados em sequência com pausa curta
-  if (connectedWalk.audios.length > 0) {
+  // Envia até 4 mídias (áudio, vídeo ou foto) conectadas em sequência com pausa curta
+  if (connectedWalk.mediaItems.length > 0) {
     try {
-      for (let i = 0; i < connectedWalk.audios.length; i++) {
-        const item = connectedWalk.audios[i];
+      for (let i = 0; i < connectedWalk.mediaItems.length; i++) {
+        const item = connectedWalk.mediaItems[i];
         const targetUrl = cleanMediaUrl(item.url);
         if (!targetUrl || sentUrls.has(targetUrl)) continue;
-        await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
+        await sendTypingIndicator(channel, userId, lastMessageId, item.kind);
         await sleep(i === 0 ? 1100 : 1400);
-        await sendChannelMedia(channel, userId, targetUrl, 'audio');
-        const savedContent = `[Áudio enviado] ${item.transcript}`;
-        await saveMessage(channel, userId, 'assistant', savedContent, 'audio', targetUrl);
+        await sendChannelMedia(channel, userId, targetUrl, item.kind);
+        const savedContent =
+          item.kind === 'audio' ? `[Áudio enviado] ${item.transcript}` : `[${item.kind} enviado]`;
+        await saveMessage(channel, userId, 'assistant', savedContent, item.kind, targetUrl);
         sentUrls.add(targetUrl);
-        assistantMessages.push({ role: 'assistant', content: savedContent, media_type: 'audio', media_url: targetUrl });
+        assistantMessages.push({
+          role: 'assistant',
+          content: savedContent,
+          media_type: item.kind,
+          media_url: targetUrl,
+        });
       }
       if (!connectedWalk.reachedAiNode) {
         return;
       }
     } catch (seqErr) {
-      console.error('[FlowEngine] Erro na sequência conectada de áudios:', seqErr?.response?.data || seqErr.message);
+      console.error('[FlowEngine] Erro na sequência conectada de mídias:', seqErr?.response?.data || seqErr.message);
     }
   }
 
