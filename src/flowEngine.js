@@ -319,12 +319,16 @@ function walkOrderedFlowSteps(
           const transcript = String(
             readNodeField(node, 'transcript', 'transcription', 'spokenText', 'caption')
           ).trim();
+          const label = String(
+            readNodeField(node, 'mediaLabel', 'label', 'title', 'context', 'step')
+          ).trim();
           steps.push({
             type: 'media',
             nodeId: String(node.id),
             url,
             kind,
             lang,
+            label,
             transcript,
           });
         }
@@ -497,6 +501,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   );
 
   let executedAnyStep = false;
+  const dispatchedThisTurn = [];
 
   if (orderedFlow.steps.length > 0) {
     try {
@@ -515,6 +520,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
           await sendChannelText(channel, userId, step.text);
           await saveMessage(channel, userId, 'assistant', step.text, 'text', null);
           assistantMessages.push({ role: 'assistant', content: step.text, media_type: 'text' });
+          dispatchedThisTurn.push(`Texto: "${step.text}"`);
           executedAnyStep = true;
           continue;
         }
@@ -535,6 +541,14 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
             media_type: step.kind,
             media_url: targetUrl,
           });
+          const labelTag = step.label ? ` (${step.label})` : '';
+          if (step.kind === 'audio') {
+            dispatchedThisTurn.push(`Áudio${labelTag}: ${step.transcript || 'enviado'}`);
+          } else if (step.kind === 'video') {
+            dispatchedThisTurn.push(`Vídeo${labelTag}: enviado`);
+          } else {
+            dispatchedThisTurn.push(`Imagem${labelTag}: enviada`);
+          }
           executedAnyStep = true;
         }
       }
@@ -558,7 +572,12 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   };
   const humanLang = langLabels[clientLang] || clientLang;
 
-  const contextualMessage = `${userMessage}\n\n[IDIOMA DETECTADO DO CLIENTE: ${humanLang}]`;
+  const turnContextBlock =
+    dispatchedThisTurn.length > 0
+      ? `\n\n[ENVIADO NESTE TURNO PELO FLUXO ANTES DE VOCÊ RESPONDER (NÃO REPITA NADA DISSO):\n- ${dispatchedThisTurn.join('\n- ')}]`
+      : '';
+
+  const contextualMessage = `${userMessage}${turnContextBlock}\n\n[IDIOMA DETECTADO DO CLIENTE: ${humanLang}]`;
   const rawAiReply = await generateAgentReply(channel, userId, contextualMessage, mediaBuffer, mediaMime);
 
   const sentThisTurn = new Set();

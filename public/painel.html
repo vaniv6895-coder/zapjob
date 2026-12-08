@@ -58,7 +58,7 @@
     ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
 
     /* Login & Modais */
-    #login-screen, #settings-modal, #analytics-modal, #vitrine-modal, #paywall-modal, #waprofile-modal, #agenda-modal, #tgpreview-modal {
+    #login-screen, #settings-modal, #analytics-modal, #vitrine-modal, #paywall-modal, #waprofile-modal, #agenda-modal, #tgpreview-modal, #sendproject-modal {
       position: fixed;
       inset: 0;
       background: rgba(5, 8, 11, 0.86);
@@ -71,7 +71,7 @@
       padding: 16px;
       animation: fadeIn 0.16s ease-out;
     }
-    #settings-modal, #analytics-modal, #vitrine-modal, #paywall-modal, #waprofile-modal, #agenda-modal, #tgpreview-modal {
+    #settings-modal, #analytics-modal, #vitrine-modal, #paywall-modal, #waprofile-modal, #agenda-modal, #tgpreview-modal, #sendproject-modal {
       display: none;
     }
 
@@ -626,18 +626,6 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    .project-picker {
-      background: #0b1015;
-      color: var(--text-main);
-      border: 1px solid var(--border-strong);
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      max-width: 210px;
-      outline: none;
-    }
-    .project-picker:focus { border-color: var(--purple); }
     .project-btn {
       background: rgba(192, 132, 252, 0.15);
       color: var(--purple);
@@ -651,7 +639,6 @@
       transition: all 0.15s;
     }
     .project-btn:hover { background: rgba(192, 132, 252, 0.25); }
-    .project-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .ai-btn {
       padding: 7px 12px;
       border-radius: 9px;
@@ -851,7 +838,6 @@
       body.chat-open #chat-area { display: flex; }
       #back-btn { display: inline-flex; }
       .msg { max-width: 86%; }
-      .project-picker { max-width: 150px; }
     }
   </style>
 </head>
@@ -873,6 +859,32 @@
         </button>
       </div>
       <button class="btn-primary" onclick="login()">Entrar no Painel</button>
+    </div>
+  </div>
+
+  <!-- Modal Enviar Projeto / Vídeo / Mídia para o Lead -->
+  <div id="sendproject-modal">
+    <div class="modal-box">
+      <div class="modal-header-row">
+        <h2>📦 Enviar Projeto / Vídeo para o Cliente</h2>
+        <button type="button" class="modal-close-x" onclick="closeSendProjectModal()">✕</button>
+      </div>
+      <p id="proj-target-label">Escolha ou suba o vídeo, foto ou áudio para enviar agora nesta conversa.</p>
+
+      <label>Arquivo do Projeto (Vídeo, Foto ou Áudio)</label>
+      <input type="file" id="proj-file-input" accept="video/*,image/*,audio/*" onchange="handleProjectFileSelect(event)" />
+
+      <div id="proj-preview-box" style="display:none;margin-top:10px;">
+        <video id="proj-vid-preview" src="" controls style="display:none;width:100%;max-height:220px;border-radius:12px;border:1px solid var(--border-strong);background:#000;"></video>
+        <img id="proj-img-preview" src="" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--border-strong);" />
+        <audio id="proj-aud-preview" src="" controls style="display:none;width:100%;margin-top:4px;"></audio>
+      </div>
+
+      <label>Legenda / Observação (opcional)</label>
+      <input type="text" id="proj-caption-input" placeholder="Ex: Prévia do vídeo pronta para você avaliar..." />
+
+      <button type="button" class="btn-primary" id="proj-submit-btn" onclick="submitProjectMedia()">🚀 Enviar Projeto Agora</button>
+      <button type="button" class="btn-secondary" onclick="closeSendProjectModal()">Fechar</button>
     </div>
   </div>
 
@@ -922,7 +934,6 @@
         <button type="button" class="agenda-tab-btn" onclick="switchAgendaTab('legendas', this)">💬 Legendas</button>
       </div>
 
-      <!-- Aba 1: Agendar Novo Post (Foto ou Vídeo + Progresso de Upload) -->
       <div id="agenda-tab-agendar">
         <label>Canal ou Grupo de Prévias (Telegram)</label>
         <input type="text" id="sched-chat-id" placeholder="@vanessa_mia89 ou -1001234567890" />
@@ -960,18 +971,15 @@
         <button type="button" class="btn-primary" id="sched-save-btn" onclick="saveScheduledPost()">⏰ Confirmar Agendamento</button>
       </div>
 
-      <!-- Aba 2: Fila de Posts Agendados e Enviados -->
       <div id="agenda-tab-fila" style="display:none;">
         <div id="sched-posts-list"></div>
       </div>
 
-      <!-- Aba 3: Checklist Diário -->
       <div id="agenda-tab-telegram" style="display:none;">
         <div class="agenda-card" id="checklist-telegram"></div>
         <button type="button" class="btn-secondary" onclick="resetAgendaChecks('telegram')">🔄 Resetar Checklist de Hoje</button>
       </div>
 
-      <!-- Aba 4: Legendas Prontas -->
       <div id="agenda-tab-legendas" style="display:none;">
         <div id="legendas-list"></div>
       </div>
@@ -1205,10 +1213,7 @@
             </div>
           </div>
           <div class="chat-header-actions">
-            <select id="project-media-select" class="project-picker" onfocus="loadProjectMediaOptions()">
-              <option value="">Carregando projetos...</option>
-            </select>
-            <button type="button" id="send-project-btn" class="project-btn" onclick="sendSelectedProject()">📦 Enviar Projeto</button>
+            <button type="button" class="project-btn" onclick="openSendProjectModal()">📦 Enviar Projeto</button>
             <button class="pass-btn" onclick="grantManualPass()">🔓 Liberar 24h</button>
             <button id="toggle-ai-btn" class="ai-btn ai-on" onclick="toggleAI()">IA Ativa</button>
           </div>
@@ -1229,6 +1234,7 @@
     let selectedChat = null;
     let currentAiPaused = false;
     let vitrineLinksState = [];
+    let selectedProjectKind = 'video';
 
     function toggleFullscreen() {
       const btn = document.getElementById('fs-btn');
@@ -1275,7 +1281,6 @@
         const data = await res.json();
         conversations = data.conversations || [];
         renderConversations();
-        loadProjectMediaOptions();
         setInterval(refreshAll, 3500);
       } else {
         alert('Senha incorreta');
@@ -1288,62 +1293,106 @@
       location.reload();
     }
 
-    /* ================= PROJETOS / MÍDIAS RÁPIDAS ================= */
-    async function loadProjectMediaOptions() {
-      const sel = document.getElementById('project-media-select');
-      if (!password || !sel) return;
-      const prevVal = sel.value;
-      const res = await fetch('/api/panel/project-media', {
-        headers: { 'x-panel-password': password }
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      const items = data.items || [];
-      if (!items.length) {
-        sel.innerHTML = '<option value="">Sem projetos salvos</option>';
-        return;
-      }
-      sel.innerHTML = items
-        .map(item => `<option value="${escapeHtml(item.url)}" data-kind="${escapeHtml(item.kind)}">${escapeHtml(item.title)}</option>`)
-        .join('');
-      if (prevVal && items.some(i => i.url === prevVal)) {
-        sel.value = prevVal;
-      }
+    /* ================= MODAL ENVIAR PROJETO / VÍDEO ================= */
+    function openSendProjectModal() {
+      if (!selectedChat) return alert('Selecione uma conversa primeiro.');
+      document.getElementById('proj-target-label').textContent =
+        `Enviando para +${selectedChat.phone} (${selectedChat.channel.toUpperCase()}). Escolha o vídeo, foto ou áudio:`;
+      document.getElementById('proj-file-input').value = '';
+      document.getElementById('proj-caption-input').value = '';
+      document.getElementById('proj-preview-box').style.display = 'none';
+      document.getElementById('proj-vid-preview').style.display = 'none';
+      document.getElementById('proj-img-preview').style.display = 'none';
+      document.getElementById('proj-aud-preview').style.display = 'none';
+      selectedProjectKind = 'video';
+      document.getElementById('sendproject-modal').style.display = 'flex';
     }
 
-    async function sendSelectedProject() {
-      if (!selectedChat) return alert('Selecione uma conversa primeiro.');
-      const sel = document.getElementById('project-media-select');
-      const url = sel?.value;
-      const kind = sel?.selectedOptions?.[0]?.dataset?.kind || 'video';
-      if (!url) {
-        await loadProjectMediaOptions();
-        return alert('Escolha um projeto ou mídia na lista.');
+    function closeSendProjectModal() {
+      document.getElementById('sendproject-modal').style.display = 'none';
+    }
+
+    function handleProjectFileSelect(event) {
+      const file = event.target.files?.[0];
+      const box = document.getElementById('proj-preview-box');
+      const vid = document.getElementById('proj-vid-preview');
+      const img = document.getElementById('proj-img-preview');
+      const aud = document.getElementById('proj-aud-preview');
+
+      vid.style.display = 'none';
+      img.style.display = 'none';
+      aud.style.display = 'none';
+
+      if (!file) {
+        box.style.display = 'none';
+        return;
       }
 
-      const btn = document.getElementById('send-project-btn');
+      const url = URL.createObjectURL(file);
+      const mime = file.type || '';
+      if (mime.startsWith('audio/') || /\.(ogg|mp3|wav|m4a|opus|webm)$/i.test(file.name)) {
+        selectedProjectKind = 'audio';
+        aud.src = url;
+        aud.style.display = 'block';
+      } else if (mime.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(file.name)) {
+        selectedProjectKind = 'image';
+        img.src = url;
+        img.style.display = 'block';
+      } else {
+        selectedProjectKind = 'video';
+        vid.src = url;
+        vid.style.display = 'block';
+      }
+      box.style.display = 'block';
+    }
+
+    async function submitProjectMedia() {
+      if (!selectedChat) return alert('Selecione uma conversa primeiro.');
+      const file = document.getElementById('proj-file-input').files?.[0];
+      const caption = document.getElementById('proj-caption-input').value.trim();
+      if (!file) return alert('Escolha um vídeo, foto ou áudio para enviar.');
+
+      const btn = document.getElementById('proj-submit-btn');
       btn.disabled = true;
-      btn.textContent = 'Enviando...';
+      btn.textContent = 'Enviando projeto...';
+
       try {
-        const res = await fetch('/api/panel/send-project', {
+        const fd = new FormData();
+        fd.append('file', file);
+
+        const upRes = await fetch('/api/panel/upload-media', {
+          method: 'POST',
+          headers: { 'x-panel-password': password },
+          body: fd
+        });
+        const upData = await upRes.json().catch(() => ({}));
+        if (!upRes.ok || !upData.ok || !upData.url) {
+          throw new Error(upData.error || 'Falha ao subir arquivo do projeto.');
+        }
+
+        const sendRes = await fetch('/api/panel/send-project', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-panel-password': password },
           body: JSON.stringify({
             channel: selectedChat.channel,
             phone: selectedChat.phone,
-            url,
-            kind
+            url: upData.url,
+            kind: selectedProjectKind,
+            caption
           })
         });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.ok) {
-          await refreshAll(true);
-        } else {
-          alert(data.error || 'Erro ao enviar projeto.');
+        const sendData = await sendRes.json().catch(() => ({}));
+        if (!sendRes.ok || !sendData.ok) {
+          throw new Error(sendData.error || 'Falha ao enviar projeto para o cliente.');
         }
+
+        closeSendProjectModal();
+        await refreshAll(true);
+      } catch (err) {
+        alert(err.message || 'Erro ao enviar projeto.');
       } finally {
         btn.disabled = false;
-        btn.textContent = '📦 Enviar Projeto';
+        btn.textContent = '🚀 Enviar Projeto Agora';
       }
     }
 
@@ -2218,7 +2267,7 @@
       document.getElementById('active-phone').textContent = '+' + phone;
       document.getElementById('active-channel').textContent = channel.toUpperCase();
       renderConversations();
-      await Promise.all([loadMessages(true), loadProjectMediaOptions()]);
+      await loadMessages(true);
     }
 
     function closeChatMobile() {
