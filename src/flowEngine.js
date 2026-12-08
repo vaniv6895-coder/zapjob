@@ -81,25 +81,42 @@ function isPhotoRequest(text = '') {
   return /\b(foto|fotos|imagem|imagens|pic|pics|photo)\b/i.test(String(text || ''));
 }
 
-function detectStageAudioIntent(userMessage = '', aiReply = '') {
-  const leadText = String(userMessage || '').toLowerCase();
-  const combinedText = `${leadText} ${String(aiReply || '').toLowerCase()}`;
+function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
+  const leadText = String(userMessage || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
-  // 1) Objeção / dúvida se funciona ou dá resultado
+  // Trava contra desistência / recusa direta
+  if (/\b(nao\s*quero|nao\s*tenho\s*interesse|desisto|para|stop)\b/.test(leadText)) {
+    return null;
+  }
+
+  // 1) Objeção / dúvida se funciona
   if (
-    /\b(ser[aá]\s*que\s*funciona|funciona\s*mesmo|funciona\s*pra|d[aá]\s*certo|d[aá]\s*resultado|converte|vale\s*a\s*pena|garantia|duvida|d[úu]vida)\b/i.test(
+    /\b(sera\s*(que|q)\s*funciona|funciona(\s*mesmo|\s*pra|\s*bem)?|da\s*(certo|resultado)|converte|vale\s*a\s*pena|garantia|duvida)\b/.test(
       leadText
     )
   ) {
     return 'works_objection';
   }
 
-  // 2) Etapa de canal, tráfego ou região
-  if (
-    /\b(tr[aá]fego|an[uú]ncio|anuncios|org[aâ]nico|instagram|insta|whatsapp|whats|zap|raio|regi[aã]o|cidade|bairro|local)\b/i.test(
-      combinedText
-    )
-  ) {
+  // 2) Negação, trava ou erro de digitação ligado a tráfego / rede / anúncio
+  const hasNegation =
+    /\b(nao|n|num|nem|nunca|nada|zero|sem|nenhum|nenhuma|ainda\s*nao|nao\s*tenho|nao\s*rodo|nao\s*faco|nao\s*uso)\b/.test(
+      leadText
+    );
+  const hasTrafficOrSocial =
+    /(trafeg|anunc|organic|insta|face|whats|zap|raio|regia|cidad|bairr|local|rede|tiverede|impulsion|patrocin|post)/.test(
+      leadText
+    );
+
+  if (hasTrafficOrSocial || (hasNegation && userMsgCount >= 2)) {
+    return 'channel_traffic';
+  }
+
+  // 3) Proativo depois de confirmar o nicho
+  if (userMsgCount >= 3 && leadText.trim().length >= 3) {
     return 'channel_traffic';
   }
 
@@ -203,9 +220,6 @@ function matchesStageContext(ctx, stageIntent) {
   return false;
 }
 
-// Busca o áudio de boas-vindas direto no visual_flow:
-// 1) nó ligado a partir de um gatilho inicial (trigger / start)
-// 2) nó com contexto/etapa de boas-vindas
 function pickFlowWelcomeAudio(flow, clientLang) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
   const edges = Array.isArray(flow?.edges) ? flow.edges : [];
@@ -260,7 +274,6 @@ function pickFlowWelcomeAudio(flow, clientLang) {
   return null;
 }
 
-// Busca áudio de etapa/objeção no visual_flow (ex.: "Canal / tráfego", "sera que funciona")
 function pickFlowStageAudio(flow, sentUrlsSet, clientLang, stageIntent) {
   if (!stageIntent) return null;
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
@@ -401,7 +414,6 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     }
   }
 
-  // Prioridade: 1) áudio ligado no FlowBuilder (`visual_flow`) -> 2) fallback em `audiozabe/`
   const flowWelcome = pickFlowWelcomeAudio(flow, clientLang);
   const r2Fallback =
     audioCatalog.find((item) => item.kind === 'audio' && normalizeLangCode(item.lang) === clientLang && item.isWelcome) ||
@@ -437,6 +449,26 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   const lastAssistantMsg = assistantMessages[assistantMessages.length - 1];
   const sentAudioLastTurn = Boolean(lastAssistantMsg && lastAssistantMsg.media_type === 'audio');
   const explicitMediaAsk = isMediaTriggerRequest(userMessage);
+
+  // Audio-first: resolve por áudio de etapa/objeção antes de chamar a IA
+  if (!explicitMediaAsk && !sentAudioLastTurn) {
+    const preIntent = detectStageAudioIntent(userMessage, userMsgCount);
+    const preStageAudio = pickFlowStageAudio(flow, sentUrls, clientLang, preIntent);
+
+    if (preStageAudio?.url && !sentUrls.has(cleanMediaUrl(preStageAudio.url))) {
+      try {
+        const targetUrl = cleanMediaUrl(preStageAudio.url);
+        await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
+        await sleep(1800);
+        await sendChannelMedia(channel, userId, targetUrl, 'audio');
+        const savedContent = `[Áudio enviado] ${preStageAudio.transcript}`;
+        await saveMessage(channel, userId, 'assistant', savedContent, 'audio', targetUrl);
+        return;
+      } catch (audioErr) {
+        console.error('[FlowEngine] Erro no áudio de etapa:', audioErr?.response?.data || audioErr.message);
+      }
+    }
+  }
 
   await sendTypingIndicator(channel, userId, lastMessageId, 'text');
 
@@ -492,17 +524,6 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     }
   }
 
-  // Se o lead não pediu vídeo/foto explicitamente e o turno não acabou de mandar áudio,
-  // tenta disparar áudio de etapa/objeção ("sera que funciona" ou "Canal / tráfego")
-  if (!selectedMedia && !explicitMediaAsk && !sentAudioLastTurn) {
-    const stageIntent = detectStageAudioIntent(userMessage, cleanText);
-    const stageAudio = pickFlowStageAudio(flow, sentUrls, clientLang, stageIntent);
-    if (stageAudio && !isAlreadySent(stageAudio.url)) {
-      selectedMedia = stageAudio;
-    }
-  }
-
-  // Caso contrário, mantém a lógica normal de vídeo/imagem de prévia
   if (!selectedMedia && (explicitMediaAsk || (userMsgCount >= 2 && !sentAudioLastTurn))) {
     selectedMedia = pickFlowMedia(flow, sentUrls, clientLang, {
       preferPhoto: isPhotoRequest(userMessage),
@@ -539,11 +560,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
       await sendTypingIndicator(channel, userId, lastMessageId, selectedMedia.kind);
       await sleep(1500);
       await sendChannelMedia(channel, userId, targetUrl, selectedMedia.kind);
-      const savedContent =
-        selectedMedia.kind === 'audio' && selectedMedia.transcript
-          ? `[Áudio enviado] ${selectedMedia.transcript}`
-          : `[${selectedMedia.kind} enviado]`;
-      await saveMessage(channel, userId, 'assistant', savedContent, selectedMedia.kind, targetUrl);
+      await saveMessage(channel, userId, 'assistant', `[${selectedMedia.kind} enviado]`, selectedMedia.kind, targetUrl);
       sentUrls.add(targetUrl);
     } catch (mediaErr) {
       console.error('[FlowEngine] Erro ao enviar mídia do fluxo:', mediaErr?.response?.data || mediaErr?.data || mediaErr.message);
