@@ -81,19 +81,31 @@ function isPhotoRequest(text = '') {
   return /\b(foto|fotos|imagem|imagens|pic|pics|photo)\b/i.test(String(text || ''));
 }
 
-function hasInterestOrSequenceIntent(userMessage = '') {
+function isDirectRefusal(userMessage = '') {
   const leadText = String(userMessage || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-  if (/\b(nao\s*quero|nao\s*tenho\s*interesse|desisto|para|stop)\b/.test(leadText)) {
-    return false;
-  }
+  return /\b(nao\s*quero|nao\s*tenho\s*interesse|desisto|para|stop|sai|bloqueia)\b/.test(leadText);
+}
 
-  return /\b(tenho\s*interesse|interesse|como\s*funciona|como\s*(que\s*)?faz|explica|explicacao|explicar|me\s*explica|passo\s*a\s*passo|processo|roteiro|apresentador|influencer|camera|cenario|manda\s*ver|bora|vamos\s*nessa|qual\s*o\s*valor|quanto\s*custa|quanto\s*fica|qual\s*o\s*preco|detalhes)\b/.test(
-    leadText
-  );
+function shouldRunAudioSequence(userMessage = '', userMsgCount = 0, sentAudioLastTurn = false) {
+  if (isDirectRefusal(userMessage)) return false;
+  if (sentAudioLastTurn) return false;
+  if (userMsgCount < 2) return false;
+
+  const leadText = String(userMessage || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  const explicitSequenceWords =
+    /\b(tenho\s*interesse|interesse|como\s*funciona|como\s*(que\s*)?faz|explica|explicacao|explicar|me\s*explica|passo\s*a\s*passo|processo|roteiro|apresentador|influencer|camera|cenario|manda\s*ver|bora|vamos\s*nessa|qual\s*o\s*valor|quanto\s*custa|quanto\s*fica|qual\s*o\s*preco|detalhes|sim|quero|ok|blz|beleza|pode\s*ser|manda)\b/.test(
+      leadText
+    );
+
+  return explicitSequenceWords || userMsgCount === 2;
 }
 
 function detectLeadNiche(userMessage = '', history = []) {
@@ -173,14 +185,12 @@ function isAutomotiveMediaNode(node) {
 }
 
 function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
+  if (isDirectRefusal(userMessage)) return null;
+
   const leadText = String(userMessage || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
-
-  if (/\b(nao\s*quero|nao\s*tenho\s*interesse|desisto|para|stop)\b/.test(leadText)) {
-    return null;
-  }
 
   if (
     /\b(sera\s*(que|q)\s*funciona|funciona(\s*mesmo|\s*pra|\s*bem)?|da\s*(certo|resultado)|converte|vale\s*a\s*pena|garantia|duvida)\b/.test(
@@ -267,7 +277,7 @@ function isLanguageMatch(nodeLang, clientLang) {
 }
 
 function isWelcomeContext(ctx) {
-  return /boas[-_\s]?vindas|welcome|entrada|inicio/.test(ctx);
+  return /boas[-_\s]?vindas|welcome|entrada|inicio|bem\s*vindo/.test(ctx);
 }
 
 function matchesStageContext(ctx, stageIntent) {
@@ -297,11 +307,7 @@ function pickFlowSequenceAudios(flow, sentUrlsSet, clientLang, maxItems = 3) {
     if (kind !== 'audio') continue;
 
     const ctx = getNodeContextLabel(n);
-    if (isWelcomeContext(ctx) || !ctx || /canal|trafego|previa|video/.test(ctx)) {
-      continue;
-    }
-
-    if (!/sequenc|script|explic|dor|cenario|como|funciona|avanc|chamada|audio/.test(ctx)) {
+    if (isWelcomeContext(ctx) || /canal|trafego|previa|video|sera\s*que\s*funciona/.test(ctx)) {
       continue;
     }
 
@@ -571,8 +577,8 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   const sentAudioLastTurn = Boolean(lastAssistantMsg && lastAssistantMsg.media_type === 'audio');
   const explicitMediaAsk = isMediaTriggerRequest(userMessage);
 
-  // Sequência de até 3 áudios curtos quando o lead demonstra interesse ou pede explicação
-  if (!explicitMediaAsk && hasInterestOrSequenceIntent(userMessage)) {
+  // Sequência direta de até 3 áudios quando o lead avança ou mostra interesse
+  if (!explicitMediaAsk && shouldRunAudioSequence(userMessage, userMsgCount, sentAudioLastTurn)) {
     const sequenceAudios = pickFlowSequenceAudios(flow, sentUrls, clientLang, 3);
     if (sequenceAudios.length > 0) {
       try {
@@ -581,7 +587,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
           const targetUrl = cleanMediaUrl(item.url);
           if (!targetUrl || sentUrls.has(targetUrl)) continue;
           await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
-          await sleep(i === 0 ? 1400 : 1600);
+          await sleep(i === 0 ? 1200 : 1500);
           await sendChannelMedia(channel, userId, targetUrl, 'audio');
           const savedContent = `[Áudio enviado] ${item.transcript}`;
           await saveMessage(channel, userId, 'assistant', savedContent, 'audio', targetUrl);
@@ -677,16 +683,16 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
 
     if (!selectedMedia && Array.isArray(flow?.nodes)) {
       const anyMediaNode = [...flow.nodes]
-        .reverse()
-        .find((n) => {
-          if (n.type !== 'media' && !getNodeUrl(n)) return false;
-          const u = getNodeUrl(n);
-          if (!u.startsWith('http') || isAlreadySent(u)) return false;
-          const k = detectMediaKind(u, readNodeField(n, 'mediaKind', 'kind'));
-          if (k !== 'video' && k !== 'image') return false;
-          if (k === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') return false;
-          return true;
-        });
+  .reverse()
+  .find((n) => {
+    if (n.type !== 'media' && !getNodeUrl(n)) return false;
+    const u = getNodeUrl(n);
+    if (!u.startsWith('http') || isAlreadySent(u)) return false;
+    const k = detectMediaKind(u, readNodeField(n, 'mediaKind', 'kind'));
+    if (k !== 'video' && k !== 'image') return false;
+    if (k === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') return false;
+    return true;
+  });
 
       if (anyMediaNode) {
         const cleanU = getNodeUrl(anyMediaNode);
