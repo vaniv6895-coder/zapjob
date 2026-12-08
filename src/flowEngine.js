@@ -81,6 +81,21 @@ function isPhotoRequest(text = '') {
   return /\b(foto|fotos|imagem|imagens|pic|pics|photo)\b/i.test(String(text || ''));
 }
 
+function hasInterestOrSequenceIntent(userMessage = '') {
+  const leadText = String(userMessage || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  if (/\b(nao\s*quero|nao\s*tenho\s*interesse|desisto|para|stop)\b/.test(leadText)) {
+    return false;
+  }
+
+  return /\b(tenho\s*interesse|interesse|como\s*funciona|como\s*(que\s*)?faz|explica|explicacao|explicar|me\s*explica|passo\s*a\s*passo|processo|roteiro|apresentador|influencer|camera|cenario|manda\s*ver|bora|vamos\s*nessa|qual\s*o\s*valor|quanto\s*custa|quanto\s*fica|qual\s*o\s*preco|detalhes)\b/.test(
+    leadText
+  );
+}
+
 function detectLeadNiche(userMessage = '', history = []) {
   const fullText = [
     ...history.filter((m) => m.role === 'user').map((m) => m.content || ''),
@@ -163,12 +178,10 @@ function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-  // Trava contra desistência / recusa direta
   if (/\b(nao\s*quero|nao\s*tenho\s*interesse|desisto|para|stop)\b/.test(leadText)) {
     return null;
   }
 
-  // 1) Objeção / dúvida se funciona
   if (
     /\b(sera\s*(que|q)\s*funciona|funciona(\s*mesmo|\s*pra|\s*bem)?|da\s*(certo|resultado)|converte|vale\s*a\s*pena|garantia|duvida)\b/.test(
       leadText
@@ -177,7 +190,6 @@ function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
     return 'works_objection';
   }
 
-  // 2) Negação, trava ou erro de digitação ligado a tráfego / rede / anúncio
   const hasNegation =
     /\b(nao|n|num|nem|nunca|nada|zero|sem|nenhum|nenhuma|ainda\s*nao|nao\s*tenho|nao\s*rodo|nao\s*faco|nao\s*uso)\b/.test(
       leadText
@@ -191,7 +203,6 @@ function detectStageAudioIntent(userMessage = '', userMsgCount = 0) {
     return 'channel_traffic';
   }
 
-  // 3) Proativo após avançar da apresentação inicial do nicho
   if (userMsgCount >= 3 && leadText.trim().length >= 3) {
     return 'channel_traffic';
   }
@@ -260,7 +271,7 @@ function isWelcomeContext(ctx) {
 }
 
 function matchesStageContext(ctx, stageIntent) {
-  if (!ctx || isWelcomeContext(ctx) || /previa|video/.test(ctx)) {
+  if (!ctx || isWelcomeContext(ctx) || /previa|video|sequenc|script|explic/.test(ctx)) {
     return false;
   }
   if (stageIntent === 'works_objection') {
@@ -270,6 +281,48 @@ function matchesStageContext(ctx, stageIntent) {
     return /canal|trafego|anuncio|raio|regiao|midia/.test(ctx);
   }
   return false;
+}
+
+function pickFlowSequenceAudios(flow, sentUrlsSet, clientLang, maxItems = 3) {
+  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
+  const selected = [];
+  const seenInBatch = new Set();
+
+  for (const n of nodes) {
+    if (selected.length >= maxItems) break;
+    const url = getNodeUrl(n);
+    if (!url.startsWith('http') || sentUrlsSet.has(url) || seenInBatch.has(url)) continue;
+
+    const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
+    if (kind !== 'audio') continue;
+
+    const ctx = getNodeContextLabel(n);
+    if (isWelcomeContext(ctx) || !ctx || /canal|trafego|previa|video/.test(ctx)) {
+      continue;
+    }
+
+    if (!/sequenc|script|explic|dor|cenario|como|funciona|avanc|chamada|audio/.test(ctx)) {
+      continue;
+    }
+
+    const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
+    if (!isLanguageMatch(lang, clientLang)) continue;
+
+    const transcript = String(
+      readNodeField(n, 'transcript', 'transcription', 'spokenText', 'caption')
+    ).trim();
+
+    seenInBatch.add(url);
+    selected.push({
+      url,
+      kind: 'audio',
+      lang,
+      label: ctx,
+      transcript: transcript || 'Explicação rápida de como funciona a criação dos vídeos e a prévia.',
+    });
+  }
+
+  return selected;
 }
 
 function pickFlowWelcomeAudio(flow, clientLang) {
@@ -380,7 +433,6 @@ function pickFlowMedia(
     const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
     if (kind === 'audio') continue;
 
-    // Nunca envia vídeo automotivo fora do nicho automotivo
     if (kind === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') {
       continue;
     }
@@ -518,6 +570,29 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   const lastAssistantMsg = assistantMessages[assistantMessages.length - 1];
   const sentAudioLastTurn = Boolean(lastAssistantMsg && lastAssistantMsg.media_type === 'audio');
   const explicitMediaAsk = isMediaTriggerRequest(userMessage);
+
+  // Sequência de até 3 áudios curtos quando o lead demonstra interesse ou pede explicação
+  if (!explicitMediaAsk && hasInterestOrSequenceIntent(userMessage)) {
+    const sequenceAudios = pickFlowSequenceAudios(flow, sentUrls, clientLang, 3);
+    if (sequenceAudios.length > 0) {
+      try {
+        for (let i = 0; i < sequenceAudios.length; i++) {
+          const item = sequenceAudios[i];
+          const targetUrl = cleanMediaUrl(item.url);
+          if (!targetUrl || sentUrls.has(targetUrl)) continue;
+          await sendTypingIndicator(channel, userId, lastMessageId, 'audio');
+          await sleep(i === 0 ? 1400 : 1600);
+          await sendChannelMedia(channel, userId, targetUrl, 'audio');
+          const savedContent = `[Áudio enviado] ${item.transcript}`;
+          await saveMessage(channel, userId, 'assistant', savedContent, 'audio', targetUrl);
+          sentUrls.add(targetUrl);
+        }
+        return;
+      } catch (seqErr) {
+        console.error('[FlowEngine] Erro na sequência de áudios:', seqErr?.response?.data || seqErr.message);
+      }
+    }
+  }
 
   // Audio-first: resolve por áudio de etapa/objeção antes de chamar a IA
   if (!explicitMediaAsk && !sentAudioLastTurn) {
