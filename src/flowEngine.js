@@ -197,25 +197,27 @@ function getNodeUrl(node) {
 
 function getNodeContextLabel(node) {
   return String(
-    readNodeField(node, 'context', 'step', 'stage', 'label', 'title', 'name')
+    readNodeField(node, 'mediaLabel', 'context', 'step', 'stage', 'label', 'title', 'name')
   )
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .trim()
     .toLowerCase();
 }
 
 function isWelcomeContext(ctx) {
-  return /boas[-_\s]?vindas|welcome|entrada|inicio|início/.test(ctx);
+  return /boas[-_\s]?vindas|welcome|entrada|inicio/.test(ctx);
 }
 
 function matchesStageContext(ctx, stageIntent) {
-  if (!ctx || isWelcomeContext(ctx) || /previa|prévia|video|vídeo/.test(ctx)) {
+  if (!ctx || isWelcomeContext(ctx) || /previa|video/.test(ctx)) {
     return false;
   }
   if (stageIntent === 'works_objection') {
-    return /funciona|objec|duvida|dúvida|prova|resultado/.test(ctx);
+    return /funciona|objec|duvida|prova|resultado/.test(ctx);
   }
   if (stageIntent === 'channel_traffic') {
-    return /canal|trafego|tráfego|anuncio|anúncio|raio|regiao|região|midia|mídia/.test(ctx);
+    return /canal|trafego|anuncio|raio|regiao|midia/.test(ctx);
   }
   return false;
 }
@@ -228,8 +230,8 @@ function pickFlowWelcomeAudio(flow, clientLang) {
   const triggerIds = new Set(
     nodes
       .filter((n) =>
-        /trigger|gatilho|start|inicio|início/i.test(
-          `${n.type || ''} ${readNodeField(n, 'label', 'title', 'context', 'step')}`
+        /trigger|gatilho|start|inicio/i.test(
+          `${n.type || ''} ${readNodeField(n, 'mediaLabel', 'label', 'title', 'context', 'step')}`
         )
       )
       .map((n) => String(n.id))
@@ -295,6 +297,7 @@ function pickFlowStageAudio(flow, sentUrlsSet, clientLang, stageIntent) {
       readNodeField(n, 'transcript', 'transcription', 'spokenText', 'caption')
     ).trim();
 
+    console.log(`[FlowEngine] Áudio de etapa (${stageIntent} -> "${ctx}") selecionado:`, url);
     return {
       url,
       kind: 'audio',

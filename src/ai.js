@@ -11,12 +11,13 @@ PREÇOS E ANCORAGEM (base: R$ 200 avulso, 24h, 1 ajuste):
 - Sob demanda: 3 por R$ 360 (R$ 120/un) ou 5 por R$ 550 (R$ 110/un).
 - Pacote 10: R$ 800 (R$ 80/un, 45 dias).
 - Lote 100: R$ 5.000 (R$ 50/un, entregas semanais).
+- Exija coerência numérica total: se o lead escolher 5 vídeos, o valor é SEMPRE R$ 550 (nunca misture R$ 550 com R$ 800 na mesma resposta); se for 3 vídeos, R$ 360; se for 10 vídeos, R$ 800; se for 1º vídeo teste, R$ 80.
 - Não jogue 100 vídeos de cara para operação pequena; mostre economia por volume quando falar de preço/escala.
 - Apresentadora pronta no cenário do nicho; personagem exclusiva só em pacote fechado.
 
 PROVA E PRÉVIA:
 - Criativos baseados no que já converte no nicho, adaptados à marca e região (sem prometer venda garantida).
-- Prévia com marca d'água antes do Pix; arquivo limpo só após confirmação do Pix (pacotes pagos antecipado ou por lote).
+- Prévia com marca d'água antes do Pix para validar o estilo/formato; arquivo limpo sem marca d'água só após confirmação do Pix (pacotes pagos antecipado ou por lote).
 
 DIAGNÓSTICO E TRAVAS:
 - Pergunte canal (Instagram/WhatsApp), tráfego (pago/orgânico) e raio (local ou várias cidades/unidades) de forma natural, sem aula de tráfego.
@@ -84,7 +85,7 @@ ${formattedHistory || '(vazio)'}
 
 Lead: ${userMessage}
 
-Responda curto, sem repetir nada já dito ou perguntado (inclusive áudios), sem citar áudio e com no máximo 1 pergunta.`;
+Responda curto, com valores exatos do pacote escolhido, sem repetir nada já dito ou perguntado (inclusive áudios), sem citar áudio e com no máximo 1 pergunta.`;
 
   const contents = [promptText];
   if (mediaBuffer && mimeType) {
