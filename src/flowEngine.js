@@ -20,6 +20,14 @@ function detectMediaKind(url, declaredKind) {
   return 'image';
 }
 
+function normalizeLangCode(val = '') {
+  const s = String(val || '').trim().toUpperCase().replace('-', '_');
+  if (!s || s === 'ALL') return 'ALL';
+  if (s === 'BR' || s === 'PTBR' || s === 'PT_BR') return 'PT_BR';
+  if (s === 'PTPT' || s === 'PT_EU') return 'PT_EU';
+  return s;
+}
+
 function normalizeTextForDedupe(str = '') {
   return String(str || '')
     .toLowerCase()
@@ -121,23 +129,34 @@ function detectClientLanguage(text, userId, history = []) {
 }
 
 function isLanguageMatch(nodeLang, clientLang) {
-  if (!nodeLang || nodeLang === 'ALL') return true;
-  if (nodeLang === clientLang) return true;
-  if (nodeLang === 'PT' && (clientLang === 'PT_BR' || clientLang === 'PT_EU')) return true;
+  const normNode = normalizeLangCode(nodeLang);
+  const normClient = normalizeLangCode(clientLang);
+  if (!normNode || normNode === 'ALL') return true;
+  if (normNode === normClient) return true;
+  if (normNode === 'PT' && (normClient === 'PT_BR' || normClient === 'PT_EU')) return true;
   return false;
 }
 
-function getNodeUrl(node) {
-  return cleanMediaUrl(node?.url || node?.mediaUrl || node?.text || '');
+function readNodeField(node, ...keys) {
+  for (const k of keys) {
+    if (node?.[k] !== undefined && node?.[k] !== null && String(node[k]).trim() !== '') {
+      return node[k];
+    }
+    if (node?.data?.[k] !== undefined && node?.data?.[k] !== null && String(node.data[k]).trim() !== '') {
+      return node.data[k];
+    }
+  }
+  return '';
 }
 
-function getNodeContext(node) {
-  return String(node?.context || node?.step || node?.label || node?.stage || '').trim().toLowerCase();
+function getNodeUrl(node) {
+  return cleanMediaUrl(readNodeField(node, 'url', 'mediaUrl', 'text', 'src'));
 }
 
 // Busca o áudio de boas-vindas direto no visual_flow:
 // 1) nó ligado a partir de um gatilho inicial (trigger / start)
-// 2) ou nó de mídia/áudio marcado como boas-vindas
+// 2) nó com contexto/etapa de boas-vindas
+// 3) qualquer nó de áudio compatível no fluxo
 function pickFlowWelcomeAudio(flow, clientLang) {
   const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
   const edges = Array.isArray(flow?.edges) ? flow.edges : [];
@@ -145,34 +164,41 @@ function pickFlowWelcomeAudio(flow, clientLang) {
 
   const triggerIds = new Set(
     nodes
-      .filter((n) => /trigger|gatilho|start|inicio|início/i.test(String(n.type || '')))
+      .filter((n) =>
+        /trigger|gatilho|start|inicio|início/i.test(
+          `${n.type || ''} ${readNodeField(n, 'label', 'title', 'context', 'step')}`
+        )
+      )
       .map((n) => String(n.id))
   );
 
   const connectedFromTrigger = edges
-    .filter((e) => triggerIds.has(String(e.source)))
-    .map((e) => byId.get(String(e.target)))
+    .filter((e) => triggerIds.has(String(e.source ?? e.from)))
+    .map((e) => byId.get(String(e.target ?? e.to)))
     .filter(Boolean);
 
-  const candidates = [
-    ...connectedFromTrigger,
-    ...nodes.filter((n) => {
-      const ctx = getNodeContext(n);
-      return ctx.includes('boas-vindas') || ctx.includes('boas vindas') || ctx.includes('welcome');
-    }),
-  ];
+  const byContext = nodes.filter((n) =>
+    /boas[-_\s]?vindas|welcome/i.test(
+      String(readNodeField(n, 'context', 'step', 'stage', 'label'))
+    )
+  );
+
+  const candidates = [...connectedFromTrigger, ...byContext, ...nodes];
 
   for (const n of candidates) {
     const url = getNodeUrl(n);
     if (!url.startsWith('http')) continue;
-    const kind = detectMediaKind(url, n.mediaKind);
+    const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
     if (kind !== 'audio') continue;
-    if (!isLanguageMatch(n.mediaLang || n.lang || 'ALL', clientLang)) continue;
+
+    const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
+    if (!isLanguageMatch(lang, clientLang)) continue;
 
     const transcript = String(
-      n.transcript || n.transcription || n.spokenText || n.caption || ''
+      readNodeField(n, 'transcript', 'transcription', 'spokenText', 'caption')
     ).trim();
 
+    console.log('[FlowEngine] Welcome do FlowBuilder selecionado:', url);
     return {
       url,
       transcript:
@@ -181,6 +207,11 @@ function pickFlowWelcomeAudio(flow, clientLang) {
     };
   }
 
+  console.warn('[FlowEngine] Nenhum áudio válido no visual_flow; usando fallback do R2:', {
+    nodesCount: nodes.length,
+    edgesCount: edges.length,
+    clientLang,
+  });
   return null;
 }
 
@@ -193,10 +224,10 @@ function pickFlowMedia(flow, sentUrlsSet, clientLang, { preferPhoto = false, all
     const url = getNodeUrl(n);
     if (!url.startsWith('http')) continue;
 
-    const kind = detectMediaKind(url, n.mediaKind);
+    const kind = detectMediaKind(url, readNodeField(n, 'mediaKind', 'kind'));
     if (kind === 'audio') continue;
 
-    const lang = n.mediaLang || n.lang || 'ALL';
+    const lang = normalizeLangCode(readNodeField(n, 'mediaLang', 'lang') || 'ALL');
     if (!isLanguageMatch(lang, clientLang)) continue;
 
     allMediaNodes.push({ url, kind, lang });
@@ -291,8 +322,8 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
   // Prioridade: 1) áudio ligado no FlowBuilder (`visual_flow`) -> 2) fallback em `audiozabe/`
   const flowWelcome = pickFlowWelcomeAudio(flow, clientLang);
   const r2Fallback =
-    audioCatalog.find((item) => item.kind === 'audio' && item.lang === clientLang && item.isWelcome) ||
-    audioCatalog.find((item) => item.kind === 'audio' && item.lang === clientLang) ||
+    audioCatalog.find((item) => item.kind === 'audio' && normalizeLangCode(item.lang) === clientLang && item.isWelcome) ||
+    audioCatalog.find((item) => item.kind === 'audio' && normalizeLangCode(item.lang) === clientLang) ||
     audioCatalog.find((item) => item.kind === 'audio');
 
   const welcomeMedia =
@@ -392,7 +423,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
           if (n.type !== 'media' && !getNodeUrl(n)) return false;
           const u = getNodeUrl(n);
           if (!u.startsWith('http') || isAlreadySent(u)) return false;
-          const k = detectMediaKind(u, n.mediaKind);
+          const k = detectMediaKind(u, readNodeField(n, 'mediaKind', 'kind'));
           return k === 'video' || k === 'image';
         });
 
@@ -400,8 +431,8 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
         const cleanU = getNodeUrl(anyMediaNode);
         selectedMedia = {
           url: cleanU,
-          kind: detectMediaKind(cleanU, anyMediaNode.mediaKind),
-          lang: anyMediaNode.mediaLang || anyMediaNode.lang || 'ALL',
+          kind: detectMediaKind(cleanU, readNodeField(anyMediaNode, 'mediaKind', 'kind')),
+          lang: normalizeLangCode(readNodeField(anyMediaNode, 'mediaLang', 'lang') || 'ALL'),
         };
       }
     }
