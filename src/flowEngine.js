@@ -50,7 +50,7 @@ function isDuplicateAssistantText(cleanText, assistantHistory = []) {
   if (!normNew) return true;
 
   const newOfferSig = extractOfferSignature(cleanText);
-  const recentAssistantMsgs = assistantHistory.slice(-6);
+  const recentAssistantMsgs = assistantHistory.slice(-8);
 
   for (const prev of recentAssistantMsgs) {
     const prevText = String(prev?.content || '');
@@ -93,19 +93,23 @@ function isDirectRefusal(userMessage = '') {
 function shouldRunAudioSequence(userMessage = '', userMsgCount = 0, sentAudioLastTurn = false) {
   if (isDirectRefusal(userMessage)) return false;
   if (sentAudioLastTurn) return false;
-  if (userMsgCount < 2) return false;
+  if (userMsgCount < 1) return false;
 
   const leadText = String(userMessage || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+    .toLowerCase()
+    .trim();
 
-  const explicitSequenceWords =
-    /\b(tenho\s*interesse|interesse|como\s*funciona|como\s*(que\s*)?faz|explica|explicacao|explicar|me\s*explica|passo\s*a\s*passo|processo|roteiro|apresentador|influencer|camera|cenario|manda\s*ver|bora|vamos\s*nessa|qual\s*o\s*valor|quanto\s*custa|quanto\s*fica|qual\s*o\s*preco|detalhes|sim|quero|ok|blz|beleza|pode\s*ser|manda)\b/.test(
-      leadText
-    );
+  if (/^(nao|não|n)\b/.test(leadText) && leadText.length <= 6) {
+    return false;
+  }
 
-  return explicitSequenceWords || userMsgCount === 2;
+  const intentMatch = /\b(tenho\s*interesse|interesse|como\s*funciona|como\s*(que\s*)?faz|explica|explicacao|explicar|me\s*explica|passo\s*a\s*passo|processo|roteiro|apresentador|influencer|camera|cenario|manda\s*ver|bora|vamos\s*nessa|qual\s*o\s*valor|quanto\s*custa|quanto\s*fica|qual\s*o\s*preco|detalhes|sim|quero|ok|blz|beleza|pode\s*ser|manda)\b/.test(
+    leadText
+  );
+
+  return intentMatch || userMsgCount === 2;
 }
 
 function detectLeadNiche(userMessage = '', history = []) {
@@ -521,7 +525,7 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
     console.warn('[FlowEngine] Erro ao ler visual_flow:', err.message);
   }
 
-  const history = await getMemory(channel, userId, 60);
+  const history = await getMemory(channel, userId, 80);
   const assistantMessages = history.filter((m) => m.role === 'assistant');
   const isFirstContact = assistantMessages.length === 0;
   const userMsgCount = history.filter((m) => m.role === 'user').length;
@@ -683,16 +687,16 @@ export async function runHybridFlow({ channel, userId, userMessage, mediaBuffer,
 
     if (!selectedMedia && Array.isArray(flow?.nodes)) {
       const anyMediaNode = [...flow.nodes]
-  .reverse()
-  .find((n) => {
-    if (n.type !== 'media' && !getNodeUrl(n)) return false;
-    const u = getNodeUrl(n);
-    if (!u.startsWith('http') || isAlreadySent(u)) return false;
-    const k = detectMediaKind(u, readNodeField(n, 'mediaKind', 'kind'));
-    if (k !== 'video' && k !== 'image') return false;
-    if (k === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') return false;
-    return true;
-  });
+        .reverse()
+        .find((n) => {
+          if (n.type !== 'media' && !getNodeUrl(n)) return false;
+          const u = getNodeUrl(n);
+          if (!u.startsWith('http') || isAlreadySent(u)) return false;
+          const k = detectMediaKind(u, readNodeField(n, 'mediaKind', 'kind'));
+          if (k !== 'video' && k !== 'image') return false;
+          if (k === 'video' && isAutomotiveMediaNode(n) && leadNiche !== 'automotive') return false;
+          return true;
+        });
 
       if (anyMediaNode) {
         const cleanU = getNodeUrl(anyMediaNode);
