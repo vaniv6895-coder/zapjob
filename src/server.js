@@ -16,18 +16,12 @@ import {
   saveMessage,
   isAiPaused,
   setAiPaused,
-  grantChatPass,
-  setChatPassInviteLink,
-  getExpiredUnnotifiedPasses,
-  markPassRenewalNotified,
 } from './db.js';
 import { initPortalDB, approveHighlightOrder } from './portalDb.js';
 import { downloadWhatsAppMedia, sendWhatsAppTyping, sendWhatsAppText } from './whatsapp.js';
 import {
   downloadTelegramMedia,
   sendTelegramText,
-  sendTelegramButtonLink,
-  createVipInviteLink,
 } from './telegram.js';
 import { downloadMessengerMedia } from './messenger.js';
 import { uploadMedia } from './storage.js';
@@ -701,7 +695,7 @@ app.post('/webhook/telegram', async (req, reply) => {
   }
 });
 
-// 3. Webhook Mercado Pago (Liberação automática de Pix — Bot + Portal + VIP PPV + Grupo VIP Telegram)
+// 3. Webhook Mercado Pago (Confirmação de pagamento de vídeo / portal / assinaturas)
 app.post('/webhook/mercadopago', async (req, reply) => {
   reply.status(200).send('OK');
 
@@ -763,50 +757,25 @@ app.post('/webhook/mercadopago', async (req, reply) => {
       return;
     }
 
-    // Caso D: Pagamento de passe do Chat Bot (external_reference = "channel:userId:hours")
-    const [channel, userId, hoursRaw] = extRef.split(':');
-    const hours = Number(hoursRaw) || 24;
-
+    // Caso D: Pedido comercial de vídeo (external_reference = "channel:userId:hours")
+    const [channel, userId] = extRef.split(':');
     if (!channel || !userId) {
       app.log.warn(`[MercadoPago] Pagamento ${paymentIdStr} aprovado sem external_reference válido: ${extRef}`);
       return;
     }
 
-    await grantChatPass(channel, userId, hours);
-    app.log.info(`[MercadoPago] ✅ Passe de ${hours}h liberado automaticamente para ${channel}:${userId} (Pagamento ${paymentIdStr})`);
+    const orderMsg =
+      'Pagamento confirmado! Já podemos iniciar a produção do seu vídeo. Me envie aqui o nome da sua empresa, o produto ou serviço a divulgar, onde pretende publicar (Instagram, TikTok, anúncios ou WhatsApp) e sua logo, se tiver.';
 
-    let vipInviteLink = null;
-    try {
-      const invite = await createVipInviteLink({
-        name: `${channel}:${userId}`.slice(0, 32),
-        expireSeconds: Math.max(3600, hours * 3600),
-      });
-      if (invite?.inviteLink) {
-        vipInviteLink = invite.inviteLink;
-        await setChatPassInviteLink(channel, userId, vipInviteLink);
-        app.log.info(`[MercadoPago] 🔗 Link único do Grupo VIP gerado para ${channel}:${userId}`);
-      }
-    } catch (inviteErr) {
-      app.log.warn(inviteErr, `[MercadoPago] Falha ao gerar link único do Grupo VIP para ${channel}:${userId}`);
-    }
-
-    const unlockMsg = `Amei amor, já caiu aqui pra mim 💕 Nosso chat privado tá 100% liberado por ${hours}h! Agora somos só nós dois... o que você quer ver primeiro? 😈`;
-    await saveMessage(channel, userId, 'assistant', unlockMsg, 'text', null);
+    await saveMessage(channel, userId, 'assistant', orderMsg, 'text', null);
 
     if (channel === 'whatsapp') {
-      await sendWhatsAppText(userId, unlockMsg);
+      await sendWhatsAppText(userId, orderMsg);
     } else if (channel === 'telegram') {
-      if (vipInviteLink) {
-        await sendTelegramButtonLink(
-          userId,
-          `${unlockMsg}\n\nSeu acesso exclusivo ao Grupo VIP (link de uso único):`,
-          '🔥 Entrar no Grupo VIP',
-          vipInviteLink
-        );
-      } else {
-        await sendTelegramText(userId, unlockMsg);
-      }
+      await sendTelegramText(userId, orderMsg);
     }
+
+    app.log.info(`[MercadoPago] ✅ Pedido de vídeo confirmado para ${channel}:${userId} (Pagamento ${paymentIdStr})`);
   } catch (err) {
     app.log.error(err, '[MercadoPago] Erro ao processar webhook');
   }
@@ -817,31 +786,6 @@ const start = async () => {
   await initPortalDB();
   await ensureGeoSeoColumns(pool);
   await ensureVipTables();
-
-  // Robô de Renovação Automática: verifica a cada 5 min se algum plano venceu e dispara lembrete com o checkout
-  setInterval(async () => {
-    try {
-      const expired = await getExpiredUnnotifiedPasses();
-      const publicBase = (process.env.PUBLIC_URL || 'https://zapjob-production.up.railway.app').replace(/\/$/, '');
-
-      for (const row of expired) {
-        await markPassRenewalNotified(row.channel, row.phone);
-        const renewUrl = `${publicBase}/checkout?c=${encodeURIComponent(row.channel)}&u=${encodeURIComponent(row.phone)}`;
-        const renewMsg = `Oi amor, teu acesso VIP ao meu privado acabou de expirar 😢 Não quero parar nossa conversa agora... escolhe um plano aqui pra renovar na hora (24h, 7 dias ou 30 dias) 💕:\n\n👉 ${renewUrl}`;
-
-        await saveMessage(row.channel, row.phone, 'assistant', renewMsg, 'text', null);
-
-        if (row.channel === 'whatsapp') {
-          await sendWhatsAppText(row.phone, renewMsg);
-        } else if (row.channel === 'telegram') {
-          await sendTelegramText(row.phone, renewMsg);
-        }
-        app.log.info(`[Renovação] Mensagem de renovação enviada para ${row.channel}:${row.phone}`);
-      }
-    } catch (err) {
-      app.log.error(err, '[Renovação] Erro ao verificar passes expirados');
-    }
-  }, 5 * 60 * 1000);
 
   // Robô de Destaque na 1ª Página: avisa 24h antes de vencer e ao expirar
   setInterval(async () => {
