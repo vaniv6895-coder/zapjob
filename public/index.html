@@ -52,7 +52,7 @@
       align-items: center;
       gap: 5px;
       white-space: nowrap;
-      transition: 0.15s;
+      transition: background 0.15s, border-color 0.15s;
     }
     .btn-block:hover { border-color: var(--accent); background: #243249; }
     .dot-type { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -110,17 +110,35 @@
       height: 100%;
       pointer-events: none;
       overflow: visible;
+      z-index: 5;
+    }
+    path.wire-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 18;
+      pointer-events: stroke;
+      cursor: pointer;
     }
     path.wire {
       fill: none;
-      stroke: #475569;
+      stroke: #64748b;
       stroke-width: 3.5;
-      pointer-events: stroke;
-      cursor: pointer;
-      transition: stroke 0.15s, stroke-width 0.15s;
+      stroke-linecap: round;
+      pointer-events: none;
+      transition: stroke 0.12s, stroke-width 0.12s;
     }
-    path.wire:hover { stroke: var(--danger); stroke-width: 5; }
-    path.wire-temp { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-dasharray: 6 6; pointer-events: none; }
+    g.wire-group:hover path.wire {
+      stroke: var(--danger);
+      stroke-width: 5;
+    }
+    path.wire-temp {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3.5;
+      stroke-dasharray: 7 6;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
 
     /* Node Cards (Balões) */
     .node {
@@ -132,10 +150,25 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
-      transition: border-color 0.12s, box-shadow 0.12s;
+      z-index: 10;
+      will-change: left, top;
+    }
+    .node.dragging {
+      z-index: 30;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.75);
+      border-color: var(--accent);
     }
     .node.selected { border-color: var(--accent); box-shadow: 0 0 0 2.5px rgba(0, 168, 132, 0.35), 0 12px 28px rgba(0,0,0,0.6); }
-    .node.snap-target { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45); }
+    .node.snap-target { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.55); }
+
+    /* Quando está ligando, o balão inteiro vira alvo clicável fácil */
+    #viewport.connect-mode .node.can-link {
+      cursor: pointer;
+    }
+    #viewport.connect-mode .node.can-link:hover {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+    }
 
     .node-header {
       padding: 9px 10px 9px 12px;
@@ -143,11 +176,12 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      cursor: move;
+      cursor: grab;
       border-radius: 10px 10px 0 0;
       font-size: 12px;
       font-weight: 700;
     }
+    .node-header:active { cursor: grabbing; }
     .node-title { display: flex; align-items: center; gap: 7px; pointer-events: none; }
     .node-del {
       background: rgba(239, 68, 68, 0.12);
@@ -162,7 +196,6 @@
       align-items: center;
       justify-content: center;
       border-radius: 6px;
-      transition: 0.15s;
       z-index: 15;
     }
     .node-del:hover, .node-del:active { color: #fff; background: var(--danger); border-color: var(--danger); }
@@ -189,25 +222,31 @@
       gap: 6px;
     }
 
-    /* Ports (Bolinhas de Ligação ampliadas para fácil toque) */
+    /* Ports (Bolinhas de Ligação grandes com área invisível de clique ainda maior) */
     .port {
       position: absolute;
-      width: 24px;
-      height: 24px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: #0f172a;
       border: 3.5px solid var(--accent);
       top: 50%;
       transform: translateY(-50%);
       cursor: crosshair;
-      z-index: 20;
+      z-index: 25;
       transition: transform 0.12s, background 0.12s;
-      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.65);
     }
-    .port:hover, .port.highlight { transform: translateY(-50%) scale(1.35); background: var(--accent); }
-    .port-in { left: -13px; border-color: var(--blue); }
+    .port::after {
+      content: '';
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+    }
+    .port:hover, .port.highlight { transform: translateY(-50%) scale(1.3); background: var(--accent); }
+    .port-in { left: -15px; border-color: var(--blue); }
     .port-in:hover, .port-in.highlight { background: var(--blue); }
-    .port-out { right: -13px; }
+    .port-out { right: -15px; }
 
     /* Virtual Cursor for Digital Mousepad */
     #virtual-cursor {
@@ -222,14 +261,13 @@
       transform: translate(-50%, -50%);
       display: none;
       box-shadow: 0 0 14px var(--accent);
-      transition: background 0.1s, transform 0.08s;
     }
     #virtual-cursor.clicking {
       transform: translate(-50%, -50%) scale(0.8);
       background: rgba(56, 189, 248, 0.85);
     }
 
-    /* Context Menu (Botão Direito) */
+    /* Context Menu */
     #context-menu {
       position: fixed;
       background: #131c2e;
@@ -338,7 +376,6 @@
     }
     #touch-surface:active { border-color: var(--accent); background: #0f1929; }
 
-    /* Botões Esquerdo e Direito do Mousepad */
     .tp-mouse-btns {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -427,10 +464,11 @@
       <button class="btn-block" onclick="addNode('delay')"><span class="dot-type" style="background:#94a3b8"></span>+ Espera</button>
     </div>
     <div class="header-actions">
+      <button class="btn-action secondary" onclick="autoOrganize()" title="Alinhar balões automaticamente">✨ Organizar</button>
       <button class="btn-action secondary" id="btn-fullscreen" onclick="toggleFullscreen()" title="Tela Cheia">⛶ Tela Cheia</button>
       <button class="btn-action secondary" onclick="exportFlow()">JSON</button>
       <button class="btn-action danger" onclick="resetFlow()">Limpar</button>
-      <button class="btn-action" id="btn-save" onclick="saveFlow()">Salvar</button>
+      <button class="btn-action" id="btn-save" onclick="saveFlow(false)">Salvar</button>
     </div>
   </header>
 
@@ -485,7 +523,7 @@
     </div>
   </div>
 
-<script>
+  <script>
     const viewport = document.getElementById('viewport');
     const world = document.getElementById('world');
     const nodesLayer = document.getElementById('nodes-layer');
@@ -501,10 +539,13 @@
     let nodes = [];
     let edges = [];
     let draggingNode = null;
+    let dragMoved = false;
     let dragOffset = { x: 0, y: 0 };
     let hasDirtyChanges = false;
 
     let linkingFrom = null;
+    let linkDragMoved = false;
+    let linkStartClient = { x: 0, y: 0 };
     let tempWire = null;
     let selectedNodeId = null;
     let contextTargetNodeId = null;
@@ -514,6 +555,9 @@
     let padLastTouch = null;
     let padTouchMoved = false;
     let leftHolding = false;
+
+    let rafPending = false;
+    let saveDebounceTimer = null;
 
     const NODE_TEMPLATES = {
       trigger: { title: 'Gatilho Inicial', color: '#38bdf8', hasIn: false, hasOut: true, placeholder: 'Ex: Qualquer mensagem recebida', defaultText: 'Cliente iniciou conversa' },
@@ -533,6 +577,20 @@
       { value: 'ALL', label: '🌐 Todos (ALL)' }
     ];
 
+    /* Remove linhas órfãs (apontando para balões apagados) e duplicadas */
+    function sanitizeEdges() {
+      const validIds = new Set(nodes.map(n => n.id));
+      const seen = new Set();
+      edges = (edges || []).filter(e => {
+        if (!e || !validIds.has(e.from) || !validIds.has(e.to)) return false;
+        if (e.from === e.to) return false;
+        const key = `${e.from}->${e.to}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
     function markDirty(dirty = true) {
       hasDirtyChanges = dirty;
       const btn = document.getElementById('btn-save');
@@ -541,13 +599,17 @@
       btn.textContent = dirty ? 'Salvar *' : 'Salvar';
     }
 
-    function persistLocalAndSync(silent = true) {
+    function queueAutoSave() {
+      sanitizeEdges();
       nodes = nodes.map(n =>
         n.type === 'media' ? { ...n, text: String(n.text || '').trim() } : n
       );
       localStorage.setItem('zapjob_flow_v1', JSON.stringify({ nodes, edges }));
       markDirty(true);
-      saveFlow(silent);
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(() => {
+        saveFlow(true);
+      }, 450);
     }
 
     function getPanelPwd() {
@@ -597,6 +659,8 @@
             if (flow && Array.isArray(flow.nodes) && flow.nodes.length > 0) {
               nodes = flow.nodes;
               edges = flow.edges || [];
+              sanitizeEdges();
+              localStorage.setItem('zapjob_flow_v1', JSON.stringify({ nodes, edges }));
               markDirty(false);
               renderAll();
               return;
@@ -613,6 +677,7 @@
           const parsed = JSON.parse(saved);
           nodes = parsed.nodes || [];
           edges = parsed.edges || [];
+          sanitizeEdges();
           markDirty(false);
           renderAll();
           return;
@@ -633,7 +698,7 @@
     }
 
     function updateTransform() {
-      world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
+      world.style.transform = `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`;
       document.getElementById('zoom-label').textContent = Math.round(scale * 100) + '%';
     }
 
@@ -649,8 +714,8 @@
       }
       nodes.push(newNode);
       selectNode(id);
-      markDirty(true);
       renderAll();
+      queueAutoSave();
     }
 
     function selectNode(id) {
@@ -667,16 +732,65 @@
       if (selectedNodeId === id) selectedNodeId = null;
       if (linkingFrom === id) cancelLinking();
       renderAll();
-      persistLocalAndSync(true);
-      showToast('Balão excluído e fluxo salvo');
+      queueAutoSave();
+      showToast('Balão excluído');
     }
 
     function deleteSelectedNode() {
       if (selectedNodeId) {
         deleteNode(selectedNodeId);
       } else {
-        showToast('Selecione ou aponte o cursor para um balão primeiro');
+        showToast('Selecione um balão primeiro');
       }
+    }
+
+    /* Organiza automaticamente da esquerda para a direita seguindo as ligações */
+    function autoOrganize() {
+      if (!nodes.length) return;
+      sanitizeEdges();
+      const inDegree = new Map(nodes.map(n => [n.id, 0]));
+      edges.forEach(e => inDegree.set(e.to, (inDegree.get(e.to) || 0) + 1));
+
+      const levels = new Map();
+      const queue = nodes.filter(n => (inDegree.get(n.id) || 0) === 0).map(n => n.id);
+      if (!queue.length) queue.push(nodes[0].id);
+
+      queue.forEach(id => levels.set(id, 0));
+      let idx = 0;
+      while (idx < queue.length) {
+        const curr = queue[idx++];
+        const currLvl = levels.get(curr) || 0;
+        edges.filter(e => e.from === curr).forEach(e => {
+          if (!levels.has(e.to)) {
+            levels.set(e.to, currLvl + 1);
+            queue.push(e.to);
+          }
+        });
+      }
+
+      nodes.forEach(n => {
+        if (!levels.has(n.id)) levels.set(n.id, 0);
+      });
+
+      const cols = new Map();
+      nodes.forEach(n => {
+        const col = levels.get(n.id) || 0;
+        if (!cols.has(col)) cols.set(col, []);
+        cols.get(col).push(n);
+      });
+
+      cols.forEach((colNodes, col) => {
+        colNodes.forEach((n, rowIdx) => {
+          n.x = 60 + col * 360;
+          n.y = 80 + rowIdx * 280;
+        });
+      });
+
+      pan = { x: 40, y: 40 };
+      scale = 0.85;
+      renderAll();
+      queueAutoSave();
+      showToast('Balões alinhados em sequência!');
     }
 
     window.addEventListener('keydown', e => {
@@ -689,29 +803,8 @@
       }
     });
 
-    function attachInPortEvents(inPort, nodeId) {
-      if (!inPort) return;
-      inPort.addEventListener('mousedown', e => {
-        e.stopPropagation();
-        if (linkingFrom && linkingFrom !== nodeId) {
-          finishLinking(nodeId);
-        }
-      });
-      inPort.addEventListener('mouseup', e => {
-        e.stopPropagation();
-        if (linkingFrom && linkingFrom !== nodeId) {
-          finishLinking(nodeId);
-        }
-      });
-      inPort.addEventListener('touchend', e => {
-        e.stopPropagation();
-        if (linkingFrom && linkingFrom !== nodeId) {
-          finishLinking(nodeId);
-        }
-      });
-    }
-
     function renderAll() {
+      sanitizeEdges();
       renderNodes();
       renderEdges();
       updateTransform();
@@ -722,7 +815,7 @@
       nodes.forEach(node => {
         const tpl = NODE_TEMPLATES[node.type] || NODE_TEMPLATES.message;
         const el = document.createElement('div');
-        el.className = 'node' + (selectedNodeId === node.id ? ' selected' : '');
+        el.className = 'node' + (selectedNodeId === node.id ? ' selected' : '') + (tpl.hasIn ? ' can-link' : '');
         el.style.left = node.x + 'px';
         el.style.top = node.y + 'px';
         el.dataset.id = node.id;
@@ -782,7 +875,7 @@
             <textarea rows="2" placeholder="${tpl.placeholder}">${escapeHtml(node.text)}</textarea>
             ${extraMediaControls}
           </div>
-          ${tpl.hasOut ? `<div class="port port-out" data-port="out" data-node="${node.id}" title="Saída (Arraste ou clique para ligar)"></div>` : ''}
+          ${tpl.hasOut ? `<div class="port port-out" data-port="out" data-node="${node.id}" title="Saída (Clique ou arraste para ligar)"></div>` : ''}
         `;
 
         const delBtn = el.querySelector('.node-del');
@@ -798,7 +891,7 @@
         textarea.addEventListener('touchstart', e => e.stopPropagation());
         textarea.addEventListener('input', e => {
           node.text = node.type === 'media' ? e.target.value.trim() : e.target.value;
-          markDirty(true);
+          queueAutoSave();
         });
 
         if (node.type === 'media') {
@@ -807,7 +900,7 @@
           langSelect.addEventListener('touchstart', e => e.stopPropagation());
           langSelect.addEventListener('change', e => {
             node.mediaLang = e.target.value;
-            markDirty(true);
+            queueAutoSave();
           });
 
           const labelInput = el.querySelector('.media-label-input');
@@ -815,7 +908,7 @@
           labelInput.addEventListener('touchstart', e => e.stopPropagation());
           labelInput.addEventListener('input', e => {
             node.mediaLabel = e.target.value;
-            markDirty(true);
+            queueAutoSave();
           });
         }
 
@@ -826,12 +919,15 @@
           openContextMenu(e.clientX, e.clientY, node.id);
         });
 
+        /* Clique ou arraste no balão */
         el.addEventListener('mousedown', e => {
           if (e.button === 2) return;
-          if (e.target.classList.contains('port') || ['TEXTAREA', 'BUTTON', 'INPUT', 'LABEL', 'SELECT'].includes(e.target.tagName)) return;
+          if (e.target.classList.contains('port')) return;
+          if (!linkingFrom && ['TEXTAREA', 'BUTTON', 'INPUT', 'LABEL', 'SELECT'].includes(e.target.tagName)) return;
           e.stopPropagation();
           hideContextMenu();
 
+          /* Se já está ligando de outro balão, clicar em qualquer parte deste balão já conecta! */
           if (linkingFrom && linkingFrom !== node.id) {
             finishLinking(node.id);
             return;
@@ -839,6 +935,8 @@
 
           selectNode(node.id);
           draggingNode = node;
+          dragMoved = false;
+          el.classList.add('dragging');
           dragOffset.x = (e.clientX - pan.x) / scale - node.x;
           dragOffset.y = (e.clientY - pan.y) / scale - node.y;
         });
@@ -851,20 +949,26 @@
         });
 
         el.addEventListener('touchstart', e => {
-          if (e.target.classList.contains('port') || ['TEXTAREA', 'BUTTON', 'INPUT', 'LABEL', 'SELECT'].includes(e.target.tagName)) return;
+          if (e.target.classList.contains('port')) return;
+          if (!linkingFrom && ['TEXTAREA', 'BUTTON', 'INPUT', 'LABEL', 'SELECT'].includes(e.target.tagName)) return;
           e.stopPropagation();
           hideContextMenu();
+
           if (linkingFrom && linkingFrom !== node.id) {
             finishLinking(node.id);
             return;
           }
+
           selectNode(node.id);
           const t = e.touches[0];
           draggingNode = node;
+          dragMoved = false;
+          el.classList.add('dragging');
           dragOffset.x = (t.clientX - pan.x) / scale - node.x;
           dragOffset.y = (t.clientY - pan.y) / scale - node.y;
         }, { passive: true });
 
+        /* Saída: funciona tanto segurando e arrastando quanto clicando e depois clicando no destino */
         const outPort = el.querySelector('.port-out');
         if (outPort) {
           outPort.addEventListener('mousedown', e => {
@@ -878,8 +982,22 @@
           }, { passive: true });
         }
 
+        /* Entrada: aceita soltar ou clicar */
         const inPort = el.querySelector('.port-in');
-        attachInPortEvents(inPort, node.id);
+        if (inPort) {
+          inPort.addEventListener('mousedown', e => {
+            e.stopPropagation();
+            if (linkingFrom && linkingFrom !== node.id) finishLinking(node.id);
+          });
+          inPort.addEventListener('mouseup', e => {
+            e.stopPropagation();
+            if (linkingFrom && linkingFrom !== node.id) finishLinking(node.id);
+          });
+          inPort.addEventListener('touchend', e => {
+            e.stopPropagation();
+            if (linkingFrom && linkingFrom !== node.id) finishLinking(node.id);
+          });
+        }
 
         nodesLayer.appendChild(el);
       });
@@ -948,7 +1066,7 @@
 
     function getPortCoords(nodeId, type) {
       const node = nodes.find(n => n.id === nodeId);
-      if (!node) return { x: 0, y: 0 };
+      if (!node) return null;
       const el = nodesLayer.querySelector(`.node[data-id="${nodeId}"]`);
       const h = el ? el.offsetHeight : 110;
       const w = el ? el.offsetWidth : 280;
@@ -959,28 +1077,50 @@
     }
 
     function makeBezier(x1, y1, x2, y2) {
-      const dx = Math.max(Math.abs(x2 - x1) * 0.5, 60);
+      const dx = Math.max(Math.abs(x2 - x1) * 0.45, 55);
       return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
     }
 
     function renderEdges() {
+      sanitizeEdges();
+      /* Mantém tempWire se estiver ligando */
+      const activeTemp = tempWire;
       svgLayer.innerHTML = '';
+
       edges.forEach(edge => {
         const p1 = getPortCoords(edge.from, 'out');
         const p2 = getPortCoords(edge.to, 'in');
+        if (!p1 || !p2) return;
+
+        const d = makeBezier(p1.x, p1.y, p2.x, p2.y);
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'wire-group');
+
+        /* Linha invisível grossa (18px) para clicar e apagar sem sofrimento */
+        const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        hit.setAttribute('d', d);
+        hit.setAttribute('class', 'wire-hit');
+
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', makeBezier(p1.x, p1.y, p2.x, p2.y));
+        path.setAttribute('d', d);
         path.setAttribute('class', 'wire');
-        path.setAttribute('title', 'Clique para remover ligação');
-        path.addEventListener('click', e => {
+
+        hit.addEventListener('click', e => {
           e.stopPropagation();
           edges = edges.filter(item => item.id !== edge.id);
           renderEdges();
-          persistLocalAndSync(true);
+          queueAutoSave();
           showToast('Ligação removida');
         });
-        svgLayer.appendChild(path);
+
+        g.appendChild(hit);
+        g.appendChild(path);
+        svgLayer.appendChild(g);
       });
+
+      if (activeTemp && linkingFrom) {
+        svgLayer.appendChild(activeTemp);
+      }
     }
 
     function findSnapNode(worldX, worldY) {
@@ -991,7 +1131,8 @@
         const el = nodesLayer.querySelector(`.node[data-id="${n.id}"]`);
         const w = el ? el.offsetWidth : 280;
         const h = el ? el.offsetHeight : 110;
-        if (worldX >= n.x - 55 && worldX <= n.x + w + 30 && worldY >= n.y - 35 && worldY <= n.y + h + 35) {
+        /* Área de encaixe generosa em volta do balão inteiro */
+        if (worldX >= n.x - 45 && worldX <= n.x + w + 25 && worldY >= n.y - 30 && worldY <= n.y + h + 30) {
           return n;
         }
       }
@@ -1000,6 +1141,8 @@
 
     function startLinking(fromNodeId, clientX, clientY) {
       linkingFrom = fromNodeId;
+      linkDragMoved = false;
+      linkStartClient = { x: clientX, y: clientY };
       selectNode(fromNodeId);
       viewport.classList.add('connect-mode');
       if (tempWire) tempWire.remove();
@@ -1007,11 +1150,18 @@
       tempWire.setAttribute('class', 'wire-temp');
       svgLayer.appendChild(tempWire);
       updateTempWire(clientX, clientY);
+      showToast('Solte ou clique no balão de destino');
     }
 
     function updateTempWire(clientX, clientY) {
       if (!linkingFrom || !tempWire) return;
+      if (Math.hypot(clientX - linkStartClient.x, clientY - linkStartClient.y) > 12) {
+        linkDragMoved = true;
+      }
+
       const p1 = getPortCoords(linkingFrom, 'out');
+      if (!p1) return;
+
       let x2 = (clientX - pan.x) / scale;
       let y2 = (clientY - pan.y) / scale;
 
@@ -1019,8 +1169,10 @@
       const snapNode = findSnapNode(x2, y2);
       if (snapNode) {
         const pIn = getPortCoords(snapNode.id, 'in');
-        x2 = pIn.x;
-        y2 = pIn.y;
+        if (pIn) {
+          x2 = pIn.x;
+          y2 = pIn.y;
+        }
         const snapEl = nodesLayer.querySelector(`.node[data-id="${snapNode.id}"]`);
         if (snapEl) snapEl.classList.add('snap-target');
       }
@@ -1034,9 +1186,11 @@
         const exists = edges.some(e => e.from === linkingFrom && e.to === toNodeId);
         if (!exists) {
           edges.push({ id: 'e_' + Date.now(), from: linkingFrom, to: toNodeId });
+          cancelLinking();
           renderEdges();
-          persistLocalAndSync(true);
+          queueAutoSave();
           showToast('Balões conectados!');
+          return;
         }
       }
       cancelLinking();
@@ -1045,6 +1199,7 @@
 
     function cancelLinking() {
       linkingFrom = null;
+      linkDragMoved = false;
       viewport.classList.remove('connect-mode');
       document.querySelectorAll('.node').forEach(el => el.classList.remove('snap-target'));
       if (tempWire) { tempWire.remove(); tempWire = null; }
@@ -1071,24 +1226,24 @@
 
       if (action === 'link') {
         const pOut = getPortCoords(id, 'out');
+        if (!pOut) return;
         const screenX = pOut.x * scale + pan.x;
         const screenY = pOut.y * scale + pan.y;
         startLinking(id, screenX, screenY);
-        showToast('Leve o cursor até o balão destino e clique em Esq ou toque no pad');
       } else if (action === 'duplicate') {
         const orig = nodes.find(n => n.id === id);
         if (orig) {
           const copy = { ...orig, id: 'n_' + Date.now(), x: orig.x + 40, y: orig.y + 40 };
           nodes.push(copy);
           selectNode(copy.id);
-          markDirty(true);
           renderAll();
+          queueAutoSave();
           showToast('Balão duplicado');
         }
       } else if (action === 'unlink') {
         edges = edges.filter(e => e.from !== id && e.to !== id);
         renderEdges();
-        persistLocalAndSync(true);
+        queueAutoSave();
         showToast('Ligações do balão removidas');
       } else if (action === 'delete') {
         deleteNode(id);
@@ -1122,22 +1277,38 @@
       }
     }, { passive: true });
 
+    function scheduleRenderFrame(clientX, clientY) {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        if (isPanning) {
+          updateTransform();
+        } else if (draggingNode) {
+          const el = nodesLayer.querySelector(`.node[data-id="${draggingNode.id}"]`);
+          if (el) {
+            el.style.left = draggingNode.x + 'px';
+            el.style.top = draggingNode.y + 'px';
+          }
+          renderEdges();
+        } else if (linkingFrom) {
+          updateTempWire(clientX, clientY);
+        }
+      });
+    }
+
     window.addEventListener('mousemove', e => {
       if (isPanning) {
         pan.x = e.clientX - panStart.x;
         pan.y = e.clientY - panStart.y;
-        updateTransform();
+        scheduleRenderFrame(e.clientX, e.clientY);
       } else if (draggingNode) {
-        draggingNode.x = (e.clientX - pan.x) / scale - dragOffset.x;
-        draggingNode.y = (e.clientY - pan.y) / scale - dragOffset.y;
-        const el = nodesLayer.querySelector(`.node[data-id="${draggingNode.id}"]`);
-        if (el) {
-          el.style.left = draggingNode.x + 'px';
-          el.style.top = draggingNode.y + 'px';
-        }
-        renderEdges();
+        draggingNode.x = Math.round((e.clientX - pan.x) / scale - dragOffset.x);
+        draggingNode.y = Math.round((e.clientY - pan.y) / scale - dragOffset.y);
+        dragMoved = true;
+        scheduleRenderFrame(e.clientX, e.clientY);
       } else if (linkingFrom) {
-        updateTempWire(e.clientX, e.clientY);
+        scheduleRenderFrame(e.clientX, e.clientY);
       }
     });
 
@@ -1147,43 +1318,54 @@
       if (isPanning) {
         pan.x = t.clientX - panStart.x;
         pan.y = t.clientY - panStart.y;
-        updateTransform();
+        scheduleRenderFrame(t.clientX, t.clientY);
       } else if (draggingNode) {
-        draggingNode.x = (t.clientX - pan.x) / scale - dragOffset.x;
-        draggingNode.y = (t.clientY - pan.y) / scale - dragOffset.y;
-        const el = nodesLayer.querySelector(`.node[data-id="${draggingNode.id}"]`);
-        if (el) {
-          el.style.left = draggingNode.x + 'px';
-          el.style.top = draggingNode.y + 'px';
-        }
-        renderEdges();
+        draggingNode.x = Math.round((t.clientX - pan.x) / scale - dragOffset.x);
+        draggingNode.y = Math.round((t.clientY - pan.y) / scale - dragOffset.y);
+        dragMoved = true;
+        scheduleRenderFrame(t.clientX, t.clientY);
       } else if (linkingFrom) {
-        updateTempWire(t.clientX, t.clientY);
+        scheduleRenderFrame(t.clientX, t.clientY);
       }
     }, { passive: true });
 
     window.addEventListener('mouseup', e => {
       isPanning = false;
-      draggingNode = null;
+      if (draggingNode) {
+        document.querySelectorAll('.node.dragging').forEach(el => el.classList.remove('dragging'));
+        draggingNode = null;
+        if (dragMoved) queueAutoSave();
+      }
       if (linkingFrom) {
         const wx = (e.clientX - pan.x) / scale;
         const wy = (e.clientY - pan.y) / scale;
         const snapNode = findSnapNode(wx, wy);
-        if (snapNode) finishLinking(snapNode.id);
-        else cancelLinking();
+        if (snapNode) {
+          finishLinking(snapNode.id);
+        } else if (linkDragMoved) {
+          /* Só cancela se você arrastou para o vazio; se foi clique rápido na bolinha, mantém o fio pronto para clicar no destino! */
+          cancelLinking();
+        }
       }
     });
 
     window.addEventListener('touchend', e => {
       isPanning = false;
-      draggingNode = null;
+      if (draggingNode) {
+        document.querySelectorAll('.node.dragging').forEach(el => el.classList.remove('dragging'));
+        draggingNode = null;
+        if (dragMoved) queueAutoSave();
+      }
       if (linkingFrom && e.changedTouches?.[0]) {
         const t = e.changedTouches[0];
         const wx = (t.clientX - pan.x) / scale;
         const wy = (t.clientY - pan.y) / scale;
         const snapNode = findSnapNode(wx, wy);
-        if (snapNode) finishLinking(snapNode.id);
-        else cancelLinking();
+        if (snapNode) {
+          finishLinking(snapNode.id);
+        } else if (linkDragMoved) {
+          cancelLinking();
+        }
       }
     });
 
@@ -1204,6 +1386,7 @@
       updateTransform();
     }
 
+    /* Digital Mousepad Logic */
     const touchSurface = document.getElementById('touch-surface');
 
     function setPadMode(mode) {
@@ -1221,8 +1404,9 @@
       vCursor.style.top = cursorPos.y + 'px';
 
       if (draggingNode) {
-        draggingNode.x = (cursorPos.x - pan.x) / scale - dragOffset.x;
-        draggingNode.y = (cursorPos.y - pan.y) / scale - dragOffset.y;
+        draggingNode.x = Math.round((cursorPos.x - pan.x) / scale - dragOffset.x);
+        draggingNode.y = Math.round((cursorPos.y - pan.y) / scale - dragOffset.y);
+        dragMoved = true;
         const el = nodesLayer.querySelector(`.node[data-id="${draggingNode.id}"]`);
         if (el) {
           el.style.left = draggingNode.x + 'px';
@@ -1341,6 +1525,8 @@
         if (node) {
           selectNode(node.id);
           draggingNode = node;
+          dragMoved = false;
+          nodeEl.classList.add('dragging');
           dragOffset.x = (cursorPos.x - pan.x) / scale - node.x;
           dragOffset.y = (cursorPos.y - pan.y) / scale - node.y;
         }
@@ -1355,7 +1541,9 @@
       leftHolding = false;
 
       if (draggingNode) {
+        document.querySelectorAll('.node.dragging').forEach(el => el.classList.remove('dragging'));
         draggingNode = null;
+        if (dragMoved) queueAutoSave();
       }
 
       if (linkingFrom) {
@@ -1364,7 +1552,7 @@
         const snapNode = findSnapNode(wx, wy);
         if (snapNode) {
           finishLinking(snapNode.id);
-        } else {
+        } else if (linkDragMoved) {
           cancelLinking();
         }
       }
@@ -1387,7 +1575,6 @@
 
       if (!linkingFrom && portOut) {
         startLinking(portOut.dataset.node, cursorPos.x, cursorPos.y);
-        showToast('Mova o cursor até o balão destino e clique em Esq ou toque no pad');
       } else if (linkingFrom && (portIn || nodeEl)) {
         const destId = portIn ? portIn.dataset.node : nodeEl.dataset.id;
         if (destId !== linkingFrom) finishLinking(destId);
@@ -1414,10 +1601,11 @@
     }
 
     async function saveFlow(silent = false) {
-      const normalizedNodes = nodes.map(n =>
+      clearTimeout(saveDebounceTimer);
+      sanitizeEdges();
+      nodes = nodes.map(n =>
         n.type === 'media' ? { ...n, text: String(n.text || '').trim() } : n
       );
-      nodes = normalizedNodes;
       localStorage.setItem('zapjob_flow_v1', JSON.stringify({ nodes, edges }));
       const pwd = getPanelPwd();
       if (pwd) {
@@ -1451,6 +1639,7 @@
     }
 
     function exportFlow() {
+      sanitizeEdges();
       const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ nodes, edges }, null, 2));
       const a = document.createElement('a');
       a.setAttribute('href', dataStr);
@@ -1464,7 +1653,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2600);
+      setTimeout(() => t.classList.remove('show'), 2400);
     }
 
     function escapeHtml(str) {
